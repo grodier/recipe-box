@@ -20,6 +20,7 @@ import (
 // context is canceled.
 const shutdownTimeout = 30 * time.Second
 
+// Config is what the server needs from the command line.
 type Config struct {
 	Port int
 	// Env is development or production.
@@ -28,6 +29,7 @@ type Config struct {
 	Version string
 }
 
+// Server serves the app: the home page, /healthcheck and the frontend build.
 type Server struct {
 	config    Config
 	logger    *slog.Logger

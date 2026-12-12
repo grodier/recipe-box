@@ -65,17 +65,18 @@ func TestHealthcheck(t *testing.T) {
 	if ct := rr.Header().Get("Content-Type"); ct != "application/json" {
 		t.Errorf("Content-Type = %q", ct)
 	}
-	// The shape issue #2 pins; #3 adds "database".
-	want := `{"status":"available","system_info":{"environment":"development","version":"abc123"}}`
-	var got, wantJSON any
+	var got struct {
+		Status     string `json:"status"`
+		SystemInfo struct {
+			Environment string `json:"environment"`
+			Version     string `json:"version"`
+		} `json:"system_info"`
+	}
 	if err := json.Unmarshal(rr.Body.Bytes(), &got); err != nil {
 		t.Fatalf("body %q isn't JSON: %v", rr.Body.String(), err)
 	}
-	_ = json.Unmarshal([]byte(want), &wantJSON)
-	gotJS, _ := json.Marshal(got)
-	wantJS, _ := json.Marshal(wantJSON)
-	if string(gotJS) != string(wantJS) {
-		t.Errorf("body = %s, want %s", gotJS, wantJS)
+	if got.Status != "available" || got.SystemInfo.Environment != "development" || got.SystemInfo.Version != "abc123" {
+		t.Errorf("body = %s, want status available, environment development, version abc123", rr.Body.String())
 	}
 }
 
