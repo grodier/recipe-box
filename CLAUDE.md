@@ -2,7 +2,7 @@
 
 Recipe box: a household's shared calendar of what it cooked, what it changed from the recipe, and how each person liked it. A Go server (chi, `html/template`, Postgres, goose) with a server-rendered web app first, then a JSON API for a native iPhone app. The plan is issue #1.
 
-Never push to `main`, and open a PR only when asked.
+Never push to `main`. `/build` opens a PR for its own slice; otherwise open a PR only when asked.
 
 ## Agent skills
 
