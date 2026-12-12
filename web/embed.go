@@ -1,4 +1,4 @@
-// Package web holds the built frontend: what `npm run build` writes to dist/.
+// Package web embeds the built frontend.
 package web
 
 import (
@@ -9,8 +9,6 @@ import (
 //go:embed all:dist
 var dist embed.FS
 
-// Dist is the built assets, at the paths /static serves them under (dist's
-// contents).
 var Dist fs.FS = mustSub(dist, "dist")
 
 func mustSub(fsys fs.FS, dir string) fs.FS {

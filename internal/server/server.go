@@ -1,5 +1,4 @@
-// Package server is the app's HTTP server: its routes, their handlers, and
-// serving until shutdown.
+// Package server is the app's HTTP server.
 package server
 
 import (
@@ -16,20 +15,14 @@ import (
 	"github.com/grodier/recipe-box/web"
 )
 
-// shutdownTimeout is how long Serve waits for requests in flight once its
-// context is canceled.
 const shutdownTimeout = 30 * time.Second
 
-// Config is what the server needs from the command line.
 type Config struct {
-	Port int
-	// Env is development or production.
-	Env string
-	// Version identifies the build; /healthcheck reports it.
+	Port    int
+	Env     string
 	Version string
 }
 
-// Server serves the app: the home page, /healthcheck and the frontend build.
 type Server struct {
 	config    Config
 	logger    *slog.Logger
@@ -37,8 +30,8 @@ type Server struct {
 	templates *template.Template
 }
 
-// New returns a server for the embedded frontend build and templates. It
-// panics if they don't load: both are compiled in, so that's a build error.
+// New panics if the embedded build or templates don't load: both are compiled
+// in, so that's a build error.
 func New(cfg Config, logger *slog.Logger) *Server {
 	return &Server{
 		config:    cfg,
@@ -48,9 +41,8 @@ func New(cfg Config, logger *slog.Logger) *Server {
 	}
 }
 
-// Serve listens on the configured port until ctx is canceled, then shuts
-// down, waiting up to 30 seconds for requests in flight. It returns early with
-// the error if the server fails to start, e.g. the port is in use.
+// Serve runs until ctx is canceled, then waits up to 30 seconds for requests
+// in flight.
 func (s *Server) Serve(ctx context.Context) error {
 	srv := &http.Server{
 		Addr:              fmt.Sprintf(":%d", s.config.Port),
@@ -68,7 +60,6 @@ func (s *Server) Serve(ctx context.Context) error {
 
 	select {
 	case err := <-errc:
-		// Only Serve calls Shutdown, so this is a failure to start.
 		return err
 	case <-ctx.Done():
 	}
@@ -79,7 +70,6 @@ func (s *Server) Serve(ctx context.Context) error {
 	if err := srv.Shutdown(shutdownCtx); err != nil {
 		return err
 	}
-	// ListenAndServe returns ErrServerClosed as soon as Shutdown starts.
 	if err := <-errc; !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}

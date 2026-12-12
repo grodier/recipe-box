@@ -1,6 +1,4 @@
-// Package assets reads the frontend build (package web) from its Vite
-// manifest: the tags that load its stylesheets and script, and how /static
-// serves its files.
+// Package assets reads the frontend build from its Vite manifest.
 package assets
 
 import (
@@ -15,16 +13,12 @@ import (
 	"strings"
 )
 
-// Entry is the source path of the build's one entry, its manifest key.
 const Entry = "src/main.ts"
 
 const staticPrefix = "/static/"
 
-// Assets describes one build, read once at startup.
 type Assets struct {
-	fsys fs.FS
-	// versions maps every file /static serves, by its path in fsys, to the
-	// first 12 hex digits of its content's SHA-256: its ETag.
+	fsys     fs.FS
 	versions map[string]string
 	tags     template.HTML
 }
@@ -34,8 +28,6 @@ type manifestEntry struct {
 	CSS  []string `json:"css"`
 }
 
-// MustLoad is Load, panicking on an error: `make assets` builds the frontend,
-// and without a build package web doesn't compile.
 func MustLoad(fsys fs.FS) *Assets {
 	a, err := Load(fsys)
 	if err != nil {
@@ -44,7 +36,6 @@ func MustLoad(fsys fs.FS) *Assets {
 	return a
 }
 
-// Load reads the build in fsys.
 func Load(fsys fs.FS) (*Assets, error) {
 	b, err := fs.ReadFile(fsys, ".vite/manifest.json")
 	if err != nil {
@@ -96,17 +87,13 @@ func Load(fsys fs.FS) (*Assets, error) {
 	return a, nil
 }
 
-// Tags returns the tags that load the build's stylesheets and script, for a
-// page's head.
 func (a *Assets) Tags() template.HTML {
 	return a.tags
 }
 
-// Serve serves the build's file at r's path under /static/, and reports
-// whether there was one; when there wasn't, it writes nothing, so the caller
-// answers with its own 404. Hashed files (under assets/) are cached for a
-// year; anything else must be revalidated against the ETag (embedded files
-// have no modification time). Directories and the manifest aren't served.
+// Serve reports false, writing nothing, when there's no such file, so the
+// caller can answer with its own 404. Revalidation uses ETags because embedded
+// files have no modification time.
 func (a *Assets) Serve(w http.ResponseWriter, r *http.Request) bool {
 	name := strings.TrimPrefix(r.URL.Path, staticPrefix)
 	version, ok := a.versions[name]

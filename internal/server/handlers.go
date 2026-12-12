@@ -9,7 +9,6 @@ import (
 
 func (s *Server) homeHandler(w http.ResponseWriter, r *http.Request) {
 	data := struct{ Assets template.HTML }{s.static.Tags()}
-	// Rendered into a buffer, so a template error never sends half a page.
 	var buf bytes.Buffer
 	if err := s.templates.ExecuteTemplate(&buf, "home.html", data); err != nil {
 		s.serverError(w, r, err)
@@ -19,8 +18,6 @@ func (s *Server) homeHandler(w http.ResponseWriter, r *http.Request) {
 	_, _ = buf.WriteTo(w)
 }
 
-// healthcheckHandler always answers 200: Render's health check only reads the
-// status code.
 func (s *Server) healthcheckHandler(w http.ResponseWriter, r *http.Request) {
 	body := map[string]any{
 		"status": "available",
@@ -38,8 +35,6 @@ func (s *Server) healthcheckHandler(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(append(js, '\n'))
 }
 
-// staticHandler serves the frontend build under /static (see
-// assets.Assets.Serve).
 func (s *Server) staticHandler(w http.ResponseWriter, r *http.Request) {
 	if !s.static.Serve(w, r) {
 		http.NotFound(w, r)

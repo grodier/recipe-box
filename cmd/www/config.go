@@ -26,10 +26,6 @@ func (c config) validate() error {
 	return errors.Join(errs...)
 }
 
-// parseConfig reads the configuration from args and, for flags not on the
-// command line, from RECIPEBOX_ environment variables looked up with getenv.
-// Like the flag package, it writes its errors and the -help output to out, so
-// the caller only has to exit.
 func parseConfig(args []string, getenv func(string) string, out io.Writer) (config, error) {
 	cfg := config{env: "development", port: 8080}
 
@@ -43,7 +39,6 @@ func parseConfig(args []string, getenv func(string) string, out io.Writer) (conf
 		fmt.Fprintln(out, err)
 		return config{}, err
 	}
-	// fs.Parse reports its own errors to out.
 	if err := fs.Parse(args); err != nil {
 		return config{}, err
 	}

@@ -24,8 +24,6 @@ func get(t *testing.T, h http.Handler, path string) *httptest.ResponseRecorder {
 	return rr
 }
 
-// TestHome runs against the embedded build (make assets), so it proves the
-// page links files the binary really serves.
 func TestHome(t *testing.T) {
 	h := newTestServer(t)
 
