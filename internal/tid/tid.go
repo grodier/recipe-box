@@ -68,8 +68,8 @@ func Parse(s string) (TID, error) {
 	return TID(s), nil
 }
 
-// Time is when the TID says it was made, in UTC. Lists never sort by it: a
-// client with a wrong clock can send any time.
+// Time is when the TID says it was made, in UTC. Clients choose it, so it can
+// be wrong.
 func (t TID) Time() time.Time {
 	return time.UnixMicro(int64(t.value() >> clockBits & timeMask)).UTC()
 }

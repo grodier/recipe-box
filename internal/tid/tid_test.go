@@ -53,7 +53,7 @@ func TestRead(t *testing.T) {
 }
 
 func TestNewManyGoroutines(t *testing.T) {
-	const workers, perWorker = 10, 1000 // 10,000 TIDs
+	const workers, perWorker = 10, 1000
 	made := make([][]TID, workers)
 	var wg sync.WaitGroup
 	for w := range workers {
