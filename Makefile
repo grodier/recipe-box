@@ -24,7 +24,7 @@ build: assets
 test: assets test/web
 	go test ./...
 
-## check: fast pre-push checks, seconds when warm: format, vet, lint, commit messages, cached Go tests, and the frontend's checks when its files changed; CI runs everything
+## check: fast pre-push checks, seconds when warm: format, vet, lint, migrations, commit messages, cached Go tests, and the frontend's checks when its files changed; CI runs everything
 .PHONY: check
 check: check/go check/git web/node_modules/.checked
 
@@ -35,13 +35,19 @@ check/go: assets
 	go vet ./...
 	go tool staticcheck ./...
 	$(GOLANGCI_LINT) run
+	@if [ -n "$$RECIPEBOX_TEST_DB_DSN" ]; then go run ./cmd/www migrate -db-dsn "$$RECIPEBOX_TEST_DB_DSN"; \
+	else echo "note: RECIPEBOX_TEST_DB_DSN is unset, so migrations aren't applied and database tests are skipped (CI runs them)"; fi
 	go test ./...
 
-# CI's commit-message rule, against the origin/main this branch was last rebased on.
+# CI's migration and commit-message rules, against the origin/main this branch was last rebased on.
 .PHONY: check/git
 check/git:
+	@dups=$$(ls migrations/*.sql | sed -E 's#^migrations/0*([0-9]+)_.*#\1#' | sort | uniq -d); \
+	test -z "$$dups" || { echo "Migration version used twice: $$dups (the later one takes the next free number)"; exit 1; }
 	@git rev-parse -q --verify origin/main >/dev/null || git fetch -q --no-tags origin main:refs/remotes/origin/main 2>/dev/null || true
-	@if ! git merge-base origin/main HEAD >/dev/null 2>&1; then echo "note: no merge base with origin/main, so the commit-message check is skipped"; exit 0; fi; \
+	@if ! git merge-base origin/main HEAD >/dev/null 2>&1; then echo "note: no merge base with origin/main, so the migrations-on-main and commit-message checks are skipped"; exit 0; fi; \
+	edited=$$(git diff --diff-filter=MDR --name-only origin/main...HEAD -- migrations/); \
+	test -z "$$edited" || { echo "Migrations on main are never edited; add a new one: $$edited"; exit 1; }; \
 	if git log --format=%B origin/main..HEAD | grep -nE 'claude\.ai/code/session_|^Claude-Session:'; then \
 		echo "Commit messages link a Claude session; this repository is public. Reword them, e.g.:"; \
 		echo "  git rebase origin/main --exec 'git log -1 --format=%B | grep -v \"^Claude-Session:\" | git commit --amend -q -F -'"; \
@@ -52,6 +58,11 @@ check/git:
 web/node_modules/.checked: $(wildcard $(shell git ls-files -co --exclude-standard web)) web/node_modules/.package-lock.json
 	npm --prefix web run typecheck && npm --prefix web run format:check && npm --prefix web run lint && npm --prefix web test
 	@touch $@
+
+## test/db: run all tests, including database tests, against the local database
+.PHONY: test/db
+test/db: assets db/check
+	RECIPEBOX_TEST_DB_DSN=$${RECIPEBOX_DB_DSN} go test -count=1 ./...
 
 ## test/web: run the frontend tests
 .PHONY: test/web
@@ -68,6 +79,39 @@ lint: assets web/node_modules/.package-lock.json
 .PHONY: clean
 clean:
 	rm -rf bin web/dist
+
+# ==================================================================================== #
+# DATABASE
+# ==================================================================================== #
+
+## db/start: start the database container
+.PHONY: db/start
+db/start:
+	docker compose up -d
+
+## db/stop: stop the database container
+.PHONY: db/stop
+db/stop:
+	docker compose down
+
+## db/migrate: apply the migrations to the local database
+.PHONY: db/migrate
+db/migrate: assets db/check
+	go run ./cmd/www migrate
+
+.PHONY: db/check
+db/check:
+	@docker compose ps --status running | grep -q postgres || { echo "Error: the database isn't running. Run make db/start first."; exit 1; }
+
+## db/psql: connect to the local database with psql
+.PHONY: db/psql
+db/psql: db/check
+	psql $${RECIPEBOX_DB_DSN}
+
+## db/migrations/new name=$$1: create a new migration
+.PHONY: db/migrations/new
+db/migrations/new:
+	go run github.com/pressly/goose/v3/cmd/goose@v3.30.2 -s -dir ./migrations create $${name} sql
 
 # ==================================================================================== #
 # FRONTEND

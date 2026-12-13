@@ -19,10 +19,48 @@ jobs:
     name: go # a required status check; don't rename casually
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17 # matches compose.yml
+        env:
+          POSTGRES_USER: recipebox
+          POSTGRES_PASSWORD: ci-password
+          POSTGRES_DB: recipebox_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U recipebox"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      RECIPEBOX_TEST_DB_DSN: postgres://recipebox:ci-password@localhost:5432/recipebox_test?sslmode=disable
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0 # the commit-message check reads the branch's commits
+          fetch-depth: 0 # the migration and commit-message checks read the branch's commits
+
+      # Production data is kept, so a migration on main is never edited,
+      # renamed or deleted: a schema change adds a new one.
+      - name: migrations on main unchanged
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags origin main
+          changed=$(git diff --diff-filter=MDR --name-only FETCH_HEAD...HEAD -- migrations/)
+          if [ -n "$changed" ]; then
+            echo "::error::Migrations on main are never edited; add a new one (make db/migrations/new name=...): $changed"
+            exit 1
+          fi
+
+      # goose refuses two migrations with one version, which happens when two
+      # PRs each add the next number and both merge.
+      - name: migration versions unique
+        run: |
+          dups=$(ls migrations/*.sql | sed -E 's#^migrations/0*([0-9]+)_.*#\1#' | sort | uniq -d)
+          if [ -n "$dups" ]; then
+            echo "::error::Migration version used twice: $dups; the one that merged second takes the next free number."
+            exit 1
+          fi
 
       # A public repository: commit messages carry no Claude session links.
       - name: no session links in commits
@@ -71,6 +109,9 @@ jobs:
       # run above. Keep the version in step with the Makefile's.
       - name: golangci-lint
         run: go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0 run
+
+      - name: migrate
+        run: go run ./cmd/www migrate -db-dsn "$RECIPEBOX_TEST_DB_DSN"
 
       - name: test
         run: go test -race -count=1 ./...

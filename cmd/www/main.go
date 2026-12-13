@@ -1,4 +1,5 @@
-// Command www serves the app.
+// Command www serves the app, and its migrate subcommand applies the
+// database migrations.
 package main
 
 import (
@@ -23,7 +24,15 @@ func main() {
 	os.Exit(run(ctx, os.Args[1:], os.Getenv, os.Stdout, os.Stderr))
 }
 
+// run runs the command in args and returns the process's exit code: 0 on
+// success or -help, 1 when the command fails, 2 for invalid configuration.
+// "www migrate [flags]" applies the database migrations; "www [flags]" serves
+// the app.
 func run(ctx context.Context, args []string, getenv func(string) string, stdout, stderr io.Writer) int {
+	if len(args) > 0 && args[0] == "migrate" {
+		return runMigrate(ctx, args[1:], getenv, stdout, stderr)
+	}
+
 	cfg, err := parseConfig(args, getenv, stderr)
 	if errors.Is(err, flag.ErrHelp) {
 		return 0
