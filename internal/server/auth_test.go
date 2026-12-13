@@ -1,0 +1,248 @@
+package server
+
+import (
+	"fmt"
+	"html"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/cookiejar"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"testing"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/grodier/recipe-box/internal/psql"
+	"github.com/grodier/recipe-box/internal/psql/psqltest"
+)
+
+// browser is one device: it keeps the session cookie and follows redirects.
+type browser struct {
+	t      *testing.T
+	srv    *httptest.Server
+	client *http.Client
+}
+
+// newBrowser serves the real router with the shared test database, plus
+// /test/visit, which starts a session for a visitor who isn't logged in.
+func newBrowser(t *testing.T) *browser {
+	t.Helper()
+	migrated(t)
+	db := psqltest.NewDB(t)
+	sm := NewSessionManager(db, "development")
+	r := New(Config{Env: "development"}, slog.New(slog.NewTextHandler(io.Discard, nil)), sm, &psql.AccountStore{DB: db}).Handler().(*chi.Mux)
+	r.Get("/test/visit", func(w http.ResponseWriter, r *http.Request) { sm.Put(r.Context(), "visited", true) })
+	srv := httptest.NewServer(r)
+	t.Cleanup(srv.Close)
+	jar, err := cookiejar.New(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return &browser{t: t, srv: srv, client: &http.Client{Jar: jar}}
+}
+
+// page is a response after redirects: the path it landed on and its body.
+type page struct {
+	status int
+	path   string
+	body   string
+}
+
+func (b *browser) do(req *http.Request) page {
+	b.t.Helper()
+	resp, err := b.client.Do(req)
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	return page{status: resp.StatusCode, path: resp.Request.URL.Path, body: html.UnescapeString(string(body))}
+}
+
+func (b *browser) get(path string) page {
+	b.t.Helper()
+	req, err := http.NewRequest(http.MethodGet, b.srv.URL+path, nil)
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	return b.do(req)
+}
+
+func (b *browser) post(path string, form url.Values) page {
+	b.t.Helper()
+	req, err := http.NewRequest(http.MethodPost, b.srv.URL+path, strings.NewReader(form.Encode()))
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	return b.do(req)
+}
+
+func (b *browser) sessionCookie() string {
+	u, _ := url.Parse(b.srv.URL)
+	for _, c := range b.client.Jar.Cookies(u) {
+		if c.Name == "session" {
+			return c.Value
+		}
+	}
+	return ""
+}
+
+// newEmail is an address no other test uses, and deletes its account after
+// the test.
+func newEmail(t *testing.T) string {
+	t.Helper()
+	email := fmt.Sprintf("cook-%d@example.com", psqltest.Unique())
+	t.Cleanup(func() {
+		_, err := psqltest.NewDB(t).Exec(`DELETE FROM accounts WHERE id IN
+			(SELECT account_id FROM sign_in_methods WHERE kind = 'email' AND subject = $1)`, email)
+		if err != nil {
+			t.Errorf("delete account: %v", err)
+		}
+	})
+	return email
+}
+
+func (p page) wantAt(t *testing.T, path string) {
+	t.Helper()
+	if p.status != http.StatusOK || p.path != path {
+		t.Fatalf("landed on %s with %d, want %s with 200:\n%s", p.path, p.status, path, p.body)
+	}
+}
+
+func (p page) wantText(t *testing.T, text string) {
+	t.Helper()
+	if !strings.Contains(p.body, text) {
+		t.Errorf("%s doesn't say %q:\n%s", p.path, text, p.body)
+	}
+}
+
+const pw = "correct horse battery"
+
+func TestSignUpLogOutLogIn(t *testing.T) {
+	b := newBrowser(t)
+	email := newEmail(t)
+
+	b.get("/test/visit")
+	before := b.sessionCookie()
+	if before == "" {
+		t.Fatal("/test/visit set no session cookie")
+	}
+
+	home := b.post("/signup", url.Values{"name": {"Ada Lovelace"}, "email": {email}, "password": {pw}})
+	home.wantAt(t, "/")
+	home.wantText(t, "Logged in as Ada Lovelace")
+	home.wantText(t, `<form action="/logout" method="post">`)
+	home.wantText(t, "Log out")
+	if after := b.sessionCookie(); after == "" || after == before {
+		t.Errorf("session token after sign-up = %q, want a new one (before: %q)", after, before)
+	}
+	loggedIn := b.sessionCookie()
+
+	b.post("/logout", nil).wantAt(t, "/login")
+	b.get("/").wantAt(t, "/login")
+
+	// The old token no longer logs anyone in.
+	stale := newBrowser(t)
+	u, _ := url.Parse(stale.srv.URL)
+	stale.client.Jar.SetCookies(u, []*http.Cookie{{Name: "session", Value: loggedIn}})
+	stale.get("/").wantAt(t, "/login")
+
+	// Log in with the email in another letter case.
+	b.get("/test/visit")
+	loggedOut := b.sessionCookie()
+	home = b.post("/login", url.Values{"email": {" " + strings.ToUpper(email) + " "}, "password": {pw}})
+	home.wantAt(t, "/")
+	home.wantText(t, "Logged in as Ada Lovelace")
+	if after := b.sessionCookie(); after == "" || after == loggedOut || after == loggedIn {
+		t.Errorf("session token after log-in = %q, want a new one (before: %q)", after, loggedOut)
+	}
+}
+
+func TestLogInWrong(t *testing.T) {
+	b := newBrowser(t)
+	email := newEmail(t)
+	b.post("/signup", url.Values{"name": {"Ada"}, "email": {email}, "password": {pw}}).wantAt(t, "/")
+	b.post("/logout", nil).wantAt(t, "/login")
+
+	for name, form := range map[string]url.Values{
+		"wrong password": {"email": {email}, "password": {"wrong horse battery"}},
+		"unknown email":  {"email": {"nobody-" + email}, "password": {pw}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			p := b.post("/login", form)
+			if p.status != http.StatusUnprocessableEntity || p.path != "/login" {
+				t.Errorf("POST /login = %d at %s, want 422 at /login", p.status, p.path)
+			}
+			p.wantText(t, "Email or password is wrong")
+			p.wantText(t, `value="`+form.Get("email")+`"`)
+			b.get("/").wantAt(t, "/login")
+		})
+	}
+}
+
+func TestSignUpDuplicateEmail(t *testing.T) {
+	b := newBrowser(t)
+	email := newEmail(t)
+	b.post("/signup", url.Values{"name": {"Ada"}, "email": {email}, "password": {pw}}).wantAt(t, "/")
+
+	other := newBrowser(t)
+	p := other.post("/signup", url.Values{"name": {"Grace"}, "email": {strings.ToUpper(email)}, "password": {"another horse battery"}})
+	if p.status != http.StatusUnprocessableEntity {
+		t.Errorf("second sign-up = %d, want 422", p.status)
+	}
+	p.wantText(t, `There's already an account with this email. <a href="/login">Log in</a>`)
+	other.get("/").wantAt(t, "/login")
+}
+
+func TestSignUpInvalid(t *testing.T) {
+	b := newBrowser(t)
+	email := newEmail(t)
+	p := b.post("/signup", url.Values{"name": {"  "}, "email": {email}, "password": {email}})
+	if p.status != http.StatusUnprocessableEntity {
+		t.Errorf("POST /signup = %d, want 422", p.status)
+	}
+	p.wantText(t, "Name is required")
+	p.wantText(t, "Your password can't be your email address.")
+	p.wantText(t, `value="`+email+`"`)
+	b.get("/").wantAt(t, "/login")
+}
+
+func TestLoggedOutPages(t *testing.T) {
+	b := newBrowser(t)
+	b.get("/").wantAt(t, "/login")
+
+	login := b.get("/login")
+	login.wantAt(t, "/login")
+	login.wantText(t, `<a href="/signup">Sign up</a>`)
+
+	signup := b.get("/signup")
+	signup.wantAt(t, "/signup")
+	signup.wantText(t, `<a href="/login">Log in</a>`)
+}
+
+func TestLoggedInSkipsLogInAndSignUp(t *testing.T) {
+	b := newBrowser(t)
+	b.post("/signup", url.Values{"name": {"Ada"}, "email": {newEmail(t)}, "password": {pw}}).wantAt(t, "/")
+	b.get("/login").wantAt(t, "/")
+	b.get("/signup").wantAt(t, "/")
+}
+
+func TestCrossSiteFormRefused(t *testing.T) {
+	b := newBrowser(t)
+	for _, path := range []string{"/signup", "/login", "/logout"} {
+		req, err := http.NewRequest(http.MethodPost, b.srv.URL+path, strings.NewReader("email=a%40example.com"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.Header.Set("Sec-Fetch-Site", "cross-site")
+		if p := b.do(req); p.status != http.StatusForbidden {
+			t.Errorf("cross-site POST %s = %d, want 403", path, p.status)
+		}
+	}
+}
