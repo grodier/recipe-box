@@ -13,10 +13,12 @@ import (
 	"github.com/alexedwards/scs/v2"
 )
 
+// newTestServer has no database: its tests stay off pages that need an
+// account.
 func newTestServer(t *testing.T) http.Handler {
 	t.Helper()
 	cfg := Config{Port: 4000, Env: "development", Version: "abc123"}
-	return New(cfg, slog.New(slog.NewTextHandler(io.Discard, nil)), scs.New()).Handler()
+	return New(cfg, slog.New(slog.NewTextHandler(io.Discard, nil)), scs.New(), nil).Handler()
 }
 
 func get(t *testing.T, h http.Handler, path string) *httptest.ResponseRecorder {
@@ -26,19 +28,19 @@ func get(t *testing.T, h http.Handler, path string) *httptest.ResponseRecorder {
 	return rr
 }
 
-func TestHome(t *testing.T) {
+func TestPageAssets(t *testing.T) {
 	h := newTestServer(t)
 
-	rr := get(t, h, "/")
+	rr := get(t, h, "/login")
 	if rr.Code != http.StatusOK {
-		t.Fatalf("GET / = %d, want 200", rr.Code)
+		t.Fatalf("GET /login = %d, want 200", rr.Code)
 	}
 	if ct := rr.Header().Get("Content-Type"); ct != "text/html; charset=utf-8" {
 		t.Errorf("Content-Type = %q", ct)
 	}
 	page := rr.Body.String()
-	if !strings.Contains(page, "<h1>Recipe box</h1>") {
-		t.Errorf("page doesn't say Recipe box:\n%s", page)
+	if !strings.Contains(page, "<title>Log in - Recipe box</title>") {
+		t.Errorf("page title isn't \"Log in - Recipe box\":\n%s", page)
 	}
 
 	links := map[string]*regexp.Regexp{
@@ -91,11 +93,34 @@ func TestStaticNotFound(t *testing.T) {
 
 func TestHead(t *testing.T) {
 	h := newTestServer(t)
-	for _, path := range []string{"/", "/healthcheck"} {
+	for _, path := range []string{"/login", "/healthcheck"} {
 		rr := httptest.NewRecorder()
 		h.ServeHTTP(rr, httptest.NewRequest(http.MethodHead, path, nil))
 		if rr.Code != http.StatusOK {
 			t.Errorf("HEAD %s = %d, want 200", path, rr.Code)
 		}
+	}
+}
+
+func TestUnreadableForm(t *testing.T) {
+	h := newTestServer(t)
+	for name, tt := range map[string]struct {
+		body string
+		want int
+	}{
+		"over 64 KB":   {"email=" + strings.Repeat("a", 64<<10), http.StatusRequestEntityTooLarge},
+		"bad encoding": {"email=%zz", http.StatusBadRequest},
+	} {
+		t.Run(name, func(t *testing.T) {
+			for _, path := range []string{"/login", "/signup"} {
+				req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(tt.body))
+				req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+				rr := httptest.NewRecorder()
+				h.ServeHTTP(rr, req)
+				if rr.Code != tt.want {
+					t.Errorf("POST %s = %d, want %d", path, rr.Code, tt.want)
+				}
+			}
+		})
 	}
 }

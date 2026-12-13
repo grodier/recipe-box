@@ -1,0 +1,158 @@
+package psql
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"testing"
+
+	"github.com/grodier/recipe-box/internal/account"
+	"github.com/grodier/recipe-box/internal/psql/psqltest"
+	"github.com/lib/pq"
+	"github.com/lib/pq/pqerror"
+)
+
+func uniqueEmail() string {
+	return fmt.Sprintf("Cook-%d@Example.com", psqltest.Unique())
+}
+
+func deleteAccount(t *testing.T, db *sql.DB, id string) {
+	t.Helper()
+	t.Cleanup(func() {
+		if _, err := db.Exec(`DELETE FROM accounts WHERE id = $1`, id); err != nil {
+			t.Errorf("delete account: %v", err)
+		}
+	})
+}
+
+func TestAccountStoreCreateAndAuthenticate(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	db := psqltest.NewDB(t)
+	store := &AccountStore{DB: db}
+	email := uniqueEmail()
+
+	id, err := store.CreateWithPassword(ctx, "Ada", "  "+email+" ", "correct horse battery")
+	if err != nil {
+		t.Fatalf("CreateWithPassword() error = %v", err)
+	}
+	deleteAccount(t, db, id)
+
+	var subject, hash string
+	if err := db.QueryRow(`SELECT subject, password_hash FROM sign_in_methods WHERE account_id = $1 AND kind = 'email'`, id).Scan(&subject, &hash); err != nil {
+		t.Fatalf("read sign-in method: %v", err)
+	}
+	if want := account.EmailSubject(email); subject != want {
+		t.Errorf("subject = %q, want %q", subject, want)
+	}
+	if hash == "correct horse battery" || hash == "" {
+		t.Errorf("password_hash = %q, want a hash", hash)
+	}
+
+	got, err := store.Authenticate(ctx, email, "correct horse battery")
+	if err != nil {
+		t.Fatalf("Authenticate() error = %v", err)
+	}
+	if got != (account.Account{ID: id, Name: "Ada"}) {
+		t.Errorf("Authenticate() = %+v, want ID %s and name Ada", got, id)
+	}
+
+	if got, err := store.Get(ctx, id); err != nil || got.Name != "Ada" {
+		t.Errorf("Get() = %+v, %v; want Ada", got, err)
+	}
+
+	for name, try := range map[string][2]string{
+		"wrong password": {email, "wrong horse battery"},
+		"unknown email":  {uniqueEmail(), "correct horse battery"},
+	} {
+		if _, err := store.Authenticate(ctx, try[0], try[1]); !errors.Is(err, account.ErrWrongEmailOrPassword) {
+			t.Errorf("%s: Authenticate() error = %v, want ErrWrongEmailOrPassword", name, err)
+		}
+	}
+}
+
+func TestAccountStoreDuplicateEmail(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	db := psqltest.NewDB(t)
+	store := &AccountStore{DB: db}
+	email := uniqueEmail()
+
+	id, err := store.CreateWithPassword(ctx, "Ada", email, "correct horse battery")
+	if err != nil {
+		t.Fatal(err)
+	}
+	deleteAccount(t, db, id)
+
+	second := fmt.Sprintf("Grace %d", psqltest.Unique())
+	if _, err := store.CreateWithPassword(ctx, second, account.EmailSubject(email), "another horse battery"); !errors.Is(err, account.ErrDuplicateEmail) {
+		t.Fatalf("second CreateWithPassword() error = %v, want ErrDuplicateEmail", err)
+	}
+	var n int
+	if err := db.QueryRow(`SELECT count(*) FROM accounts WHERE name = $1`, second).Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	if n != 0 {
+		t.Errorf("the refused sign-up left %d accounts behind", n)
+	}
+}
+
+func TestAccountStoreGetUnknown(t *testing.T) {
+	t.Parallel()
+	store := &AccountStore{DB: psqltest.NewDB(t)}
+	if _, err := store.Get(context.Background(), "00000000-0000-0000-0000-000000000000"); !errors.Is(err, account.ErrNotFound) {
+		t.Errorf("Get() error = %v, want ErrNotFound", err)
+	}
+}
+
+// The database itself refuses what the app's code also prevents, so a bug
+// or a hand-written query can't get round it. These insert directly.
+func TestSignInMethodRules(t *testing.T) {
+	t.Parallel()
+	db := psqltest.NewDB(t)
+	newAccount := func() string {
+		t.Helper()
+		var id string
+		if err := db.QueryRow(`INSERT INTO accounts (name) VALUES ('Rules') RETURNING id`).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		deleteAccount(t, db, id)
+		return id
+	}
+	insert := func(accountID, kind, subject string, hash any) error {
+		_, err := db.Exec(`INSERT INTO sign_in_methods (kind, subject, account_id, password_hash) VALUES ($1, $2, $3, $4)`,
+			kind, subject, accountID, hash)
+		return err
+	}
+
+	lower := fmt.Sprintf("cook-%d@example.com", psqltest.Unique())
+	if err := insert(newAccount(), "email", lower, "$argon2id$hash"); err != nil {
+		t.Fatalf("first email method: %v", err)
+	}
+
+	tests := []struct {
+		name          string
+		kind, subject string
+		hash          any
+		code          pqerror.Code
+	}{
+		{"same email, another account", "email", lower, "$argon2id$hash", pqerror.UniqueViolation},
+		{"same email in capitals", "email", "COOK" + lower[4:], "$argon2id$hash", pqerror.CheckViolation},
+		{"email with spaces", "email", " " + lower, "$argon2id$hash", pqerror.CheckViolation},
+		{"email without a password hash", "email", "x" + lower, nil, pqerror.CheckViolation},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if err := insert(newAccount(), tt.kind, tt.subject, tt.hash); pq.As(err, tt.code) == nil {
+				t.Errorf("insert error = %v, want %s (%s)", err, tt.code.Name(), tt.code)
+			}
+		})
+	}
+
+	t.Run("another kind needs no password", func(t *testing.T) {
+		if err := insert(newAccount(), "apple", fmt.Sprintf("Apple-%d", psqltest.Unique()), nil); err != nil {
+			t.Errorf("insert error = %v, want none", err)
+		}
+	})
+}

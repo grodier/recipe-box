@@ -1,14 +1,15 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Recipe box</title>
-  {{.Assets}}
+  {{template "head" "Home"}}
 </head>
 <body>
   <main>
     <h1>Recipe box</h1>
+    <p>Logged in as {{.Account.Name}}</p>
+    <form action="/logout" method="post">
+      <button type="submit">Log out</button>
+    </form>
   </main>
 </body>
 </html>

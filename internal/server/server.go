@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/alexedwards/scs/v2"
+	"github.com/grodier/recipe-box/internal/account"
 	"github.com/grodier/recipe-box/internal/assets"
 	"github.com/grodier/recipe-box/internal/ui"
 	"github.com/grodier/recipe-box/web"
@@ -24,23 +25,34 @@ type Config struct {
 	Version string
 }
 
+// AccountStore is what the server needs of psql.AccountStore.
+type AccountStore interface {
+	CreateWithPassword(ctx context.Context, name, email, password string) (string, error)
+	Authenticate(ctx context.Context, email, password string) (account.Account, error)
+	Get(ctx context.Context, id string) (account.Account, error)
+}
+
 type Server struct {
 	config    Config
 	logger    *slog.Logger
 	sessions  *scs.SessionManager
+	accounts  AccountStore
 	static    *assets.Assets
 	templates *template.Template
 }
 
 // New panics if the embedded build or templates don't load: both are compiled
 // in, so that's a build error.
-func New(cfg Config, logger *slog.Logger, sessions *scs.SessionManager) *Server {
+func New(cfg Config, logger *slog.Logger, sessions *scs.SessionManager, accounts AccountStore) *Server {
+	static := assets.MustLoad(web.Dist)
+	funcs := template.FuncMap{"assets": static.Tags}
 	return &Server{
 		config:    cfg,
 		logger:    logger,
 		sessions:  sessions,
-		static:    assets.MustLoad(web.Dist),
-		templates: template.Must(template.ParseFS(ui.Templates, "templates/*.html")),
+		accounts:  accounts,
+		static:    static,
+		templates: template.Must(template.New("").Funcs(funcs).ParseFS(ui.Templates, "templates/*.html")),
 	}
 }
 

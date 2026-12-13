@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  {{template "head" "Log in"}}
+</head>
+<body>
+  <main>
+    <h1>Log in</h1>
+    {{$focus := .Form.FirstError "email" "password"}}
+    <form action="/login" method="post" novalidate>
+      {{range .Form.NonFieldErrors}}
+      <p class="error" role="alert">{{.}}</p>
+      {{end}}
+      <p>
+        <label for="email">Email</label><br />
+        <input type="email" id="email" name="email" value="{{.Form.Email}}"
+          autocomplete="username" autocapitalize="none" spellcheck="false" required
+          {{with .Form.FieldErrors.email}}aria-invalid="true" aria-describedby="email-error"{{end}}
+          {{if eq $focus "email"}}autofocus{{end}} />
+        {{with .Form.FieldErrors.email}}<br /><span class="error" id="email-error">{{.}}</span>{{end}}
+      </p>
+      <p>
+        <label for="password">Password</label><br />
+        <input type="password" id="password" name="password" autocomplete="current-password" required
+          {{with .Form.FieldErrors.password}}aria-invalid="true" aria-describedby="password-error"{{end}}
+          {{if eq $focus "password"}}autofocus{{end}} />
+        {{with .Form.FieldErrors.password}}<br /><span class="error" id="password-error">{{.}}</span>{{end}}
+      </p>
+      <p><button type="submit">Log in</button></p>
+    </form>
+    <p>No account yet? <a href="/signup">Sign up</a></p>
+  </main>
+</body>
+</html>

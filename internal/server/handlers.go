@@ -3,20 +3,8 @@ package server
 import (
 	"bytes"
 	"encoding/json"
-	"html/template"
 	"net/http"
 )
-
-func (s *Server) homeHandler(w http.ResponseWriter, r *http.Request) {
-	data := struct{ Assets template.HTML }{s.static.Tags()}
-	var buf bytes.Buffer
-	if err := s.templates.ExecuteTemplate(&buf, "home.html", data); err != nil {
-		s.serverError(w, r, err)
-		return
-	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	_, _ = buf.WriteTo(w)
-}
 
 func (s *Server) healthcheckHandler(w http.ResponseWriter, r *http.Request) {
 	body := map[string]any{
@@ -41,7 +29,22 @@ func (s *Server) staticHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+func (s *Server) render(w http.ResponseWriter, r *http.Request, status int, page string, data any) {
+	var buf bytes.Buffer
+	if err := s.templates.ExecuteTemplate(&buf, page, data); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(status)
+	_, _ = buf.WriteTo(w)
+}
+
 func (s *Server) serverError(w http.ResponseWriter, r *http.Request, err error) {
 	s.logger.Error(err.Error(), "method", r.Method, "uri", r.URL.RequestURI())
 	http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+}
+
+func (s *Server) crossOriginDenied(w http.ResponseWriter, r *http.Request) {
+	http.Error(w, "This form was sent from another site, so it was refused.", http.StatusForbidden)
 }
