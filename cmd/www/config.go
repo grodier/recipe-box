@@ -10,10 +10,11 @@ import (
 )
 
 type config struct {
-	env         string
-	port        int
-	dsn         string
-	showVersion bool
+	env          string
+	port         int
+	dsn          string
+	signupEmails string
+	showVersion  bool
 }
 
 func (c config) validate() error {
@@ -38,6 +39,7 @@ func parseConfig(args []string, getenv func(string) string, out io.Writer) (conf
 	fs.StringVar(&cfg.env, "env", cfg.env, "Environment (development|production)")
 	fs.IntVar(&cfg.port, "port", cfg.port, "Server port")
 	fs.StringVar(&cfg.dsn, "db-dsn", cfg.dsn, "PostgreSQL DSN")
+	fs.StringVar(&cfg.signupEmails, "signup-emails", "", "Emails that can sign up without an invite, separated by commas")
 	fs.BoolVar(&cfg.showVersion, "version", false, "Print the version and exit")
 
 	if err := cli.SetFlagsFromEnv(fs, getenv, "version"); err != nil {

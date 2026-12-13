@@ -8,6 +8,7 @@ import (
 	"html/template"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/alexedwards/scs/v2"
@@ -23,6 +24,9 @@ type Config struct {
 	Port    int
 	Env     string
 	Version string
+	// SignupEmails is the sign-up list: the emails, separated by commas, that
+	// can sign up without an invite. Empty means none can.
+	SignupEmails string
 }
 
 // AccountStore is what the server needs of psql.AccountStore.
@@ -33,12 +37,13 @@ type AccountStore interface {
 }
 
 type Server struct {
-	config    Config
-	logger    *slog.Logger
-	sessions  *scs.SessionManager
-	accounts  AccountStore
-	static    *assets.Assets
-	templates *template.Template
+	config       Config
+	signupEmails map[string]bool
+	logger       *slog.Logger
+	sessions     *scs.SessionManager
+	accounts     AccountStore
+	static       *assets.Assets
+	templates    *template.Template
 }
 
 // New panics if the embedded build or templates don't load: both are compiled
@@ -46,13 +51,20 @@ type Server struct {
 func New(cfg Config, logger *slog.Logger, sessions *scs.SessionManager, accounts AccountStore) *Server {
 	static := assets.MustLoad(web.Dist)
 	funcs := template.FuncMap{"assets": static.Tags}
+	signupEmails := map[string]bool{}
+	for e := range strings.SplitSeq(cfg.SignupEmails, ",") {
+		if e := account.EmailSubject(e); e != "" {
+			signupEmails[e] = true
+		}
+	}
 	return &Server{
-		config:    cfg,
-		logger:    logger,
-		sessions:  sessions,
-		accounts:  accounts,
-		static:    static,
-		templates: template.Must(template.New("").Funcs(funcs).ParseFS(ui.Templates, "templates/*.html")),
+		config:       cfg,
+		signupEmails: signupEmails,
+		logger:       logger,
+		sessions:     sessions,
+		accounts:     accounts,
+		static:       static,
+		templates:    template.Must(template.New("").Funcs(funcs).ParseFS(ui.Templates, "templates/*.html")),
 	}
 }
 
