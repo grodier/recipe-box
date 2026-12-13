@@ -14,9 +14,8 @@ import (
 	"github.com/lib/pq"
 )
 
-// DSN returns RECIPEBOX_TEST_DB_DSN. Without it the test is skipped locally,
-// but fails in CI (GitHub Actions sets CI=true) so database tests can't
-// silently stop running.
+// DSN skips the test when RECIPEBOX_TEST_DB_DSN is unset, except in CI, where
+// it fails so database tests can't silently stop running.
 func DSN(t *testing.T) string {
 	t.Helper()
 	dsn := os.Getenv("RECIPEBOX_TEST_DB_DSN")
@@ -29,13 +28,8 @@ func DSN(t *testing.T) string {
 	return dsn
 }
 
-// NewDB connects to the database named by RECIPEBOX_TEST_DB_DSN (see DSN).
-// The database must already be migrated (www migrate). Tests share it, so
-// each test must create uniquely named rows and delete them in t.Cleanup.
-// Never truncate tables.
-//
-// It doesn't use psql.OpenDB because psql's own tests import this package,
-// which would be an import cycle.
+// NewDB's database is migrated once and shared by every test, so each test
+// creates uniquely named rows, deletes them in t.Cleanup, and never truncates.
 func NewDB(t *testing.T) *sql.DB {
 	t.Helper()
 	db, err := sql.Open("postgres", DSN(t))
@@ -52,9 +46,8 @@ func NewDB(t *testing.T) *sql.DB {
 	return db
 }
 
-// NewSchemaDSN creates a new, empty schema in the test database, dropped when
-// the test ends, and returns a DSN whose search_path puts it first, for tests
-// that run migrations without touching public.
+// NewSchemaDSN gives a test its own empty schema, so it can run migrations
+// without touching the shared one.
 func NewSchemaDSN(t *testing.T) string {
 	t.Helper()
 	admin := NewDB(t)
@@ -73,9 +66,8 @@ func NewSchemaDSN(t *testing.T) string {
 
 var last atomic.Int64
 
-// Unique returns the current time in nanoseconds, or one more than the last
-// value it returned if that is later, for tests to name rows with: unlike
-// time.Now().UnixNano(), two parallel tests never get the same value.
+// Unique names test rows. Unlike time.Now().UnixNano(), two parallel tests
+// never get the same value.
 func Unique() int64 {
 	for {
 		prev := last.Load()
@@ -86,7 +78,6 @@ func Unique() int64 {
 	}
 }
 
-// withSearchPath adds search_path to dsn, in either of lib/pq's DSN forms.
 func withSearchPath(dsn, path string) string {
 	if u, err := url.Parse(dsn); err == nil && (u.Scheme == "postgres" || u.Scheme == "postgresql") {
 		q := u.Query()

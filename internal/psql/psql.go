@@ -13,8 +13,8 @@ import (
 	"github.com/pressly/goose/v3"
 )
 
-// OpenDB opens a pool of connections to dsn and pings it, so a wrong DSN
-// fails here rather than at the first query.
+// OpenDB pings the database so a wrong DSN fails at startup, not at the first
+// query.
 func OpenDB(ctx context.Context, dsn string) (*sql.DB, error) {
 	db, err := sql.Open("postgres", dsn)
 	if err != nil {
@@ -29,8 +29,6 @@ func OpenDB(ctx context.Context, dsn string) (*sql.DB, error) {
 	return db, nil
 }
 
-// Migrate applies the goose migrations in fsys that db doesn't have yet, and
-// logs each one it applies.
 func Migrate(ctx context.Context, db *sql.DB, fsys fs.FS, logger *slog.Logger) error {
 	provider, err := goose.NewProvider(goose.DialectPostgres, db, fsys)
 	if err != nil {

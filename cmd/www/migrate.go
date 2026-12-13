@@ -12,9 +12,6 @@ import (
 	"github.com/grodier/recipe-box/migrations"
 )
 
-// runMigrate runs "www migrate [flags]": it applies the embedded migrations
-// the database doesn't have yet and returns the exit code: 2 for invalid
-// flags, 1 when the database or a migration fails.
 func runMigrate(ctx context.Context, args []string, getenv func(string) string, stdout, stderr io.Writer) int {
 	env := "development"
 	var dsn string
@@ -28,7 +25,6 @@ func runMigrate(ctx context.Context, args []string, getenv func(string) string, 
 		fmt.Fprintln(stderr, err)
 		return 2
 	}
-	// fs.Parse reports its own errors to stderr.
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return 0
