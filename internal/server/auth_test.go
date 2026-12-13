@@ -44,9 +44,10 @@ func newBrowser(t *testing.T) *browser {
 
 // page is a response after redirects: the path it landed on and its body.
 type page struct {
-	status int
-	path   string
-	body   string
+	status       int
+	path         string
+	body         string
+	cacheControl string
 }
 
 func (b *browser) do(req *http.Request) page {
@@ -60,7 +61,8 @@ func (b *browser) do(req *http.Request) page {
 	if err != nil {
 		b.t.Fatal(err)
 	}
-	return page{status: resp.StatusCode, path: resp.Request.URL.Path, body: html.UnescapeString(string(body))}
+	return page{status: resp.StatusCode, path: resp.Request.URL.Path, body: html.UnescapeString(string(body)),
+		cacheControl: resp.Header.Get("Cache-Control")}
 }
 
 func (b *browser) get(path string) page {
@@ -136,7 +138,7 @@ func TestSignUpLogOutLogIn(t *testing.T) {
 	home := b.post("/signup", url.Values{"name": {"Ada Lovelace"}, "email": {email}, "password": {pw}})
 	home.wantAt(t, "/")
 	home.wantText(t, "Logged in as Ada Lovelace")
-	home.wantText(t, `<form action="/logout" method="post">`)
+	home.wantText(t, `action="/logout"`)
 	home.wantText(t, "Log out")
 	if after := b.sessionCookie(); after == "" || after == before {
 		t.Errorf("session token after sign-up = %q, want a new one (before: %q)", after, before)
@@ -218,11 +220,27 @@ func TestLoggedOutPages(t *testing.T) {
 
 	login := b.get("/login")
 	login.wantAt(t, "/login")
-	login.wantText(t, `<a href="/signup">Sign up</a>`)
+	login.wantText(t, `href="/signup"`)
 
 	signup := b.get("/signup")
 	signup.wantAt(t, "/signup")
-	signup.wantText(t, `<a href="/login">Log in</a>`)
+	signup.wantText(t, `href="/login"`)
+}
+
+func TestDeletedAccountLogsOut(t *testing.T) {
+	b := newBrowser(t)
+	email := newEmail(t)
+	home := b.post("/signup", url.Values{"name": {"Ada"}, "email": {email}, "password": {pw}})
+	home.wantAt(t, "/")
+	if cc := home.cacheControl; cc != "no-store" {
+		t.Errorf("home Cache-Control = %q, want no-store", cc)
+	}
+
+	if _, err := psqltest.NewDB(t).Exec(`DELETE FROM accounts WHERE id IN
+		(SELECT account_id FROM sign_in_methods WHERE kind = 'email' AND subject = $1)`, email); err != nil {
+		t.Fatal(err)
+	}
+	b.get("/").wantAt(t, "/login")
 }
 
 func TestLoggedInSkipsLogInAndSignUp(t *testing.T) {

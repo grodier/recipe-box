@@ -11,7 +11,6 @@ func (s *Server) Handler() http.Handler {
 	r := chi.NewRouter()
 	r.Use(middleware.GetHead)
 
-	// Refuses form posts from other sites, by Sec-Fetch-Site or Origin.
 	cop := http.NewCrossOriginProtection()
 	cop.SetDenyHandler(http.HandlerFunc(s.crossOriginDenied))
 	r.Use(cop.Handler)

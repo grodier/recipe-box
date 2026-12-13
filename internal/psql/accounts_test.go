@@ -86,12 +86,16 @@ func TestAccountStoreDuplicateEmail(t *testing.T) {
 	}
 	deleteAccount(t, db, id)
 
-	before := countAccounts(t, db)
-	if _, err := store.CreateWithPassword(ctx, "Grace", account.EmailSubject(email), "another horse battery"); !errors.Is(err, account.ErrDuplicateEmail) {
+	second := fmt.Sprintf("Grace %d", psqltest.Unique())
+	if _, err := store.CreateWithPassword(ctx, second, account.EmailSubject(email), "another horse battery"); !errors.Is(err, account.ErrDuplicateEmail) {
 		t.Fatalf("second CreateWithPassword() error = %v, want ErrDuplicateEmail", err)
 	}
-	if after := countAccounts(t, db); after != before {
-		t.Errorf("accounts went from %d to %d; the refused sign-up left an account behind", before, after)
+	var n int
+	if err := db.QueryRow(`SELECT count(*) FROM accounts WHERE name = $1`, second).Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	if n != 0 {
+		t.Errorf("the refused sign-up left %d accounts behind", n)
 	}
 }
 
@@ -101,15 +105,6 @@ func TestAccountStoreGetUnknown(t *testing.T) {
 	if _, err := store.Get(context.Background(), "00000000-0000-0000-0000-000000000000"); !errors.Is(err, account.ErrNotFound) {
 		t.Errorf("Get() error = %v, want ErrNotFound", err)
 	}
-}
-
-func countAccounts(t *testing.T, db *sql.DB) int {
-	t.Helper()
-	var n int
-	if err := db.QueryRow(`SELECT count(*) FROM accounts WHERE name = 'Grace'`).Scan(&n); err != nil {
-		t.Fatal(err)
-	}
-	return n
 }
 
 // The database itself refuses what the app's code also prevents, so a bug

@@ -10,7 +10,6 @@ import (
 
 func (s *Server) homeHandler(w http.ResponseWriter, r *http.Request) {
 	a, _ := currentAccount(r)
-	w.Header().Set("Cache-Control", "no-store")
 	s.render(w, r, http.StatusOK, "home.html", struct{ Account account.Account }{a})
 }
 
@@ -37,8 +36,6 @@ func (s *Server) staticHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// render writes the page with status, or a server error if it doesn't
-// execute.
 func (s *Server) render(w http.ResponseWriter, r *http.Request, status int, page string, data any) {
 	var buf bytes.Buffer
 	if err := s.templates.ExecuteTemplate(&buf, page, data); err != nil {

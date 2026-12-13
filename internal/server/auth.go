@@ -10,24 +10,20 @@ import (
 	"github.com/grodier/recipe-box/internal/validator"
 )
 
-// sessionAccountID is the session key of the logged-in account's ID.
 const sessionAccountID = "accountID"
 
-// maxFormBytes caps a form post's body.
 const maxFormBytes = 64 << 10
 
 type contextKey string
 
 const accountContextKey = contextKey("account")
 
-// currentAccount returns the logged-in account, set by authenticate.
 func currentAccount(r *http.Request) (account.Account, bool) {
 	a, ok := r.Context().Value(accountContextKey).(account.Account)
 	return a, ok
 }
 
-// authenticate puts the session's account, if any, in the request's
-// context. A session whose account no longer exists is logged out.
+// A session whose account no longer exists is logged out.
 func (s *Server) authenticate(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		id := s.sessions.GetString(r.Context(), sessionAccountID)
@@ -49,18 +45,19 @@ func (s *Server) authenticate(next http.Handler) http.Handler {
 	})
 }
 
-// requireAccount sends a logged-out request to /login.
+// requireAccount also keeps logged-in pages out of caches, so the back
+// button on a shared device can't show one after log-out.
 func (s *Server) requireAccount(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if _, ok := currentAccount(r); !ok {
 			http.Redirect(w, r, "/login", http.StatusSeeOther)
 			return
 		}
+		w.Header().Set("Cache-Control", "no-store")
 		next.ServeHTTP(w, r)
 	})
 }
 
-// parseForm reads a form post, answering 400 or 413 itself when it can't.
 func (s *Server) parseForm(w http.ResponseWriter, r *http.Request) bool {
 	r.Body = http.MaxBytesReader(w, r.Body, maxFormBytes)
 	if err := r.ParseForm(); err != nil {
