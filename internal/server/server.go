@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/alexedwards/scs/v2"
 	"github.com/grodier/recipe-box/internal/assets"
 	"github.com/grodier/recipe-box/internal/ui"
 	"github.com/grodier/recipe-box/web"
@@ -26,16 +27,18 @@ type Config struct {
 type Server struct {
 	config    Config
 	logger    *slog.Logger
+	sessions  *scs.SessionManager
 	static    *assets.Assets
 	templates *template.Template
 }
 
 // New panics if the embedded build or templates don't load: both are compiled
 // in, so that's a build error.
-func New(cfg Config, logger *slog.Logger) *Server {
+func New(cfg Config, logger *slog.Logger, sessions *scs.SessionManager) *Server {
 	return &Server{
 		config:    cfg,
 		logger:    logger,
+		sessions:  sessions,
 		static:    assets.MustLoad(web.Dist),
 		templates: template.Must(template.ParseFS(ui.Templates, "templates/*.html")),
 	}

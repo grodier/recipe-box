@@ -12,6 +12,7 @@ import (
 	"syscall"
 
 	"github.com/grodier/recipe-box/internal/cli"
+	"github.com/grodier/recipe-box/internal/psql"
 	"github.com/grodier/recipe-box/internal/server"
 )
 
@@ -41,7 +42,14 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout,
 	}
 
 	logger := cli.NewLogger(stdout, cfg.env)
-	srv := server.New(server.Config{Port: cfg.port, Env: cfg.env, Version: version}, logger)
+	db, err := psql.OpenDB(ctx, cfg.dsn)
+	if err != nil {
+		logger.Error(fmt.Sprintf("open database: %v", err))
+		return 1
+	}
+	defer db.Close()
+
+	srv := server.New(server.Config{Port: cfg.port, Env: cfg.env, Version: version}, logger, server.NewSessionManager(db, cfg.env))
 	if err := srv.Serve(ctx); err != nil {
 		logger.Error(err.Error())
 		return 1
