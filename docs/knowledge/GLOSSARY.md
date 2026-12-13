@@ -9,8 +9,11 @@
 - **Reaction**: one member's verdict on one cook: 1–5 stars and an optional note. Only its author changes it. Not a "rating" of a recipe; a recipe's stars are the average of its reactions. Not in code yet.
 - **Photo**: a picture attached to a cook by a member. A recipe's gallery is its cooks' photos. Not in code yet.
 - **Calendar**: a household's cooks shown by date. A view, not a record. Not in code yet.
-- **Invite**: a single-use link, valid 7 days, that joins a person to a household. Not in code yet.
+- **Invite**: a single-use link, valid 7 days, that joins a person to a household. It lets them sign up even if their email isn't on the sign-up list. Not in code yet.
 - **Author**: the member who created a record. Every record has one. Not in code yet.
 - **TID**: atproto timestamp ID, 13 characters, made by the client when a record is created. Identifies a record together with its author and record type, never alone. Not a DID. `tid.TID`.
 - **DID**: atproto account ID, linked to an account when atproto sign-in arrives. Not a TID. Not in code yet.
-- **Sign-in method**: one way into an account (email and password now; Apple, Google, atproto later). An account can have several. Not in code yet.
+- **Account**: one person's login: a name and one or more sign-in methods. Its ID is internal, never shown. A member is an account in a household. Not a "user" or "profile". Not in code yet.
+- **Sign-in method**: one way into an account (email and password now; Apple, Google, atproto later), identified by its kind and subject, e.g. kind `email`, subject the lowercased email. An account can have several. Not in code yet.
+- **Sign-up list**: the emails allowed to sign up without an invite, set on the server. Sign-up is invite-only otherwise. Not in code yet.
+- **Log in / log out**: what a person does at /login and /logout. "Sign-in method" stays the name for the ways in. Not "sign in" in page text.
