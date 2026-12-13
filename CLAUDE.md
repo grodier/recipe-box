@@ -7,7 +7,6 @@ Never push to `main`. `/build` opens a PR for its own slice; otherwise open a PR
 ## Agent skills
 
 - Skills: `/plan`, `/build`, `/review`, `/explain`, `/retro` from grodier/agent-skills
-  - If the user names one and it didn't load (a command typed as a session's first message arrives as plain text), read `~/.claude/skills/<name>/SKILL.md` and follow it.
 - Check: `make check`
 - Conventions: follow grodier/rss (Paper Round) until this repo has its own
 - Tracker: GitHub issues (grodier/recipe-box)
