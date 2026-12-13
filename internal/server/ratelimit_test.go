@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -13,8 +14,8 @@ func (p page) wantTooMany(t *testing.T, minutes int) {
 	if p.status != http.StatusTooManyRequests {
 		t.Fatalf("%s = %d, want 429:\n%s", p.path, p.status, p.body)
 	}
-	if p.retryAfter == "" {
-		t.Error("no Retry-After header")
+	if secs, err := strconv.Atoi(p.retryAfter); err != nil || secs <= (minutes-1)*60 || secs > minutes*60 {
+		t.Errorf("Retry-After = %q, want seconds in (%d, %d]", p.retryAfter, (minutes-1)*60, minutes*60)
 	}
 	p.wantText(t, fmt.Sprintf("Too many attempts. Try again in %d minutes.", minutes))
 }
@@ -45,12 +46,12 @@ func TestFailedLogInLimitPerEmail(t *testing.T) {
 	b.postFrom(ip(100), "/signup", url.Values{"name": {"Ada"}, "email": {email}, "password": {pw}}).wantAt(t, "/")
 	b.post("/logout", nil).wantAt(t, "/login")
 
-	t.Run("successful log-ins don't count", func(t *testing.T) {
-		for i := range 11 {
-			b.postFrom(ip(100+i), "/login", url.Values{"email": {email}, "password": {pw}}).wantAt(t, "/")
-			b.post("/logout", nil).wantAt(t, "/login")
+	for i := range 11 {
+		if p := b.postFrom(ip(100+i), "/login", url.Values{"email": {email}, "password": {pw}}); p.status != http.StatusOK || p.path != "/" {
+			t.Fatalf("successful log-in %d = %d at %s, want 200 at /", i+1, p.status, p.path)
 		}
-	})
+		b.post("/logout", nil).wantAt(t, "/login")
+	}
 
 	for i := range 10 {
 		addr := email
