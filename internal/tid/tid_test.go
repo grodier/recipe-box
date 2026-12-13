@@ -16,11 +16,13 @@ var (
 		"3jzfcijpj2z2aa", "3jzfcijpj2z2", "222", // too long or short
 		"3jzf-cij-pj2z-2a",               // old dashes syntax
 		"zzzzzzzzzzzzz", "kjzfcijpj2z2a", // high bit set
-		"",
 	}
 )
 
 func TestParse(t *testing.T) {
+	if _, err := Parse(""); err == nil {
+		t.Error(`Parse("") accepted; want invalid`)
+	}
 	for _, s := range specValid {
 		if _, err := Parse(s); err != nil {
 			t.Errorf("Parse(%q): %v; want valid", s, err)
@@ -46,8 +48,8 @@ func TestRead(t *testing.T) {
 		if got := tt.tid.Time(); !got.Equal(tt.time) || got.Location() != time.UTC {
 			t.Errorf("%s.Time() = %v; want %v", tt.tid, got, tt.time)
 		}
-		if got := tt.tid.ClockID(); got != tt.clockID {
-			t.Errorf("%s.ClockID() = %d; want %d", tt.tid, got, tt.clockID)
+		if got := tt.tid.clockID(); got != tt.clockID {
+			t.Errorf("%s.clockID() = %d; want %d", tt.tid, got, tt.clockID)
 		}
 	}
 }

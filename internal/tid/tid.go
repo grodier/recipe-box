@@ -15,7 +15,7 @@ import (
 // alone. The atproto spec warns: "uniqueness of TIDs can not be guaranteed.
 // An adversarial party can easily create new records reusing known TIDs."
 //
-// Make one with New or Parse; Time and ClockID assume a valid TID.
+// Make one with New or Parse; Time assumes a valid TID.
 type TID string
 
 const (
@@ -74,13 +74,9 @@ func (t TID) Time() time.Time {
 	return time.UnixMicro(int64(t.value() >> clockBits & timeMask)).UTC()
 }
 
-// ClockID is the random number, 0 to 1023, that the making process picked at
-// startup.
-func (t TID) ClockID() int {
+func (t TID) clockID() int {
 	return int(t.value() & (1<<clockBits - 1))
 }
-
-func (t TID) String() string { return string(t) }
 
 func (t TID) value() uint64 {
 	var v uint64
