@@ -1,0 +1,29 @@
+version: "2"
+
+# Only the project's own conventions: vet and staticcheck run on their own
+# (go vet, go tool staticcheck), so no default linters here.
+linters:
+  default: none
+  enable:
+    - depguard
+  settings:
+    depguard:
+      rules:
+        signals:
+          files: ["$all", "!**/cmd/**"]
+          deny:
+            - pkg: os/signal
+              desc: only commands handle signals; take a context.Context and stop when it's canceled
+        logging:
+          deny:
+            - pkg: log$
+              desc: log with slog
+        tests:
+          files: ["$test"]
+          deny:
+            - pkg: github.com/stretchr/testify
+              desc: Go tests use the standard library only
+            - pkg: github.com/onsi
+              desc: Go tests use the standard library only
+            - pkg: gopkg.in/check.v1
+              desc: Go tests use the standard library only
