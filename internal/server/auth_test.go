@@ -339,3 +339,12 @@ func TestSignUpRefused(t *testing.T) {
 		})
 	}
 }
+
+func TestSignUpMalformedEmailNotOnList(t *testing.T) {
+	b := newBrowser(t, "")
+	p := b.post("/signup", url.Values{"name": {"Ada"}, "email": {"not-an-email"}, "password": {pw}})
+	if p.status != http.StatusUnprocessableEntity {
+		t.Errorf("POST /signup = %d, want 422", p.status)
+	}
+	p.wantText(t, "Email must be a valid email address")
+}
