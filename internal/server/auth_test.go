@@ -26,8 +26,7 @@ type browser struct {
 }
 
 // Why: /test/visit starts a session for a visitor who isn't logged in, so a
-// test can see log-in replace that session's token. signupEmails is the
-// sign-up list, as the setting is written.
+// test can see log-in replace that session's token.
 func newBrowser(t *testing.T, signupEmails string) *browser {
 	t.Helper()
 	migrated(t)
