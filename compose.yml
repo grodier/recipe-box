@@ -1,0 +1,15 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: recipebox-postgres
+    environment:
+      POSTGRES_USER: recipebox
+      POSTGRES_PASSWORD: dev-password
+      POSTGRES_DB: recipebox_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - recipebox-postgres-data:/var/lib/postgresql/data
+
+volumes:
+  recipebox-postgres-data:
