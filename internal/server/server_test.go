@@ -101,3 +101,26 @@ func TestHead(t *testing.T) {
 		}
 	}
 }
+
+func TestUnreadableForm(t *testing.T) {
+	h := newTestServer(t)
+	for name, tt := range map[string]struct {
+		body string
+		want int
+	}{
+		"over 64 KB":   {"email=" + strings.Repeat("a", 64<<10), http.StatusRequestEntityTooLarge},
+		"bad encoding": {"email=%zz", http.StatusBadRequest},
+	} {
+		t.Run(name, func(t *testing.T) {
+			for _, path := range []string{"/login", "/signup"} {
+				req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(tt.body))
+				req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+				rr := httptest.NewRecorder()
+				h.ServeHTTP(rr, req)
+				if rr.Code != tt.want {
+					t.Errorf("POST %s = %d, want %d", path, rr.Code, tt.want)
+				}
+			}
+		})
+	}
+}

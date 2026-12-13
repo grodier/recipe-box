@@ -33,10 +33,8 @@ var owaspMinimum = params{
 	keyLen:  32,
 }
 
-// Each Argon2 run allocates its memory parameter (19 MiB), so a burst of
-// log-ins could run the server out of memory. A channel with GOMAXPROCS
-// places is a semaphore: idKey takes a place before it runs and gives it
-// back after, and callers beyond the cap wait for one.
+// Each Argon2 run allocates 19 MiB, so at most GOMAXPROCS run at once, or a
+// burst of log-ins could run the server out of memory.
 var argon2Slots = make(chan struct{}, runtime.GOMAXPROCS(0))
 
 func idKey(pw, salt []byte, p params, keyLen uint32) []byte {

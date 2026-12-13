@@ -9,15 +9,16 @@ import (
 	"net/http/cookiejar"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/grodier/recipe-box/internal/psql"
 	"github.com/grodier/recipe-box/internal/psql/psqltest"
+	xhtml "golang.org/x/net/html"
 )
 
-// browser is one device: it keeps the session cookie and follows redirects.
 type browser struct {
 	t      *testing.T
 	srv    *httptest.Server
@@ -42,10 +43,10 @@ func newBrowser(t *testing.T) *browser {
 	return &browser{t: t, srv: srv, client: &http.Client{Jar: jar}}
 }
 
-// page is a response after redirects: the path it landed on and its body.
 type page struct {
 	status       int
 	path         string
+	raw          string
 	body         string
 	cacheControl string
 }
@@ -61,7 +62,7 @@ func (b *browser) do(req *http.Request) page {
 	if err != nil {
 		b.t.Fatal(err)
 	}
-	return page{status: resp.StatusCode, path: resp.Request.URL.Path, body: html.UnescapeString(string(body)),
+	return page{status: resp.StatusCode, path: resp.Request.URL.Path, raw: string(body), body: html.UnescapeString(string(body)),
 		cacheControl: resp.Header.Get("Cache-Control")}
 }
 
@@ -94,8 +95,6 @@ func (b *browser) sessionCookie() string {
 	return ""
 }
 
-// newEmail is an address no other test uses, and deletes its account after
-// the test.
 func newEmail(t *testing.T) string {
 	t.Helper()
 	email := fmt.Sprintf("cook-%d@example.com", psqltest.Unique())
@@ -107,6 +106,34 @@ func newEmail(t *testing.T) string {
 		}
 	})
 	return email
+}
+
+func (p page) element(t *testing.T, id string) (text string, links []string) {
+	t.Helper()
+	doc, err := xhtml.Parse(strings.NewReader(p.raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for n := range doc.Descendants() {
+		if n.Type == xhtml.ElementNode && slices.ContainsFunc(n.Attr, func(a xhtml.Attribute) bool { return a.Key == "id" && a.Val == id }) {
+			var b strings.Builder
+			for d := range n.Descendants() {
+				switch {
+				case d.Type == xhtml.TextNode:
+					b.WriteString(d.Data)
+				case d.Type == xhtml.ElementNode && d.Data == "a":
+					for _, a := range d.Attr {
+						if a.Key == "href" {
+							links = append(links, a.Val)
+						}
+					}
+				}
+			}
+			return b.String(), links
+		}
+	}
+	t.Fatalf("%s has no element with id %q:\n%s", p.path, id, p.body)
+	return "", nil
 }
 
 func (p page) wantAt(t *testing.T, path string) {
@@ -197,7 +224,13 @@ func TestSignUpDuplicateEmail(t *testing.T) {
 	if p.status != http.StatusUnprocessableEntity {
 		t.Errorf("second sign-up = %d, want 422", p.status)
 	}
-	p.wantText(t, `There's already an account with this email. <a href="/login">Log in</a>`)
+	text, links := p.element(t, "email-error")
+	if want := "There's already an account with this email."; !strings.Contains(text, want) {
+		t.Errorf("email error = %q, want it to say %q", text, want)
+	}
+	if !slices.Contains(links, "/login") {
+		t.Errorf("email error links to %v, want /login", links)
+	}
 	other.get("/").wantAt(t, "/login")
 }
 
