@@ -29,10 +29,15 @@ type browser struct {
 // test can see log-in replace that session's token.
 func newBrowser(t *testing.T, signupEmails string) *browser {
 	t.Helper()
+	return newBrowserWith(t, Config{Env: "development", SignupEmails: signupEmails})
+}
+
+func newBrowserWith(t *testing.T, cfg Config) *browser {
+	t.Helper()
 	migrated(t)
 	db := psqltest.NewDB(t)
 	sm := NewSessionManager(db, "development")
-	r := New(Config{Env: "development", SignupEmails: signupEmails}, slog.New(slog.NewTextHandler(io.Discard, nil)), sm, &psql.AccountStore{DB: db}).Handler().(*chi.Mux)
+	r := New(cfg, slog.New(slog.NewTextHandler(io.Discard, nil)), sm, &psql.AccountStore{DB: db}).Handler().(*chi.Mux)
 	r.Get("/test/visit", func(w http.ResponseWriter, r *http.Request) { sm.Put(r.Context(), "visited", true) })
 	srv := httptest.NewServer(r)
 	t.Cleanup(srv.Close)
@@ -49,6 +54,7 @@ type page struct {
 	raw          string
 	body         string
 	cacheControl string
+	retryAfter   string
 }
 
 func (b *browser) do(req *http.Request) page {
@@ -63,7 +69,7 @@ func (b *browser) do(req *http.Request) page {
 		b.t.Fatal(err)
 	}
 	return page{status: resp.StatusCode, path: resp.Request.URL.Path, raw: string(body), body: html.UnescapeString(string(body)),
-		cacheControl: resp.Header.Get("Cache-Control")}
+		cacheControl: resp.Header.Get("Cache-Control"), retryAfter: resp.Header.Get("Retry-After")}
 }
 
 func (b *browser) get(path string) page {
@@ -77,11 +83,21 @@ func (b *browser) get(path string) page {
 
 func (b *browser) post(path string, form url.Values) page {
 	b.t.Helper()
+	return b.postFrom("", path, form)
+}
+
+// Why: ip is sent as X-Forwarded-For, which the server reads only when its
+// Config.ProxyHops is 1; empty sends none.
+func (b *browser) postFrom(ip, path string, form url.Values) page {
+	b.t.Helper()
 	req, err := http.NewRequest(http.MethodPost, b.srv.URL+path, strings.NewReader(form.Encode()))
 	if err != nil {
 		b.t.Fatal(err)
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	if ip != "" {
+		req.Header.Set("X-Forwarded-For", ip)
+	}
 	return b.do(req)
 }
 

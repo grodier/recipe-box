@@ -20,3 +20,5 @@ make run         # reads RECIPEBOX_DB_DSN from .env, or pass -db-dsn
 ```
 
 Sign-up is invite-only. `RECIPEBOX_SIGNUP_EMAILS` (or `-signup-emails`) lists the emails, separated by commas, that can sign up without an invite. Unset, nobody can.
+
+Log-in and sign-up are rate-limited per client IP. Behind reverse proxies, set `RECIPEBOX_PROXY_HOPS` (or `-proxy-hops`, 0–3) to how many of them append to `X-Forwarded-For`; the app takes the client from that many entries from the right. On Render, requests pass through Cloudflare and then Render's proxy, so set 2. The default, 0, ignores the header: right when nothing is in front of the app, but behind a proxy every visitor then shares one limit. A warning in the log, `client IP from X-Forwarded-For is not a public address`, means the count is one too low.
