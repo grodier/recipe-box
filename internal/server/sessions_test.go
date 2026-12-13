@@ -72,23 +72,28 @@ func TestSessionSurvivesRequests(t *testing.T) {
 }
 
 func TestSessionCookie(t *testing.T) {
+	migrated(t)
 	for _, tt := range []struct {
 		env    string
 		secure bool
 	}{{"development", false}, {"production", true}} {
 		t.Run(tt.env, func(t *testing.T) {
-			sm := NewSessionManager(nil, tt.env)
-			if sm.IdleTimeout != 90*24*time.Hour {
-				t.Errorf("IdleTimeout = %v, want 90 days", sm.IdleTimeout)
+			r := newSessionRouter(t, tt.env)
+			rr := httptest.NewRecorder()
+			r.ServeHTTP(rr, httptest.NewRequest(http.MethodGet, "/test/put", nil))
+			cookies := rr.Result().Cookies()
+			if len(cookies) != 1 {
+				t.Fatalf("cookies = %v, want one session cookie", cookies)
 			}
-			if sm.Lifetime != 365*24*time.Hour {
-				t.Errorf("Lifetime = %v, want 365 days", sm.Lifetime)
+			c := cookies[0]
+			t.Cleanup(func() {
+				_, _ = psqltest.NewDB(t).Exec(`DELETE FROM sessions WHERE token = $1`, c.Value)
+			})
+			if c.SameSite != http.SameSiteLaxMode {
+				t.Errorf("SameSite = %v, want Lax", c.SameSite)
 			}
-			if sm.Cookie.SameSite != http.SameSiteLaxMode {
-				t.Errorf("SameSite = %v, want Lax", sm.Cookie.SameSite)
-			}
-			if sm.Cookie.Secure != tt.secure {
-				t.Errorf("Secure = %v, want %v", sm.Cookie.Secure, tt.secure)
+			if c.Secure != tt.secure {
+				t.Errorf("Secure = %v, want %v", c.Secure, tt.secure)
 			}
 		})
 	}

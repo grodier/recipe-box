@@ -4,7 +4,6 @@ package psql
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
 	"io/fs"
 	"log/slog"
@@ -53,8 +52,18 @@ func redactPassword(err error, dsn string) error {
 			msg = strings.ReplaceAll(msg, secret, "xxxxx")
 		}
 	}
-	return errors.New(msg)
+	return &redactedError{msg: msg, err: err}
 }
+
+// redactedError says msg but still unwraps to the original, so errors.Is
+// works on it.
+type redactedError struct {
+	msg string
+	err error
+}
+
+func (e *redactedError) Error() string { return e.msg }
+func (e *redactedError) Unwrap() error { return e.err }
 
 func Migrate(ctx context.Context, db *sql.DB, fsys fs.FS, logger *slog.Logger) error {
 	provider, err := goose.NewProvider(goose.DialectPostgres, db, fsys)
