@@ -55,8 +55,6 @@ func redactPassword(err error, dsn string) error {
 	return &redactedError{msg: msg, err: err}
 }
 
-// redactedError says msg but still unwraps to the original, so errors.Is
-// works on it.
 type redactedError struct {
 	msg string
 	err error
