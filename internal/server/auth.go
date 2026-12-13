@@ -23,9 +23,6 @@ func currentAccount(r *http.Request) (account.Account, bool) {
 	return a, ok
 }
 
-// authenticate is middleware: it puts the session's account in the request's
-// context for currentAccount, and logs out a session whose account was
-// deleted.
 func (s *Server) authenticate(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		id := s.sessions.GetString(r.Context(), sessionAccountID)
@@ -47,14 +44,18 @@ func (s *Server) authenticate(next http.Handler) http.Handler {
 	})
 }
 
-// requireAccount also keeps logged-in pages out of caches, so the back
-// button on a shared device can't show one after log-out.
 func (s *Server) requireAccount(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if _, ok := currentAccount(r); !ok {
 			http.Redirect(w, r, "/login", http.StatusSeeOther)
 			return
 		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func noStore(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		next.ServeHTTP(w, r)
 	})
@@ -73,8 +74,6 @@ func formError(w http.ResponseWriter, err error) {
 	http.Error(w, "That form couldn't be read.", http.StatusBadRequest)
 }
 
-// logIn starts accountID's session on this device, with a new token so a token
-// planted before log-in is worthless.
 func (s *Server) logIn(r *http.Request, accountID string) error {
 	if err := s.sessions.RenewToken(r.Context()); err != nil {
 		return err
@@ -89,8 +88,7 @@ type signupForm struct {
 }
 
 type signupPage struct {
-	Form signupForm
-	// DuplicateEmail links to /login after the email's error.
+	Form           signupForm
 	DuplicateEmail bool
 }
 

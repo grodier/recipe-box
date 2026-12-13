@@ -28,7 +28,7 @@ func (s *Server) Handler() http.Handler {
 		r.Post("/logout", s.logoutHandler)
 
 		r.Group(func(r chi.Router) {
-			r.Use(s.requireAccount)
+			r.Use(s.requireAccount, noStore)
 			r.Get("/", s.homeHandler)
 		})
 	})
