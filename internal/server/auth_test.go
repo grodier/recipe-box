@@ -25,8 +25,8 @@ type browser struct {
 	client *http.Client
 }
 
-// newBrowser serves the real router with the shared test database, plus
-// /test/visit, which starts a session for a visitor who isn't logged in.
+// Why: /test/visit starts a session for a visitor who isn't logged in, so a
+// test can see log-in replace that session's token.
 func newBrowser(t *testing.T) *browser {
 	t.Helper()
 	migrated(t)

@@ -12,7 +12,6 @@ import (
 	"github.com/grodier/recipe-box/internal/psql/psqltest"
 )
 
-// newSessionRouter is the real router plus two routes that use the session.
 func newSessionRouter(t *testing.T, env string) *chi.Mux {
 	t.Helper()
 	db := psqltest.NewDB(t)

@@ -118,8 +118,6 @@ func TestVerifyMalformed(t *testing.T) {
 	}
 }
 
-// fillSlots takes every Argon2 slot and returns a function that releases one.
-// The remaining slots are released when the test ends.
 func fillSlots(t *testing.T) (releaseOne func()) {
 	t.Helper()
 	held := cap(argon2Slots)
@@ -137,8 +135,6 @@ func fillSlots(t *testing.T) (releaseOne func()) {
 	}
 }
 
-// waitsForSlot runs fn with every slot taken and checks that it only returns
-// once a slot is released.
 func waitsForSlot(t *testing.T, fn func()) {
 	t.Helper()
 	releaseOne := fillSlots(t)

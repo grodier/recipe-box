@@ -33,8 +33,8 @@ var owaspMinimum = params{
 	keyLen:  32,
 }
 
-// Each Argon2 run allocates 19 MiB, so at most GOMAXPROCS run at once, or a
-// burst of log-ins could run the server out of memory.
+// Why: each Argon2 run allocates 19 MiB, so at most GOMAXPROCS run at once,
+// or a burst of log-ins could run the server out of memory.
 var argon2Slots = make(chan struct{}, runtime.GOMAXPROCS(0))
 
 func idKey(pw, salt []byte, p params, keyLen uint32) []byte {
