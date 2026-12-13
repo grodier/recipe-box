@@ -1,0 +1,110 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# PRs: a new push to the same PR cancels the older run. Pushes to main: every
+# commit gets its own group (run_id is unique), so no main run is ever cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  go:
+    name: go # a required status check; don't rename casually
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the commit-message check reads the branch's commits
+
+      # A public repository: commit messages carry no Claude session links.
+      - name: no session links in commits
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags origin main
+          if git log --format=%B FETCH_HEAD..HEAD | grep -nE 'claude\.ai/code/session_|^Claude-Session:'; then
+            echo "::error::Commit messages link a Claude session; this repository is public. Reword them."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: web/.node-version
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod # single source of truth for the Go version; caches modules by default
+
+      # Before the Go steps: package web embeds the build, so Go doesn't
+      # compile without it.
+      - name: build assets
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+
+      - name: gofmt
+        run: |
+          unformatted=$(gofmt -l $(git ls-files '*.go'))
+          if [ -n "$unformatted" ]; then
+            echo "These files need gofmt:"; echo "$unformatted"; exit 1
+          fi
+
+      - name: go mod tidy
+        run: go mod tidy -diff
+
+      - name: go vet
+        run: go vet ./...
+
+      - name: staticcheck
+        run: go tool staticcheck ./...
+
+      # The project's own Go conventions (.golangci.yml); vet and staticcheck
+      # run above. Keep the version in step with the Makefile's.
+      - name: golangci-lint
+        run: go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0 run
+
+      - name: test
+        run: go test -race -count=1 ./...
+
+  # The frontend's own checks: types, formatting, lint, tests and the build.
+  web:
+    name: web # a required status check; don't rename casually
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: web/.node-version
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: npm ci
+        run: npm ci
+
+      - name: typecheck
+        run: npm run typecheck
+
+      - name: format
+        run: npm run format:check
+
+      - name: lint
+        run: npm run lint
+
+      - name: test
+        run: npm test
+
+      - name: build
+        run: npm run build

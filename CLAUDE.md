@@ -7,7 +7,7 @@ Never push to `main`. `/build` opens a PR for its own slice; otherwise open a PR
 ## Agent skills
 
 - Skills: `/plan`, `/build`, `/review`, `/explain`, `/retro` from grodier/agent-skills
-- Check: `make check` (arrives with issue #2)
+- Check: `make check`
 - Conventions: follow grodier/rss (Paper Round) until this repo has its own
 - Tracker: GitHub issues (grodier/recipe-box)
 - Knowledge: docs/knowledge/ (GLOSSARY.md, adr/)

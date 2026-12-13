@@ -1,0 +1,99 @@
+package server
+
+import (
+	"encoding/json"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"regexp"
+	"strings"
+	"testing"
+)
+
+func newTestServer(t *testing.T) http.Handler {
+	t.Helper()
+	cfg := Config{Port: 4000, Env: "development", Version: "abc123"}
+	return New(cfg, slog.New(slog.NewTextHandler(io.Discard, nil))).Handler()
+}
+
+func get(t *testing.T, h http.Handler, path string) *httptest.ResponseRecorder {
+	t.Helper()
+	rr := httptest.NewRecorder()
+	h.ServeHTTP(rr, httptest.NewRequest(http.MethodGet, path, nil))
+	return rr
+}
+
+func TestHome(t *testing.T) {
+	h := newTestServer(t)
+
+	rr := get(t, h, "/")
+	if rr.Code != http.StatusOK {
+		t.Fatalf("GET / = %d, want 200", rr.Code)
+	}
+	if ct := rr.Header().Get("Content-Type"); ct != "text/html; charset=utf-8" {
+		t.Errorf("Content-Type = %q", ct)
+	}
+	page := rr.Body.String()
+	if !strings.Contains(page, "<h1>Recipe box</h1>") {
+		t.Errorf("page doesn't say Recipe box:\n%s", page)
+	}
+
+	links := map[string]*regexp.Regexp{
+		"stylesheet": regexp.MustCompile(`<link rel="stylesheet" href="(/static/assets/[^"]+\.css)"`),
+		"script":     regexp.MustCompile(`<script type="module" src="(/static/assets/[^"]+\.js)"`),
+	}
+	for kind, re := range links {
+		m := re.FindStringSubmatch(page)
+		if m == nil {
+			t.Errorf("page links no %s:\n%s", kind, page)
+			continue
+		}
+		if rr := get(t, h, m[1]); rr.Code != http.StatusOK || rr.Body.Len() == 0 {
+			t.Errorf("GET %s = %d with %d bytes, want 200 with the file", m[1], rr.Code, rr.Body.Len())
+		}
+	}
+}
+
+func TestHealthcheck(t *testing.T) {
+	rr := get(t, newTestServer(t), "/healthcheck")
+	if rr.Code != http.StatusOK {
+		t.Fatalf("GET /healthcheck = %d, want 200", rr.Code)
+	}
+	if ct := rr.Header().Get("Content-Type"); ct != "application/json" {
+		t.Errorf("Content-Type = %q", ct)
+	}
+	var got struct {
+		Status     string `json:"status"`
+		SystemInfo struct {
+			Environment string `json:"environment"`
+			Version     string `json:"version"`
+		} `json:"system_info"`
+	}
+	if err := json.Unmarshal(rr.Body.Bytes(), &got); err != nil {
+		t.Fatalf("body %q isn't JSON: %v", rr.Body.String(), err)
+	}
+	if got.Status != "available" || got.SystemInfo.Environment != "development" || got.SystemInfo.Version != "abc123" {
+		t.Errorf("body = %s, want status available, environment development, version abc123", rr.Body.String())
+	}
+}
+
+func TestStaticNotFound(t *testing.T) {
+	h := newTestServer(t)
+	for _, path := range []string{"/static/missing.js", "/static/.vite/manifest.json"} {
+		if rr := get(t, h, path); rr.Code != http.StatusNotFound {
+			t.Errorf("GET %s = %d, want 404", path, rr.Code)
+		}
+	}
+}
+
+func TestHead(t *testing.T) {
+	h := newTestServer(t)
+	for _, path := range []string{"/", "/healthcheck"} {
+		rr := httptest.NewRecorder()
+		h.ServeHTTP(rr, httptest.NewRequest(http.MethodHead, path, nil))
+		if rr.Code != http.StatusOK {
+			t.Errorf("HEAD %s = %d, want 200", path, rr.Code)
+		}
+	}
+}

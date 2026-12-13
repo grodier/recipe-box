@@ -1,0 +1,81 @@
+package assets
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"testing/fstest"
+)
+
+func testBuild() fstest.MapFS {
+	return fstest.MapFS{
+		".vite/manifest.json": {Data: []byte(`{"src/main.ts":{"file":"assets/main-abc.js","css":["assets/main-def.css"]}}`)},
+		"assets/main-abc.js":  {Data: []byte("console.log(1)")},
+		"assets/main-def.css": {Data: []byte("body{}")},
+		"robots.txt":          {Data: []byte("User-agent: *")},
+	}
+}
+
+func TestTags(t *testing.T) {
+	a, err := Load(testBuild())
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `<link rel="stylesheet" href="/static/assets/main-def.css" />` + "\n  " +
+		`<script type="module" src="/static/assets/main-abc.js"></script>`
+	if got := string(a.Tags()); got != want {
+		t.Errorf("Tags() =\n%s\nwant\n%s", got, want)
+	}
+}
+
+func TestLoadMissingFile(t *testing.T) {
+	build := testBuild()
+	delete(build, "assets/main-def.css")
+	if _, err := Load(build); err == nil || !strings.Contains(err.Error(), "assets/main-def.css") {
+		t.Errorf("got %v; want an error naming the missing file", err)
+	}
+}
+
+func TestServe(t *testing.T) {
+	a, err := Load(testBuild())
+	if err != nil {
+		t.Fatal(err)
+	}
+	tests := []struct {
+		path      string
+		served    bool
+		cache     string
+		wantBytes string
+	}{
+		{"/static/assets/main-def.css", true, "public, max-age=31536000, immutable", "body{}"},
+		{"/static/robots.txt", true, "no-cache", "User-agent: *"},
+		{"/static/.vite/manifest.json", false, "", ""},
+		{"/static/assets/", false, "", ""},
+		{"/static/missing.js", false, "", ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.path, func(t *testing.T) {
+			rr := httptest.NewRecorder()
+			served := a.Serve(rr, httptest.NewRequest(http.MethodGet, tt.path, nil))
+			if served != tt.served {
+				t.Fatalf("served = %v, want %v", served, tt.served)
+			}
+			if !served {
+				if rr.Body.Len() > 0 {
+					t.Errorf("wrote %q for a file it didn't serve", rr.Body.String())
+				}
+				return
+			}
+			if rr.Code != http.StatusOK || rr.Body.String() != tt.wantBytes {
+				t.Errorf("got %d %q, want 200 %q", rr.Code, rr.Body.String(), tt.wantBytes)
+			}
+			if got := rr.Header().Get("Cache-Control"); got != tt.cache {
+				t.Errorf("Cache-Control = %q, want %q", got, tt.cache)
+			}
+			if rr.Header().Get("ETag") == "" {
+				t.Error("no ETag")
+			}
+		})
+	}
+}

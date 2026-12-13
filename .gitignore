@@ -1,0 +1,6 @@
+.env
+bin/
+
+# The frontend build (see web/).
+web/node_modules/
+web/dist/
