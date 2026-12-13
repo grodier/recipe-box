@@ -14,17 +14,16 @@ type Account struct {
 }
 
 var (
-	// ErrNotFound: no account has the ID.
-	ErrNotFound = errors.New("account not found")
-	// ErrDuplicateEmail: an account already signs in with the email.
+	ErrNotFound       = errors.New("account not found")
 	ErrDuplicateEmail = errors.New("duplicate email")
 	// ErrWrongEmailOrPassword covers an unknown email too, so a log-in
 	// doesn't say which was wrong.
 	ErrWrongEmailOrPassword = errors.New("wrong email or password")
 )
 
-// EmailSubject is an email sign-in method's subject: the address trimmed
-// and lowercased, as the database requires.
+// EmailSubject gives the only form of an address the database accepts as an
+// email sign-in method's subject, so the same address in any letter case is
+// one method.
 func EmailSubject(email string) string {
 	return strings.ToLower(strings.TrimSpace(email))
 }

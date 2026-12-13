@@ -10,10 +10,9 @@ import (
 	"github.com/grodier/recipe-box/internal/account"
 	"github.com/grodier/recipe-box/internal/psql/psqltest"
 	"github.com/lib/pq"
+	"github.com/lib/pq/pqerror"
 )
 
-// uniqueEmail is an address no other test uses, in letter case mixed so
-// tests see it lowercased.
 func uniqueEmail() string {
 	return fmt.Sprintf("Cook-%d@Example.com", psqltest.Unique())
 }
@@ -126,12 +125,6 @@ func TestSignInMethodRules(t *testing.T) {
 			kind, subject, accountID, hash)
 		return err
 	}
-	pgCode := func(err error) string {
-		if e, ok := errors.AsType[*pq.Error](err); ok {
-			return string(e.Code)
-		}
-		return fmt.Sprint(err)
-	}
 
 	lower := fmt.Sprintf("cook-%d@example.com", psqltest.Unique())
 	if err := insert(newAccount(), "email", lower, "$argon2id$hash"); err != nil {
@@ -142,17 +135,17 @@ func TestSignInMethodRules(t *testing.T) {
 		name          string
 		kind, subject string
 		hash          any
-		code          string // 23505 unique_violation, 23514 check_violation
+		code          pqerror.Code
 	}{
-		{"same email, another account", "email", lower, "$argon2id$hash", "23505"},
-		{"same email in capitals", "email", "COOK" + lower[4:], "$argon2id$hash", "23514"},
-		{"email with spaces", "email", " " + lower, "$argon2id$hash", "23514"},
-		{"email without a password hash", "email", "x" + lower, nil, "23514"},
+		{"same email, another account", "email", lower, "$argon2id$hash", pqerror.UniqueViolation},
+		{"same email in capitals", "email", "COOK" + lower[4:], "$argon2id$hash", pqerror.CheckViolation},
+		{"email with spaces", "email", " " + lower, "$argon2id$hash", pqerror.CheckViolation},
+		{"email without a password hash", "email", "x" + lower, nil, pqerror.CheckViolation},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if err := insert(newAccount(), tt.kind, tt.subject, tt.hash); pgCode(err) != tt.code {
-				t.Errorf("insert error = %v, want code %s", err, tt.code)
+			if err := insert(newAccount(), tt.kind, tt.subject, tt.hash); pq.As(err, tt.code) == nil {
+				t.Errorf("insert error = %v, want %s (%s)", err, tt.code.Name(), tt.code)
 			}
 		})
 	}

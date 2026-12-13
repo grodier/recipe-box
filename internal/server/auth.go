@@ -23,7 +23,9 @@ func currentAccount(r *http.Request) (account.Account, bool) {
 	return a, ok
 }
 
-// A session whose account no longer exists is logged out.
+// authenticate is middleware: it puts the session's account in the request's
+// context for currentAccount, and logs out a session whose account was
+// deleted.
 func (s *Server) authenticate(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		id := s.sessions.GetString(r.Context(), sessionAccountID)
@@ -58,17 +60,17 @@ func (s *Server) requireAccount(next http.Handler) http.Handler {
 	})
 }
 
-func (s *Server) parseForm(w http.ResponseWriter, r *http.Request) bool {
+func parseForm(w http.ResponseWriter, r *http.Request) error {
 	r.Body = http.MaxBytesReader(w, r.Body, maxFormBytes)
-	if err := r.ParseForm(); err != nil {
-		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
-			http.Error(w, "That form was too large.", http.StatusRequestEntityTooLarge)
-			return false
-		}
-		http.Error(w, "That form couldn't be read.", http.StatusBadRequest)
-		return false
+	return r.ParseForm()
+}
+
+func formError(w http.ResponseWriter, err error) {
+	if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
+		http.Error(w, "That form was too large.", http.StatusRequestEntityTooLarge)
+		return
 	}
-	return true
+	http.Error(w, "That form couldn't be read.", http.StatusBadRequest)
 }
 
 // logIn starts accountID's session on this device, with a new token so a token
@@ -101,7 +103,8 @@ func (s *Server) signupHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) signupFormHandler(w http.ResponseWriter, r *http.Request) {
-	if !s.parseForm(w, r) {
+	if err := parseForm(w, r); err != nil {
+		formError(w, err)
 		return
 	}
 	form := signupForm{
@@ -150,7 +153,8 @@ func (s *Server) loginHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) loginFormHandler(w http.ResponseWriter, r *http.Request) {
-	if !s.parseForm(w, r) {
+	if err := parseForm(w, r); err != nil {
+		formError(w, err)
 		return
 	}
 	form := loginForm{

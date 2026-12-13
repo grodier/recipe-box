@@ -9,6 +9,7 @@ import (
 	"github.com/grodier/recipe-box/internal/account"
 	"github.com/grodier/recipe-box/internal/password"
 	"github.com/lib/pq"
+	"github.com/lib/pq/pqerror"
 )
 
 const kindEmail = "email"
@@ -38,7 +39,7 @@ func (s *AccountStore) CreateWithPassword(ctx context.Context, name, email, pw s
 	_, err = tx.ExecContext(ctx,
 		`INSERT INTO sign_in_methods (kind, subject, account_id, password_hash) VALUES ($1, $2, $3, $4)`,
 		kindEmail, account.EmailSubject(email), id, hash)
-	if isUniqueViolation(err) {
+	if pq.As(err, pqerror.UniqueViolation) != nil {
 		return "", account.ErrDuplicateEmail
 	}
 	if err != nil {
@@ -82,10 +83,4 @@ func (s *AccountStore) Get(ctx context.Context, id string) (account.Account, err
 		return account.Account{}, account.ErrNotFound
 	}
 	return a, err
-}
-
-// isUniqueViolation reports whether err is Postgres's unique_violation.
-func isUniqueViolation(err error) bool {
-	pqErr, ok := errors.AsType[*pq.Error](err)
-	return ok && pqErr.Code == "23505"
 }

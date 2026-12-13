@@ -25,8 +25,7 @@ type params struct {
 	keyLen  uint32
 }
 
-// current holds the OWASP minimum parameters for Argon2id.
-var current = params{
+var owaspMinimum = params{
 	memory:  19 * 1024,
 	time:    2,
 	threads: 1,
@@ -34,16 +33,23 @@ var current = params{
 	keyLen:  32,
 }
 
-// slots caps how many Argon2 computations run at once. Each one allocates
-// its memory parameter (19 MiB for current), so without a cap a burst of
-// logins or signups could exhaust memory. Callers beyond the cap wait.
-var slots = make(chan struct{}, runtime.GOMAXPROCS(0))
+// Each Argon2 run allocates its memory parameter (19 MiB), so a burst of
+// log-ins could run the server out of memory. A channel with GOMAXPROCS
+// places is a semaphore: idKey takes a place before it runs and gives it
+// back after, and callers beyond the cap wait for one.
+var argon2Slots = make(chan struct{}, runtime.GOMAXPROCS(0))
+
+func idKey(pw, salt []byte, p params, keyLen uint32) []byte {
+	argon2Slots <- struct{}{}
+	defer func() { <-argon2Slots }()
+	return argon2.IDKey(pw, salt, p.time, p.memory, p.threads, keyLen)
+}
 
 // Hash returns an encoded Argon2id hash of pw, normalized to Unicode NFKC
 // first so that the same password typed on devices that encode accents
 // differently hashes the same.
 func Hash(pw string) (string, error) {
-	return hashWith(norm.NFKC.String(pw), current)
+	return hashWith(norm.NFKC.String(pw), owaspMinimum)
 }
 
 func hashWith(pw string, p params) (string, error) {
@@ -51,9 +57,7 @@ func hashWith(pw string, p params) (string, error) {
 	if _, err := rand.Read(salt); err != nil {
 		return "", err
 	}
-	slots <- struct{}{}
-	key := argon2.IDKey([]byte(pw), salt, p.time, p.memory, p.threads, p.keyLen)
-	<-slots
+	key := idKey([]byte(pw), salt, p, p.keyLen)
 
 	return fmt.Sprintf("$argon2id$v=%d$m=%d,t=%d,p=%d$%s$%s",
 		argon2.Version, p.memory, p.time, p.threads,
@@ -96,8 +100,6 @@ func Verify(pw, encoded string) (bool, error) {
 		return false, ErrInvalidHash
 	}
 
-	slots <- struct{}{}
-	got := argon2.IDKey([]byte(pw), salt, p.time, p.memory, p.threads, uint32(len(want)))
-	<-slots
+	got := idKey([]byte(pw), salt, p, uint32(len(want)))
 	return subtle.ConstantTimeCompare(got, want) == 1, nil
 }

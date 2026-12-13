@@ -81,7 +81,7 @@ func TestNormalizesPasswords(t *testing.T) {
 }
 
 func TestVerifyOtherParams(t *testing.T) {
-	p := current
+	p := owaspMinimum
 	p.memory = 8 * 1024
 	h, err := hashWith("pw", p)
 	if err != nil {
@@ -122,17 +122,17 @@ func TestVerifyMalformed(t *testing.T) {
 // The remaining slots are released when the test ends.
 func fillSlots(t *testing.T) (releaseOne func()) {
 	t.Helper()
-	held := cap(slots)
+	held := cap(argon2Slots)
 	for range held {
-		slots <- struct{}{}
+		argon2Slots <- struct{}{}
 	}
 	t.Cleanup(func() {
 		for ; held > 0; held-- {
-			<-slots
+			<-argon2Slots
 		}
 	})
 	return func() {
-		<-slots
+		<-argon2Slots
 		held--
 	}
 }
