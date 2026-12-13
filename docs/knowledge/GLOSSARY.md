@@ -11,6 +11,6 @@
 - **Calendar**: a household's cooks shown by date. A view, not a record. Not in code yet.
 - **Invite**: a single-use link, valid 7 days, that joins a person to a household. Not in code yet.
 - **Author**: the member who created a record. Every record has one. Not in code yet.
-- **TID**: atproto timestamp ID, 13 characters, made by the client when a record is created. Identifies a record together with its author and record type, never alone. Not a DID. Not in code yet.
+- **TID**: atproto timestamp ID, 13 characters, made by the client when a record is created. Identifies a record together with its author and record type, never alone. Not a DID. `tid.TID`.
 - **DID**: atproto account ID, linked to an account when atproto sign-in arrives. Not a TID. Not in code yet.
 - **Sign-in method**: one way into an account (email and password now; Apple, Google, atproto later). An account can have several. Not in code yet.
