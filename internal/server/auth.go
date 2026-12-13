@@ -111,6 +111,10 @@ func (s *Server) signupFormHandler(w http.ResponseWriter, r *http.Request) {
 		Password: r.PostForm.Get("password"),
 	}
 	form.CheckNewAccount(form.Name, form.Email, form.Password)
+	if _, badEmail := form.FieldErrors["email"]; !badEmail && !s.signupEmails[account.EmailSubject(form.Email)] {
+		s.render(w, r, http.StatusForbidden, "invite_only.html", nil)
+		return
+	}
 	if !form.Valid() {
 		s.render(w, r, http.StatusUnprocessableEntity, "signup.html", signupPage{Form: form})
 		return

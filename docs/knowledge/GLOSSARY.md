@@ -15,5 +15,5 @@
 - **DID**: atproto account ID, linked to an account when atproto sign-in arrives. Not a TID. Not in code yet.
 - **Account**: one person's login: a name and one or more sign-in methods. Its ID is internal, never shown. A member is an account in a household. Not a "user" or "profile". `account.Account`, the `accounts` table.
 - **Sign-in method**: one way into an account (email and password now; Apple, Google, atproto later), identified by its kind and subject, e.g. kind `email`, subject the lowercased email. An account can have several. The `sign_in_methods` table.
-- **Sign-up list**: the emails allowed to sign up without an invite, set on the server. Sign-up is invite-only otherwise. Not in code yet.
+- **Sign-up list**: the emails allowed to sign up without an invite, set on the server. Sign-up is invite-only otherwise. `RECIPEBOX_SIGNUP_EMAILS`, `server.Config.SignupEmails`.
 - **Log in / log out**: what a person does at /login and /logout. "Sign-in method" stays the name for the ways in. Not "sign in" in page text.

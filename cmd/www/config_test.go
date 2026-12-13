@@ -21,6 +21,8 @@ func TestParseConfig(t *testing.T) {
 		{"defaults", dsnFlag, nil, config{env: "development", port: 8080, dsn: "pg"}, false},
 		{"flags", []string{"-port", "9000", "-env", "production", "-db-dsn", "pg"}, nil, config{env: "production", port: 9000, dsn: "pg"}, false},
 		{"environment", nil, map[string]string{"RECIPEBOX_PORT": "9001", "RECIPEBOX_ENV": "production", "RECIPEBOX_DB_DSN": "pg"}, config{env: "production", port: 9001, dsn: "pg"}, false},
+		{"signup emails flag", []string{"-signup-emails", "a@example.com,b@example.com", "-db-dsn", "pg"}, nil, config{env: "development", port: 8080, dsn: "pg", signupEmails: "a@example.com,b@example.com"}, false},
+		{"signup emails environment", dsnFlag, map[string]string{"RECIPEBOX_SIGNUP_EMAILS": "a@example.com"}, config{env: "development", port: 8080, dsn: "pg", signupEmails: "a@example.com"}, false},
 		{"flag beats environment", []string{"-port", "9002", "-db-dsn", "flag"}, map[string]string{"RECIPEBOX_PORT": "9001", "RECIPEBOX_DB_DSN": "env"}, config{env: "development", port: 9002, dsn: "flag"}, false},
 		{"missing DSN", nil, nil, config{}, true},
 		{"version", []string{"-version"}, nil, config{env: "development", port: 8080, showVersion: true}, false},

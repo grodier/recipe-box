@@ -27,12 +27,12 @@ type browser struct {
 
 // Why: /test/visit starts a session for a visitor who isn't logged in, so a
 // test can see log-in replace that session's token.
-func newBrowser(t *testing.T) *browser {
+func newBrowser(t *testing.T, signupEmails string) *browser {
 	t.Helper()
 	migrated(t)
 	db := psqltest.NewDB(t)
 	sm := NewSessionManager(db, "development")
-	r := New(Config{Env: "development"}, slog.New(slog.NewTextHandler(io.Discard, nil)), sm, &psql.AccountStore{DB: db}).Handler().(*chi.Mux)
+	r := New(Config{Env: "development", SignupEmails: signupEmails}, slog.New(slog.NewTextHandler(io.Discard, nil)), sm, &psql.AccountStore{DB: db}).Handler().(*chi.Mux)
 	r.Get("/test/visit", func(w http.ResponseWriter, r *http.Request) { sm.Put(r.Context(), "visited", true) })
 	srv := httptest.NewServer(r)
 	t.Cleanup(srv.Close)
@@ -153,8 +153,8 @@ func (p page) wantText(t *testing.T, text string) {
 const pw = "correct horse battery"
 
 func TestSignUpLogOutLogIn(t *testing.T) {
-	b := newBrowser(t)
 	email := newEmail(t)
+	b := newBrowser(t, email)
 
 	b.get("/test/visit")
 	before := b.sessionCookie()
@@ -176,7 +176,7 @@ func TestSignUpLogOutLogIn(t *testing.T) {
 	b.get("/").wantAt(t, "/login")
 
 	// The old token no longer logs anyone in.
-	stale := newBrowser(t)
+	stale := newBrowser(t, "")
 	u, _ := url.Parse(stale.srv.URL)
 	stale.client.Jar.SetCookies(u, []*http.Cookie{{Name: "session", Value: loggedIn}})
 	stale.get("/").wantAt(t, "/login")
@@ -193,8 +193,8 @@ func TestSignUpLogOutLogIn(t *testing.T) {
 }
 
 func TestLogInWrong(t *testing.T) {
-	b := newBrowser(t)
 	email := newEmail(t)
+	b := newBrowser(t, email)
 	b.post("/signup", url.Values{"name": {"Ada"}, "email": {email}, "password": {pw}}).wantAt(t, "/")
 	b.post("/logout", nil).wantAt(t, "/login")
 
@@ -215,11 +215,11 @@ func TestLogInWrong(t *testing.T) {
 }
 
 func TestSignUpDuplicateEmail(t *testing.T) {
-	b := newBrowser(t)
 	email := newEmail(t)
+	b := newBrowser(t, email)
 	b.post("/signup", url.Values{"name": {"Ada"}, "email": {email}, "password": {pw}}).wantAt(t, "/")
 
-	other := newBrowser(t)
+	other := newBrowser(t, email)
 	p := other.post("/signup", url.Values{"name": {"Grace"}, "email": {strings.ToUpper(email)}, "password": {"another horse battery"}})
 	if p.status != http.StatusUnprocessableEntity {
 		t.Errorf("second sign-up = %d, want 422", p.status)
@@ -235,8 +235,8 @@ func TestSignUpDuplicateEmail(t *testing.T) {
 }
 
 func TestSignUpInvalid(t *testing.T) {
-	b := newBrowser(t)
 	email := newEmail(t)
+	b := newBrowser(t, email)
 	p := b.post("/signup", url.Values{"name": {"  "}, "email": {email}, "password": {email}})
 	if p.status != http.StatusUnprocessableEntity {
 		t.Errorf("POST /signup = %d, want 422", p.status)
@@ -248,7 +248,7 @@ func TestSignUpInvalid(t *testing.T) {
 }
 
 func TestLoggedOutPages(t *testing.T) {
-	b := newBrowser(t)
+	b := newBrowser(t, "")
 	b.get("/").wantAt(t, "/login")
 
 	login := b.get("/login")
@@ -261,8 +261,8 @@ func TestLoggedOutPages(t *testing.T) {
 }
 
 func TestDeletedAccountLogsOut(t *testing.T) {
-	b := newBrowser(t)
 	email := newEmail(t)
+	b := newBrowser(t, email)
 	home := b.post("/signup", url.Values{"name": {"Ada"}, "email": {email}, "password": {pw}})
 	home.wantAt(t, "/")
 	if cc := home.cacheControl; cc != "no-store" {
@@ -277,14 +277,15 @@ func TestDeletedAccountLogsOut(t *testing.T) {
 }
 
 func TestLoggedInSkipsLogInAndSignUp(t *testing.T) {
-	b := newBrowser(t)
-	b.post("/signup", url.Values{"name": {"Ada"}, "email": {newEmail(t)}, "password": {pw}}).wantAt(t, "/")
+	email := newEmail(t)
+	b := newBrowser(t, email)
+	b.post("/signup", url.Values{"name": {"Ada"}, "email": {email}, "password": {pw}}).wantAt(t, "/")
 	b.get("/login").wantAt(t, "/")
 	b.get("/signup").wantAt(t, "/")
 }
 
 func TestCrossSiteFormRefused(t *testing.T) {
-	b := newBrowser(t)
+	b := newBrowser(t, "")
 	for _, path := range []string{"/signup", "/login", "/logout"} {
 		req, err := http.NewRequest(http.MethodPost, b.srv.URL+path, strings.NewReader("email=a%40example.com"))
 		if err != nil {
@@ -296,4 +297,54 @@ func TestCrossSiteFormRefused(t *testing.T) {
 			t.Errorf("cross-site POST %s = %d, want 403", path, p.status)
 		}
 	}
+}
+
+func TestSignUpListIgnoresCaseAndSpaces(t *testing.T) {
+	email := newEmail(t)
+	b := newBrowser(t, "someone@example.com, "+strings.ToUpper(email)+" ,")
+	home := b.post("/signup", url.Values{"name": {"Ada"}, "email": {email}, "password": {pw}})
+	home.wantAt(t, "/")
+	home.wantText(t, "Logged in as Ada")
+}
+
+func TestSignUpRefused(t *testing.T) {
+	for name, list := range map[string]string{
+		"email not on the list": "someone@example.com",
+		"empty list":            "",
+		"list of blanks":        " , ",
+	} {
+		t.Run(name, func(t *testing.T) {
+			email := newEmail(t)
+			b := newBrowser(t, list)
+			p := b.post("/signup", url.Values{"name": {"Ada"}, "email": {email}, "password": {pw}})
+			if p.status != http.StatusForbidden || p.path != "/signup" {
+				t.Errorf("POST /signup = %d at %s, want 403 at /signup", p.status, p.path)
+			}
+			text, links := p.element(t, "invite-only")
+			if want := "Recipe box is invite-only. Ask someone in a household for an invite link."; !strings.Contains(text, want) {
+				t.Errorf("page says %q, want %q", text, want)
+			}
+			if !slices.Contains(links, "/login") {
+				t.Errorf("page links to %v, want /login", links)
+			}
+			b.get("/").wantAt(t, "/login")
+
+			var n int
+			if err := psqltest.NewDB(t).QueryRow(`SELECT count(*) FROM sign_in_methods WHERE kind = 'email' AND subject = $1`, email).Scan(&n); err != nil {
+				t.Fatal(err)
+			}
+			if n != 0 {
+				t.Errorf("%d accounts with %s, want none", n, email)
+			}
+		})
+	}
+}
+
+func TestSignUpMalformedEmailNotOnList(t *testing.T) {
+	b := newBrowser(t, "")
+	p := b.post("/signup", url.Values{"name": {"Ada"}, "email": {"not-an-email"}, "password": {pw}})
+	if p.status != http.StatusUnprocessableEntity {
+		t.Errorf("POST /signup = %d, want 422", p.status)
+	}
+	p.wantText(t, "Email must be a valid email address")
 }

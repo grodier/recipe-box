@@ -18,3 +18,5 @@ The server needs the database: it connects at startup and keeps sessions in it, 
 make db/migrate
 make run         # reads RECIPEBOX_DB_DSN from .env, or pass -db-dsn
 ```
+
+Sign-up is invite-only. `RECIPEBOX_SIGNUP_EMAILS` (or `-signup-emails`) lists the emails, separated by commas, that can sign up without an invite. Unset, nobody can.
