@@ -45,11 +45,12 @@ func TestFailedLogInLimitPerEmail(t *testing.T) {
 	b.postFrom(ip(100), "/signup", url.Values{"name": {"Ada"}, "email": {email}, "password": {pw}}).wantAt(t, "/")
 	b.post("/logout", nil).wantAt(t, "/login")
 
-	// Successful log-ins don't count towards the limit.
-	for i := range 11 {
-		b.postFrom(ip(100+i), "/login", url.Values{"email": {email}, "password": {pw}}).wantAt(t, "/")
-		b.post("/logout", nil).wantAt(t, "/login")
-	}
+	t.Run("successful log-ins don't count", func(t *testing.T) {
+		for i := range 11 {
+			b.postFrom(ip(100+i), "/login", url.Values{"email": {email}, "password": {pw}}).wantAt(t, "/")
+			b.post("/logout", nil).wantAt(t, "/login")
+		}
+	})
 
 	for i := range 10 {
 		addr := email

@@ -100,8 +100,7 @@ func TestRateLimiterSweepsExpiredKeys(t *testing.T) {
 }
 
 func TestRateLimiterRefund(t *testing.T) {
-	// allowed counts how many hits key gets before it is denied.
-	allowed := func(l *Limiter, key string) int {
+	hitsBeforeDenied := func(l *Limiter, key string) int {
 		n := 0
 		for n < 10 {
 			if ok, _ := l.AllowWithRetry(key); !ok {
@@ -114,11 +113,11 @@ func TestRateLimiterRefund(t *testing.T) {
 
 	t.Run("gives back a hit", func(t *testing.T) {
 		l, _ := testLimiter(2, time.Minute)
-		if n := allowed(l, "a"); n != 2 {
+		if n := hitsBeforeDenied(l, "a"); n != 2 {
 			t.Fatalf("allowed %d hits, want 2", n)
 		}
 		l.Refund("a")
-		if n := allowed(l, "a"); n != 1 {
+		if n := hitsBeforeDenied(l, "a"); n != 1 {
 			t.Errorf("allowed %d hits after Refund, want 1", n)
 		}
 	})
@@ -126,7 +125,7 @@ func TestRateLimiterRefund(t *testing.T) {
 	t.Run("no window", func(t *testing.T) {
 		l, _ := testLimiter(2, time.Minute)
 		l.Refund("a")
-		if n := allowed(l, "a"); n != 2 {
+		if n := hitsBeforeDenied(l, "a"); n != 2 {
 			t.Errorf("allowed %d hits, want 2", n)
 		}
 	})
@@ -136,17 +135,17 @@ func TestRateLimiterRefund(t *testing.T) {
 		l.AllowWithRetry("a")
 		l.Refund("a")
 		l.Refund("a")
-		if n := allowed(l, "a"); n != 2 {
+		if n := hitsBeforeDenied(l, "a"); n != 2 {
 			t.Errorf("allowed %d hits, want 2", n)
 		}
 	})
 
 	t.Run("after the window ends", func(t *testing.T) {
 		l, now := testLimiter(2, time.Minute)
-		allowed(l, "a")
+		hitsBeforeDenied(l, "a")
 		*now = now.Add(time.Minute)
 		l.Refund("a")
-		if n := allowed(l, "a"); n != 2 {
+		if n := hitsBeforeDenied(l, "a"); n != 2 {
 			t.Errorf("allowed %d hits in the new window, want 2", n)
 		}
 	})
