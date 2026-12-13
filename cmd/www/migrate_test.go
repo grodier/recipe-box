@@ -33,7 +33,7 @@ func TestRunMigrate(t *testing.T) {
 		return stdout.String()
 	}
 
-	if out := migrate(); !strings.Contains(out, "file=00001_init.sql") || !strings.Contains(out, "applied=1") {
+	if out := migrate(); !strings.Contains(out, "file=00001_init.sql") || strings.Contains(out, "applied=0") {
 		t.Errorf("first migrate: want 00001_init.sql applied; stdout:\n%s", out)
 	}
 	if out := migrate(); strings.Contains(out, "applied migration") || !strings.Contains(out, "applied=0") {

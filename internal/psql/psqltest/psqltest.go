@@ -33,6 +33,9 @@ func DSN(t *testing.T) string {
 // The database must already be migrated (www migrate). Tests share it, so
 // each test must create uniquely named rows and delete them in t.Cleanup.
 // Never truncate tables.
+//
+// It doesn't use psql.OpenDB because psql's own tests import this package,
+// which would be an import cycle.
 func NewDB(t *testing.T) *sql.DB {
 	t.Helper()
 	db, err := sql.Open("postgres", DSN(t))
