@@ -8,6 +8,8 @@ import (
 	"testing"
 )
 
+var dsnFlag = []string{"-db-dsn", "pg"}
+
 func TestParseConfig(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -16,16 +18,17 @@ func TestParseConfig(t *testing.T) {
 		want    config
 		wantErr bool
 	}{
-		{"defaults", nil, nil, config{env: "development", port: 8080}, false},
-		{"flags", []string{"-port", "9000", "-env", "production"}, nil, config{env: "production", port: 9000}, false},
-		{"environment", nil, map[string]string{"RECIPEBOX_PORT": "9001", "RECIPEBOX_ENV": "production"}, config{env: "production", port: 9001}, false},
-		{"flag beats environment", []string{"-port", "9002"}, map[string]string{"RECIPEBOX_PORT": "9001"}, config{env: "development", port: 9002}, false},
+		{"defaults", dsnFlag, nil, config{env: "development", port: 8080, dsn: "pg"}, false},
+		{"flags", []string{"-port", "9000", "-env", "production", "-db-dsn", "pg"}, nil, config{env: "production", port: 9000, dsn: "pg"}, false},
+		{"environment", nil, map[string]string{"RECIPEBOX_PORT": "9001", "RECIPEBOX_ENV": "production", "RECIPEBOX_DB_DSN": "pg"}, config{env: "production", port: 9001, dsn: "pg"}, false},
+		{"flag beats environment", []string{"-port", "9002", "-db-dsn", "flag"}, map[string]string{"RECIPEBOX_PORT": "9001", "RECIPEBOX_DB_DSN": "env"}, config{env: "development", port: 9002, dsn: "flag"}, false},
+		{"missing DSN", nil, nil, config{}, true},
 		{"version", []string{"-version"}, nil, config{env: "development", port: 8080, showVersion: true}, false},
-		{"version has no variable", nil, map[string]string{"RECIPEBOX_VERSION": "true"}, config{env: "development", port: 8080}, false},
-		{"invalid env", []string{"-env", "staging"}, nil, config{}, true},
-		{"port zero", []string{"-port", "0"}, nil, config{}, true},
-		{"port too high", []string{"-port", "65536"}, nil, config{}, true},
-		{"port not a number", nil, map[string]string{"RECIPEBOX_PORT": "abc"}, config{}, true},
+		{"version has no variable", nil, map[string]string{"RECIPEBOX_VERSION": "true", "RECIPEBOX_DB_DSN": "pg"}, config{env: "development", port: 8080, dsn: "pg"}, false},
+		{"invalid env", []string{"-env", "staging", "-db-dsn", "pg"}, nil, config{}, true},
+		{"port zero", []string{"-port", "0", "-db-dsn", "pg"}, nil, config{}, true},
+		{"port too high", []string{"-port", "65536", "-db-dsn", "pg"}, nil, config{}, true},
+		{"port not a number", nil, map[string]string{"RECIPEBOX_PORT": "abc", "RECIPEBOX_DB_DSN": "pg"}, config{}, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

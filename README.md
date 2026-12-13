@@ -9,3 +9,12 @@ make db/migrate  # or: go run ./cmd/www migrate
 ```
 
 Set `RECIPEBOX_TEST_DB_DSN` to run the database tests; without it they're skipped locally. CI always runs them.
+
+## Run the server
+
+The server needs the database: it connects at startup and keeps sessions in it, so it exits if it can't connect. Migrate first, then run:
+
+```sh
+make db/migrate
+make run         # reads RECIPEBOX_DB_DSN from .env, or pass -db-dsn
+```

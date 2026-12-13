@@ -10,6 +10,7 @@ import (
 func (s *Server) Handler() http.Handler {
 	r := chi.NewRouter()
 	r.Use(middleware.GetHead)
+	r.Use(s.sessions.LoadAndSave)
 	r.Get("/", s.homeHandler)
 	r.Get("/healthcheck", s.healthcheckHandler)
 	r.Get("/static/*", s.staticHandler)

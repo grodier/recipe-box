@@ -12,6 +12,7 @@ import (
 type config struct {
 	env         string
 	port        int
+	dsn         string
 	showVersion bool
 }
 
@@ -23,6 +24,9 @@ func (c config) validate() error {
 	if c.port < 1 || c.port > 65535 {
 		errs = append(errs, fmt.Errorf("invalid port %d: must be 1-65535", c.port))
 	}
+	if c.dsn == "" {
+		errs = append(errs, errors.New("database DSN must not be empty"))
+	}
 	return errors.Join(errs...)
 }
 
@@ -33,6 +37,7 @@ func parseConfig(args []string, getenv func(string) string, out io.Writer) (conf
 	fs.SetOutput(out)
 	fs.StringVar(&cfg.env, "env", cfg.env, "Environment (development|production)")
 	fs.IntVar(&cfg.port, "port", cfg.port, "Server port")
+	fs.StringVar(&cfg.dsn, "db-dsn", cfg.dsn, "PostgreSQL DSN")
 	fs.BoolVar(&cfg.showVersion, "version", false, "Print the version and exit")
 
 	if err := cli.SetFlagsFromEnv(fs, getenv, "version"); err != nil {

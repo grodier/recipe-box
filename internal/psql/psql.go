@@ -4,9 +4,13 @@ package psql
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"io/fs"
 	"log/slog"
+	"net/url"
+	"regexp"
+	"strings"
 	"time"
 
 	_ "github.com/lib/pq" // the "postgres" driver
@@ -14,19 +18,42 @@ import (
 )
 
 // OpenDB pings the database so a wrong DSN fails at startup, not at the first
-// query.
+// query. Its errors never contain the DSN's password, so they are safe to log.
 func OpenDB(ctx context.Context, dsn string) (*sql.DB, error) {
 	db, err := sql.Open("postgres", dsn)
 	if err != nil {
-		return nil, err
+		return nil, redactPassword(err, dsn)
 	}
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	if err := db.PingContext(ctx); err != nil {
 		db.Close()
-		return nil, err
+		return nil, redactPassword(err, dsn)
 	}
 	return db, nil
+}
+
+var keywordPassword = regexp.MustCompile(`(?i)\bpassword\s*=\s*('(?:[^'\\]|\\.)*'|\S+)`)
+
+// redactPassword hides the DSN's password, which a driver's error can quote
+// back, in either the URL form or the "password=..." form.
+func redactPassword(err error, dsn string) error {
+	var secrets []string
+	if u, perr := url.Parse(dsn); perr == nil && u.User != nil {
+		if pw, ok := u.User.Password(); ok && pw != "" {
+			secrets = append(secrets, pw, url.QueryEscape(pw), url.PathEscape(pw))
+		}
+	}
+	for _, m := range keywordPassword.FindAllStringSubmatch(dsn, -1) {
+		secrets = append(secrets, strings.Trim(m[1], "'"))
+	}
+	msg := err.Error()
+	for _, secret := range secrets {
+		if secret != "" {
+			msg = strings.ReplaceAll(msg, secret, "xxxxx")
+		}
+	}
+	return errors.New(msg)
 }
 
 func Migrate(ctx context.Context, db *sql.DB, fsys fs.FS, logger *slog.Logger) error {
