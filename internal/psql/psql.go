@@ -34,8 +34,8 @@ func OpenDB(ctx context.Context, dsn string) (*sql.DB, error) {
 
 var keywordPassword = regexp.MustCompile(`(?i)\bpassword\s*=\s*('(?:[^'\\]|\\.)*'|\S+)`)
 
-// redactPassword hides the DSN's password, which a driver's error can quote
-// back, in either the URL form or the "password=..." form.
+// Why: a driver's error can quote the DSN's password back, in either the URL
+// form or the "password=..." form.
 func redactPassword(err error, dsn string) error {
 	var secrets []string
 	if u, perr := url.Parse(dsn); perr == nil && u.User != nil {

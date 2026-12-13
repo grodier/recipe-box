@@ -13,8 +13,7 @@ import (
 	"github.com/alexedwards/scs/v2"
 )
 
-// newTestServer has no database: its tests stay off pages that need an
-// account.
+// Why: it has no database, so its tests stay off pages that need an account.
 func newTestServer(t *testing.T) http.Handler {
 	t.Helper()
 	cfg := Config{Port: 4000, Env: "development", Version: "abc123"}

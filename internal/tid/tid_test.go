@@ -6,8 +6,9 @@ import (
 	"time"
 )
 
-// Examples from the atproto spec's interop tests (atproto-interop-tests,
-// syntax/tid_syntax_valid.txt and tid_syntax_invalid.txt).
+// Why: these come from the atproto spec's interop tests (atproto-interop-tests,
+// syntax/tid_syntax_valid.txt and tid_syntax_invalid.txt), so passing them means
+// other atproto implementations accept our TIDs.
 var (
 	specValid   = []string{"3jzfcijpj2z2a", "7777777777777", "3zzzzzzzzzzzz", "2222222222222"}
 	specInvalid = []string{
