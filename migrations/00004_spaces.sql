@@ -1,13 +1,11 @@
 -- Spaces and their members. Every account has one personal space, with the
--- account as its only member; shared spaces arrive in a later slice.
+-- account as its only member.
 -- +goose Up
 CREATE TABLE spaces (
     id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     kind       TEXT NOT NULL CHECK (kind IN ('personal', 'shared')),
-    -- A personal space's owner; NULL for a shared space.
     owner_id   UUID REFERENCES accounts (id) ON DELETE CASCADE,
-    -- A shared space's name; NULL for a personal space, which is shown as
-    -- "Personal" and can't be renamed.
+    -- NULL for a personal space, which is always shown as "Personal".
     name       TEXT CHECK (btrim(name) <> '' AND char_length(name) <= 100),
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     CONSTRAINT personal_space_has_owner_and_no_name CHECK (
@@ -30,6 +28,8 @@ CREATE TABLE space_members (
     ) STORED,
     created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
     PRIMARY KEY (space_id, account_id),
+    -- space_kind must match the space's kind, or a row could claim 'shared'
+    -- to dodge the rule above.
     FOREIGN KEY (space_id, space_kind) REFERENCES spaces (id, kind) ON DELETE CASCADE,
     CONSTRAINT personal_space_member_is_its_owner
         FOREIGN KEY (space_id, personal_owner_id) REFERENCES spaces (id, owner_id) ON DELETE CASCADE

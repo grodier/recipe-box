@@ -8,7 +8,7 @@ import (
 	"github.com/grodier/recipe-box/internal/account"
 )
 
-// Kind is personal or shared. Every account has one personal space.
+// Kind is a space's kind. Every account has exactly one Personal space.
 type Kind string
 
 const (

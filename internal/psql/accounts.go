@@ -18,9 +18,9 @@ type AccountStore struct {
 	DB *sql.DB
 }
 
-// CreateWithPassword creates an account with an email sign-in method and its
-// personal space, and returns its ID, or account.ErrDuplicateEmail if the
-// email has one already.
+// CreateWithPassword creates an account, its email sign-in method and its
+// personal space, and returns the account's ID, or account.ErrDuplicateEmail
+// if the email has an account already.
 func (s *AccountStore) CreateWithPassword(ctx context.Context, name, email, pw string) (string, error) {
 	hash, err := password.Hash(pw)
 	if err != nil {

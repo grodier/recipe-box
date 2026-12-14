@@ -42,8 +42,6 @@ func TestSpaceStorePersonal(t *testing.T) {
 	}
 }
 
-// The database refuses what the spec forbids, so a bug or a hand-written
-// query can't get round it. These insert directly.
 func TestPersonalSpaceRules(t *testing.T) {
 	t.Parallel()
 	db := psqltest.NewDB(t)
