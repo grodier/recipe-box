@@ -23,11 +23,9 @@ import (
 // way to reach the app.
 //
 // notPublic reports that the address was taken from the header and isn't
-// public, so the server logs a warning once. A count two or more short, when
-// the extra hops are inside the host's network, looks like that; so does a
-// count too high when a client sends a private address. A count one short
-// picks the nearest public proxy, such as a CDN, which can't be told apart
-// from a client. Fallbacks never report it.
+// public, so the server logs a warning once. It catches only some wrong
+// counts: one short picks a public proxy such as a CDN, which can't be told
+// apart from a client. ADR 0002 lists the cases. Fallbacks never report it.
 func FromRequest(r *http.Request, proxyHops int) (ip string, notPublic bool) {
 	remote := r.RemoteAddr
 	if host, _, err := net.SplitHostPort(remote); err == nil {
