@@ -25,19 +25,32 @@ type browser struct {
 	client *http.Client
 }
 
-// Why: /test/visit starts a session for a visitor who isn't logged in, so a
-// test can see log-in replace that session's token.
 func newBrowser(t *testing.T, signupEmails string) *browser {
 	t.Helper()
-	return newBrowserWith(t, Config{Env: "development", SignupEmails: signupEmails})
+	return newBrowserWith(t, Config{Env: "development", SignupEmails: signupEmails}, browserOptions{})
 }
 
-func newBrowserWith(t *testing.T, cfg Config) *browser {
+type browserOptions struct {
+	logs     io.Writer
+	accounts func(AccountStore) AccountStore
+}
+
+// Why: /test/visit starts a session for a visitor who isn't logged in, so a
+// test can see log-in replace that session's token.
+func newBrowserWith(t *testing.T, cfg Config, opts browserOptions) *browser {
 	t.Helper()
 	migrated(t)
 	db := psqltest.NewDB(t)
 	sm := NewSessionManager(db, "development")
-	r := New(cfg, slog.New(slog.NewTextHandler(io.Discard, nil)), sm, &psql.AccountStore{DB: db}).Handler().(*chi.Mux)
+	var accounts AccountStore = &psql.AccountStore{DB: db}
+	if opts.accounts != nil {
+		accounts = opts.accounts(accounts)
+	}
+	logs := opts.logs
+	if logs == nil {
+		logs = io.Discard
+	}
+	r := New(cfg, slog.New(slog.NewTextHandler(logs, nil)), sm, accounts).Handler().(*chi.Mux)
 	r.Get("/test/visit", func(w http.ResponseWriter, r *http.Request) { sm.Put(r.Context(), "visited", true) })
 	srv := httptest.NewServer(r)
 	t.Cleanup(srv.Close)
