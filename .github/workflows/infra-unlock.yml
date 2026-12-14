@@ -22,7 +22,7 @@ jobs:
   unlock:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment: infrastructure # waits for the owner's approval
+    environment: infrastructure
     concurrency:
       group: terraform-unlock
       cancel-in-progress: false
@@ -45,8 +45,7 @@ jobs:
       - name: terraform init
         run: terraform -chdir=infra init
 
-      # The ID comes in through the environment, never into the script, and
-      # must be a lock ID (a UUID).
+      # Through env, not ${{ }} in the script, so the input can't inject shell.
       - name: terraform force-unlock
         env:
           LOCK_ID: ${{ inputs.lock_id }}

@@ -150,8 +150,7 @@ jobs:
       - name: build
         run: npm run build
 
-  # Builds the images on every run, so a broken Dockerfile fails the PR; pushes
-  # them only for main. The deploy job tags them :main.
+  # Builds on every run so a broken Dockerfile fails the PR.
   image:
     needs: [go, web]
     runs-on: ubuntu-latest
@@ -194,7 +193,6 @@ jobs:
           subject-digest: ${{ steps.build.outputs.digest }}
           push-to-registry: true
 
-      # See "Backups and restore" in infra/README.md.
       - name: build backup
         id: build-backup
         uses: docker/build-push-action@v7
@@ -213,7 +211,7 @@ jobs:
           subject-digest: ${{ steps.build-backup.outputs.digest }}
           push-to-registry: true
 
-  # Every push to main that passes CI deploys; merging the PR is the approval.
+  # Merging the PR is the approval.
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: image
