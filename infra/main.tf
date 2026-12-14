@@ -53,7 +53,7 @@ resource "render_web_service" "app" {
       # never roll them back.
       runtime_source.image,
       # Set in Render's dashboard, so the household's emails stay out of this
-      # public repository and the state; see README.md.
+      # public repository; see README.md.
       env_vars["RECIPEBOX_SIGNUP_EMAILS"],
     ]
   }
