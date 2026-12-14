@@ -21,9 +21,9 @@ Done once, in this order. Keep every value in your password manager.
 
 After merging that pull request:
 
-7. **The images.** Wait for CI's `deploy` job: it tags the images `:main`, then warns that nothing was deployed, since the services don't exist yet. Make the packages `recipe-box` and `recipe-box-backup` public (**GitHub → Packages → the package → Package settings → Change visibility**), or Render can't pull them.
+7. **Make the images public.** Wait for the merge's CI run to finish: its `deploy` job tags the images `:main`, then warns that nothing was deployed, since the services don't exist yet. Then make the packages `recipe-box` and `recipe-box-backup` public (**GitHub → Packages → the package → Package settings → Change visibility**), or Render can't pull them.
 8. **Approve the apply** (**Actions → Infrastructure → the run → Review deployments → Approve**). It creates the database, the service and the backup job, and Render deploys `:main` to each.
-9. **Deploy hooks.** Add each service's hook (**Settings → Deploy Hook** in Render's dashboard) as a repository secret: `recipebox`'s as `DEPLOY_HOOK_URL` and `recipebox-backup`'s as `BACKUP_DEPLOY_HOOK_URL`. Add the variable `APP_URL` (**Variables** tab), the service's `https://….onrender.com` URL (`terraform output -raw url`). Then rerun the `deploy` job, which now deploys.
+9. **Deploy hooks.** Add each service's hook (**Settings → Deploy Hook** in Render's dashboard) as a repository secret: `recipebox`'s as `DEPLOY_HOOK_URL` and `recipebox-backup`'s as `BACKUP_DEPLOY_HOOK_URL`. Add the variable `APP_URL` (**Variables** tab): the service's `https://….onrender.com` URL, shown at the top of its page in Render's dashboard. Then rerun the `deploy` job in the merge's CI run, which now deploys.
 10. **Sign-up emails.** Set `RECIPEBOX_SIGNUP_EMAILS` (see "Signing up").
 11. **Check** the client IP ("Checking the client IP"), and run a backup by hand (**recipebox-backup → Trigger Run**); a `recipebox-….dump` should appear in the bucket.
 
@@ -56,15 +56,18 @@ Every push to `main` that passes CI deploys; merging the PR is the approval.
 CI's `image` job pushes `ghcr.io/grodier/recipe-box:sha-<sha>` and `ghcr.io/grodier/recipe-box-backup:sha-<sha>`, then its `deploy` job calls `deploy.yml` (one deploy at a time), which:
 
 1. points both images' `:main` tags at that commit's, and fails if CI pushed none for it;
-2. calls the two deploy hooks. Render pulls `:main` and runs `/www migrate` before switching traffic; if that fails, the old version keeps serving;
+2. calls the two deploy hooks. Render pulls `:main` for each; for the web service it runs `/www migrate` before switching traffic, and if that fails, the old version keeps serving;
 3. waits up to 10 minutes for `$APP_URL/healthcheck` to report the commit's SHA as its `version`.
 
-Only step 2 is Render's. Moving to another host means replacing the hook calls with that host's deploy command; the images and the rest stay.
+Only step 2 is Render's. Moving to another host means replacing the hook calls with that host's deploy command; the rest of `deploy.yml` stays.
 A failed deploy shows up as a failed `deploy` job after 10 minutes, and Render emails you the reason.
+A deploy queued behind a long one (from the dashboard, or one an apply started) can also time out the job, though it still goes ahead.
+Nothing waits for the backup job's deploy: if it fails, nightly backups keep the previous image, and only Render's email says so.
 
 ### Rolling back
 
 Run **Actions → Deploy → Run workflow** with an earlier commit's full SHA: it points `:main` back at that commit's images and deploys them.
+The next push to `main` deploys again, so hold merges until the fix is ready.
 Rolling back doesn't undo migrations: the older image runs against the newer schema.
 So roll back past a migration only if the older version runs on the new schema.
 
@@ -113,7 +116,7 @@ pg_restore --clean --if-exists --no-owner --no-privileges -d "$RECIPEBOX_DB_DSN"
 - **Older:** the database has no external access, so restore with a one-off job on `recipebox-backup`, which has `pg_restore`, the AWS CLI and the same environment. `--clean` replaces every table: anything written since the dump is lost.
 
   ```sh
-  curl -sS -X POST "https://api.render.com/v1/services/<recipebox-backup's ID, crn-…>/jobs" \
+  curl -sS -X POST "https://api.render.com/v1/services/<recipebox-backup's ID: terraform output -raw backup_job_id>/jobs" \
     -H "Authorization: Bearer $RENDER_API_KEY" -H 'Content-Type: application/json' \
     -d '{"startCommand": "sh -c '"'"'set -euo pipefail; aws s3 cp s3://$R2_BUCKET/recipebox-2027-01-14T0800Z.dump - --endpoint-url $R2_ENDPOINT | pg_restore --clean --if-exists --no-owner -d $DATABASE_URL'"'"'"}'
   ```

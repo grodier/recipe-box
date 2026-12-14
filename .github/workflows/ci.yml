@@ -194,8 +194,7 @@ jobs:
           subject-digest: ${{ steps.build.outputs.digest }}
           push-to-registry: true
 
-      # The recipebox-backup cron job's image; see "Backups and restore" in
-      # infra/README.md.
+      # See "Backups and restore" in infra/README.md.
       - name: build backup
         id: build-backup
         uses: docker/build-push-action@v7

@@ -34,7 +34,6 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    environment: production
     # One deploy at a time, so two can't race to move :main.
     concurrency:
       group: deploy
@@ -73,9 +72,9 @@ jobs:
           fi
           # The only host-specific step: Render's hooks deploy the tag in each
           # service's settings, :main. 202 means queued behind a running deploy.
-          curl -sS --fail-with-body -X POST "$DEPLOY_HOOK_URL" >/dev/null
+          curl -sS --fail-with-body -X POST "$DEPLOY_HOOK_URL"
           if [ -n "$BACKUP_DEPLOY_HOOK_URL" ]; then
-            curl -sS --fail-with-body -X POST "$BACKUP_DEPLOY_HOOK_URL" >/dev/null
+            curl -sS --fail-with-body -X POST "$BACKUP_DEPLOY_HOOK_URL"
           else
             echo "::warning::BACKUP_DEPLOY_HOOK_URL isn't set, so the backup job keeps its previous image."
           fi
