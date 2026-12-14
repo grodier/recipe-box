@@ -7,7 +7,7 @@ It follows Paper Round's `infra/` (grodier/rss). There's no custom domain yet: t
 Terraform ignores two things that change outside it:
 
 - **The images** of the web service and the backup job. Deploys set them by digest; `apply` never rolls a deploy back.
-- **`RECIPEBOX_SIGNUP_EMAILS`**, set in Render's dashboard, so the household's emails stay out of this public repository and the state (see "Signing up").
+- **`RECIPEBOX_SIGNUP_EMAILS`**, set in Render's dashboard, so the household's emails stay out of this public repository (see "Signing up").
 
 ## First-time setup
 
@@ -24,7 +24,7 @@ Done once, in this order. Keep every value in your password manager.
 After merging that pull request:
 
 7. **The images.** Once CI's `image` job has pushed them, make the packages `recipe-box` and `recipe-box-backup` public (**GitHub → Packages → the package → Package settings → Change visibility**), or Render can't pull them.
-   The `deploy` job fails this first time: the service doesn't exist yet.
+   The `deploy` job fails this first time with "No image ghcr.io/grodier/recipe-box:sha-…": the packages were still private and the service doesn't exist yet.
 8. **Approve the apply** (**Actions → Infrastructure → the run → Review deployments → Approve**). It creates the database, the service and the backup job.
 9. **Service secrets.** Add `RENDER_SERVICE_ID` and `RENDER_BACKUP_JOB_ID` as repository secrets: the `srv-…` and `crn-…` IDs in each one's dashboard URL, or `terraform output -raw service_id` and `backup_job_id`. Then rerun the failed `deploy` job.
 10. **Sign-up emails.** Set `RECIPEBOX_SIGNUP_EMAILS` (see "Signing up").
