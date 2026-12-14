@@ -50,12 +50,12 @@ func TestLogInLimitPerIP(t *testing.T) {
 func TestFailedLogInLimitPerEmail(t *testing.T) {
 	email := newEmail(t)
 	b := newBrowserWith(t, Config{Env: "development", SignupEmails: email, ProxyHops: 1}, browserOptions{})
-	b.postFrom(ip(100), "/signup", url.Values{"name": {"Ada"}, "email": {email}, "password": {pw}}).wantAt(t, "/")
+	b.postFrom(ip(100), "/signup", url.Values{"name": {"Ada"}, "email": {email}, "password": {pw}}).wantAt(t, "/spaces/self")
 	b.post("/logout", nil).wantAt(t, "/login")
 
 	for i := range 11 {
-		if p := b.postFrom(ip(100+i), "/login", url.Values{"email": {email}, "password": {pw}}); p.status != http.StatusOK || p.path != "/" {
-			t.Fatalf("successful log-in %d = %d at %s, want 200 at /", i+1, p.status, p.path)
+		if p := b.postFrom(ip(100+i), "/login", url.Values{"email": {email}, "password": {pw}}); p.status != http.StatusOK || p.path != "/spaces/self" {
+			t.Fatalf("successful log-in %d = %d at %s, want 200 at /spaces/self", i+1, p.status, p.path)
 		}
 		b.post("/logout", nil).wantAt(t, "/login")
 	}

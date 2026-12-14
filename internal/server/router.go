@@ -5,6 +5,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
+	"github.com/grodier/recipe-box/internal/space"
 )
 
 func (s *Server) Handler() http.Handler {
@@ -30,6 +31,7 @@ func (s *Server) Handler() http.Handler {
 		r.Group(func(r chi.Router) {
 			r.Use(s.requireAccount, noStore)
 			r.Get("/", s.homeHandler)
+			r.Get("/spaces/"+space.PersonalKey, s.personalSpaceHandler)
 		})
 	})
 	return r

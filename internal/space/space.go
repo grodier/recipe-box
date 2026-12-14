@@ -1,0 +1,30 @@
+// Package space holds what the stores and the server share about spaces: the
+// people and records that share one recipe box and calendar.
+package space
+
+import (
+	"errors"
+
+	"github.com/grodier/recipe-box/internal/account"
+)
+
+// Kind is personal or shared. Every account has one personal space.
+type Kind string
+
+const (
+	Personal Kind = "personal"
+	Shared   Kind = "shared"
+)
+
+// PersonalKey is the personal space's key in page addresses, as in atproto.
+const PersonalKey = "self"
+
+// A Space's ID is internal: pages never show it.
+type Space struct {
+	ID      string
+	Kind    Kind
+	Name    string
+	Members []account.Account
+}
+
+var ErrNotFound = errors.New("space not found")

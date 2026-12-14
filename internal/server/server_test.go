@@ -17,7 +17,7 @@ import (
 func newTestServer(t *testing.T) http.Handler {
 	t.Helper()
 	cfg := Config{Port: 4000, Env: "development", Version: "abc123"}
-	return New(cfg, slog.New(slog.NewTextHandler(io.Discard, nil)), scs.New(), nil).Handler()
+	return New(cfg, slog.New(slog.NewTextHandler(io.Discard, nil)), scs.New(), nil, nil).Handler()
 }
 
 func get(t *testing.T, h http.Handler, path string) *httptest.ResponseRecorder {

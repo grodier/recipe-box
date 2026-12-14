@@ -1,15 +1,21 @@
 <!doctype html>
 <html lang="en">
 <head>
-  {{template "head" "Home"}}
+  {{template "head" .Space.Name}}
 </head>
 <body>
-  <main>
-    <h1>Recipe box</h1>
+  <header>
     <p>Logged in as {{.Account.Name}}</p>
     <form action="/logout" method="post">
       <button type="submit">Log out</button>
     </form>
+  </header>
+  <main>
+    <h1 id="space-name">{{.Space.Name}}</h1>
+    <h2>Members</h2>
+    <ul id="members">
+      {{range .Space.Members}}<li>{{.Name}}</li>{{end}}
+    </ul>
   </main>
 </body>
 </html>

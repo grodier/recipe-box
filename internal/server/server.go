@@ -16,6 +16,7 @@ import (
 	"github.com/grodier/recipe-box/internal/account"
 	"github.com/grodier/recipe-box/internal/assets"
 	"github.com/grodier/recipe-box/internal/ratelimit"
+	"github.com/grodier/recipe-box/internal/space"
 	"github.com/grodier/recipe-box/internal/ui"
 	"github.com/grodier/recipe-box/web"
 )
@@ -41,12 +42,18 @@ type AccountStore interface {
 	Get(ctx context.Context, id string) (account.Account, error)
 }
 
+// SpaceStore is what the server needs of psql.SpaceStore.
+type SpaceStore interface {
+	Personal(ctx context.Context, accountID string) (space.Space, error)
+}
+
 type Server struct {
 	config       Config
 	signupEmails map[string]bool
 	logger       *slog.Logger
 	sessions     *scs.SessionManager
 	accounts     AccountStore
+	spaces       SpaceStore
 	static       *assets.Assets
 	templates    *template.Template
 
@@ -58,7 +65,7 @@ type Server struct {
 
 // New panics if the embedded build or templates don't load: both are compiled
 // in, so that's a build error.
-func New(cfg Config, logger *slog.Logger, sessions *scs.SessionManager, accounts AccountStore) *Server {
+func New(cfg Config, logger *slog.Logger, sessions *scs.SessionManager, accounts AccountStore, spaces SpaceStore) *Server {
 	static := assets.MustLoad(web.Dist)
 	funcs := template.FuncMap{"assets": static.Tags}
 	signupEmails := map[string]bool{}
@@ -73,6 +80,7 @@ func New(cfg Config, logger *slog.Logger, sessions *scs.SessionManager, accounts
 		logger:       logger,
 		sessions:     sessions,
 		accounts:     accounts,
+		spaces:       spaces,
 		static:       static,
 		templates:    template.Must(template.New("").Funcs(funcs).ParseFS(ui.Templates, "templates/*.html")),
 
