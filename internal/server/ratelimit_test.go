@@ -124,7 +124,7 @@ func TestFailedLogInLimitHoldsForConcurrentAttempts(t *testing.T) {
 		accounts: func(a AccountStore) AccountStore { blocking.AccountStore = a; return blocking },
 	})
 
-	codes := make(chan int)
+	codes := make(chan int, 20)
 	form := url.Values{"email": {"nobody@example.com"}, "password": {"wrong horse battery"}}.Encode()
 	for i := range 20 {
 		go func() {
