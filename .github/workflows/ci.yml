@@ -151,7 +151,7 @@ jobs:
         run: npm run build
 
   # Builds the images on every run, so a broken Dockerfile fails the PR; pushes
-  # them only for main, which deploys them.
+  # them only for main. The deploy job tags them :main.
   image:
     needs: [go, web]
     runs-on: ubuntu-latest
@@ -185,7 +185,6 @@ jobs:
           push: ${{ env.PUSH == 'true' }}
           tags: |
             ghcr.io/grodier/recipe-box:sha-${{ github.sha }}
-            ghcr.io/grodier/recipe-box:main
 
       - name: attest build provenance
         if: env.PUSH == 'true'
@@ -195,8 +194,8 @@ jobs:
           subject-digest: ${{ steps.build.outputs.digest }}
           push-to-registry: true
 
-      # deploy.yml deploys it to Render's recipebox-backup cron job by digest;
-      # see "Backups and restore" in infra/README.md.
+      # The recipebox-backup cron job's image; see "Backups and restore" in
+      # infra/README.md.
       - name: build backup
         id: build-backup
         uses: docker/build-push-action@v7
@@ -206,7 +205,6 @@ jobs:
           push: ${{ env.PUSH == 'true' }}
           tags: |
             ghcr.io/grodier/recipe-box-backup:sha-${{ github.sha }}
-            ghcr.io/grodier/recipe-box-backup:main
 
       - name: attest backup build provenance
         if: env.PUSH == 'true'
@@ -220,10 +218,12 @@ jobs:
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: image
+    permissions:
+      contents: read
+      packages: write
     uses: ./.github/workflows/deploy.yml
     with:
       sha: ${{ github.sha }}
     secrets:
-      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
-      RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
-      RENDER_BACKUP_JOB_ID: ${{ secrets.RENDER_BACKUP_JOB_ID }}
+      DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL }}
+      BACKUP_DEPLOY_HOOK_URL: ${{ secrets.BACKUP_DEPLOY_HOOK_URL }}

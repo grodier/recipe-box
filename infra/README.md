@@ -4,10 +4,8 @@ Production on Render, in Virginia: the Postgres 17 database `recipebox-db`, the 
 State lives in the R2 bucket `recipebox-tfstate`.
 It follows Paper Round's `infra/` (grodier/rss). There's no custom domain yet: the app is at its `onrender.com` URL.
 
-Terraform ignores two things that change outside it:
-
-- **The images** of the web service and the backup job. Deploys set them by digest; `apply` never rolls a deploy back.
-- **`RECIPEBOX_SIGNUP_EMAILS`**, set in Render's dashboard, so the household's emails stay out of this public repository (see "Signing up").
+Production runs the `:main` images; the deploy workflow moves `:main` and calls each service's deploy hook (see "Deploys").
+Terraform ignores `RECIPEBOX_SIGNUP_EMAILS`, set in Render's dashboard so the household's emails stay out of this public repository (see "Signing up").
 
 ## First-time setup
 
@@ -17,16 +15,15 @@ Done once, in this order. Keep every value in your password manager.
 2. **R2 tokens.** Under **R2 → Manage API tokens**, create two account tokens with **Object Read & Write**: `recipebox-tfstate`, for that bucket only, and `recipebox-backups`, for that bucket only. Keep each one's Access Key ID and Secret Access Key.
 3. **Cloudflare API token.** Under **Manage Account → API Tokens**, create an account-owned token `recipebox-terraform` with **Workers R2 Storage: Edit** (Terraform sets the backup bucket's lifecycle rules).
 4. **Render.** Create an API key under **Account Settings → API Keys**, and copy the owner ID (`tea-…` or `usr-…`) from the workspace settings URL.
-5. **GitHub environments.** Under **Settings → Environments**, create `infrastructure` with yourself as a required reviewer, and `production` with no rules.
+5. **GitHub environment.** Under **Settings → Environments**, create `infrastructure` with yourself as a required reviewer. Without it, applies run unapproved.
 6. **Repository secrets** (**Settings → Secrets and variables → Actions**): `TF_STATE_ACCESS_KEY_ID`, `TF_STATE_SECRET_ACCESS_KEY`, `BACKUP_R2_ACCESS_KEY_ID`, `BACKUP_R2_SECRET_ACCESS_KEY`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `RENDER_API_KEY` and `RENDER_OWNER_ID`.
    The pull request that adds `infra/` then gets a plan; rerun its `plan` job once the secrets are in.
 
 After merging that pull request:
 
-7. **The images.** Once CI's `image` job has pushed them, make the packages `recipe-box` and `recipe-box-backup` public (**GitHub → Packages → the package → Package settings → Change visibility**), or Render can't pull them.
-   The `deploy` job fails this first time: the packages were still private, and the service and its ID secrets don't exist yet.
-8. **Approve the apply** (**Actions → Infrastructure → the run → Review deployments → Approve**). It creates the database, the service and the backup job.
-9. **Service secrets.** Add `RENDER_SERVICE_ID` and `RENDER_BACKUP_JOB_ID` as repository secrets: the `srv-…` and `crn-…` IDs in each one's dashboard URL, or `terraform output -raw service_id` and `backup_job_id`. Then rerun the failed `deploy` job.
+7. **The images.** Wait for CI's `deploy` job: it tags the images `:main`, then warns that nothing was deployed, since the services don't exist yet. Make the packages `recipe-box` and `recipe-box-backup` public (**GitHub → Packages → the package → Package settings → Change visibility**), or Render can't pull them.
+8. **Approve the apply** (**Actions → Infrastructure → the run → Review deployments → Approve**). It creates the database, the service and the backup job, and Render deploys `:main` to each.
+9. **Deploy hooks.** Add each service's hook (**Settings → Deploy Hook** in Render's dashboard) as a repository secret: `recipebox`'s as `DEPLOY_HOOK_URL` and `recipebox-backup`'s as `BACKUP_DEPLOY_HOOK_URL`. Add the variable `APP_URL` (**Variables** tab), the service's `https://….onrender.com` URL (`terraform output -raw url`). Then rerun the `deploy` job, which now deploys.
 10. **Sign-up emails.** Set `RECIPEBOX_SIGNUP_EMAILS` (see "Signing up").
 11. **Check** the client IP ("Checking the client IP"), and run a backup by hand (**recipebox-backup → Trigger Run**); a `recipebox-….dump` should appear in the bucket.
 
@@ -56,20 +53,18 @@ The database has `prevent_destroy`.
 ## Deploys
 
 Every push to `main` that passes CI deploys; merging the PR is the approval.
-CI's `image` job pushes `ghcr.io/grodier/recipe-box:sha-<sha>` and `ghcr.io/grodier/recipe-box-backup:sha-<sha>`, then its `deploy` job calls `deploy.yml` (environment `production`, one deploy at a time), which:
+CI's `image` job pushes `ghcr.io/grodier/recipe-box:sha-<sha>` and `ghcr.io/grodier/recipe-box-backup:sha-<sha>`, then its `deploy` job calls `deploy.yml` (one deploy at a time), which:
 
-1. resolves the tag to its digest, and fails if CI pushed no image for that commit;
-2. asks Render to deploy `ghcr.io/grodier/recipe-box@<digest>`. Render never builds; it runs the image CI tested;
-3. follows the deploy until it's live. Render runs `/www migrate` first; if it fails, the deploy fails within seconds and the old version keeps serving;
-4. checks that `/healthcheck` reports the commit's SHA as its `version`;
-5. deploys the backup image to `recipebox-backup` the same way.
+1. points both images' `:main` tags at that commit's, and fails if CI pushed none for it;
+2. calls the two deploy hooks. Render pulls `:main` and runs `/www migrate` before switching traffic; if that fails, the old version keeps serving;
+3. waits up to 10 minutes for `$APP_URL/healthcheck` to report the commit's SHA as its `version`.
 
-If another deploy is already running (from the dashboard, or one an apply started), Render queues ours behind it and returns no deploy ID, so the job fails; the queued deploy still goes ahead.
-A failed deploy shows up as a failed `deploy` job, and Render emails you.
+Only step 2 is Render's. Moving to another host means replacing the hook calls with that host's deploy command; the images and the rest stay.
+A failed deploy shows up as a failed `deploy` job after 10 minutes, and Render emails you the reason.
 
 ### Rolling back
 
-Run **Actions → Deploy → Run workflow** with an earlier commit's full SHA; its image is still in GHCR.
+Run **Actions → Deploy → Run workflow** with an earlier commit's full SHA: it points `:main` back at that commit's images and deploys them.
 Rolling back doesn't undo migrations: the older image runs against the newer schema.
 So roll back past a migration only if the older version runs on the new schema.
 
@@ -87,12 +82,6 @@ GitHub keeps only the newest apply waiting for approval; an older one shows as c
 A plan or apply that fails with `Error acquiring the state lock` while nothing else runs is blocked by a lock a killed run left behind.
 Check nothing is running or waiting, copy the lock's `ID` from the failed run's "Lock Info", run **Actions → Unlock Terraform state** with it, approve it, then re-run the failed job.
 With the state's credentials locally, `terraform -chdir=infra force-unlock <ID>` does the same.
-
-### Changing the web service or the backup job
-
-With provider 1.9, an apply that changes `render_web_service` or `render_cron_job` can fail with *"unable to fetch image with provided input"*, because deploys pin them to a digest ([render-oss/terraform-provider-render#106](https://github.com/render-oss/terraform-provider-render/issues/106)).
-If it does: on the service's (or job's) **Settings → Image**, set the image to `ghcr.io/grodier/recipe-box:main` (or `recipe-box-backup:main`), save, wait until it's live, then re-run the apply.
-The next deploy pins the digest again.
 
 ## Signing up
 

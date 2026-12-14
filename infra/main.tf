@@ -18,6 +18,8 @@ resource "render_web_service" "app" {
   plan   = "starter"
   region = "virginia"
 
+  # The deploy workflow points :main at each commit's image, then calls this
+  # service's deploy hook, which pulls it.
   runtime_source = {
     image = {
       image_url = "ghcr.io/grodier/recipe-box"
@@ -49,9 +51,6 @@ resource "render_web_service" "app" {
 
   lifecycle {
     ignore_changes = [
-      # Deploys (the deploy workflow) set the image by digest; apply must
-      # never roll them back.
-      runtime_source.image,
       # Set in Render's dashboard, so the household's emails stay out of this
       # public repository; see README.md.
       env_vars["RECIPEBOX_SIGNUP_EMAILS"],

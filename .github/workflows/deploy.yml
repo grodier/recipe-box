@@ -1,161 +1,99 @@
 name: Deploy
 
-# Deploys the images CI built for a commit to the Render web service and the
-# backup cron job, by digest. CI calls it for every push to main; run it by
-# hand with an earlier commit's SHA to roll back (that doesn't undo
-# migrations). See "Deploys" in infra/README.md.
+# Production runs the :main images. This points :main at a commit's images,
+# calls the host's deploy hooks, and waits until the app reports that commit.
+# CI calls it for every push to main; run it by hand with an earlier commit's
+# SHA to roll back (that doesn't undo migrations). See "Deploys" in
+# infra/README.md.
 on:
   workflow_call:
     inputs:
       sha:
-        description: Full SHA of the commit whose image to deploy
+        description: Full SHA of the commit whose images to deploy
         required: true
         type: string
     secrets:
-      RENDER_API_KEY:
-        required: true
-      RENDER_SERVICE_ID:
-        required: true
-      RENDER_BACKUP_JOB_ID:
-        required: true
+      # Not required, so the first push to main, before the services exist,
+      # moves :main and stops there (see "First-time setup" in infra/README.md).
+      DEPLOY_HOOK_URL:
+        required: false
+      BACKUP_DEPLOY_HOOK_URL:
+        required: false
   workflow_dispatch:
     inputs:
       sha:
-        description: Full SHA of the commit whose image to deploy (a main commit CI pushed an image for)
+        description: Full SHA of the commit whose images to deploy (a main commit CI pushed images for)
         required: true
         type: string
 
 permissions:
   contents: read
+  packages: write # moves the :main tags
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: production
-    # One deploy at a time, never cancelled midway.
+    # One deploy at a time, so two can't race to move :main.
     concurrency:
       group: deploy
       cancel-in-progress: false
     env:
       SHA: ${{ inputs.sha }}
-      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
-      RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
-      RENDER_BACKUP_JOB_ID: ${{ secrets.RENDER_BACKUP_JOB_ID }}
+      DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL }}
+      BACKUP_DEPLOY_HOOK_URL: ${{ secrets.BACKUP_DEPLOY_HOOK_URL }}
+      APP_URL: ${{ vars.APP_URL }}
     steps:
-      # The tag only says which image; the deploy names the digest, so it runs
-      # exactly the image CI built and tested.
-      - name: resolve the digest
-        id: digest
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: point :main at the commit
         run: |
           if ! [[ $SHA =~ ^[0-9a-f]{40}$ ]]; then
             echo "::error::sha must be a full 40-character commit SHA, got '$SHA'"
             exit 1
           fi
-          image=ghcr.io/grodier/recipe-box
-          if ! digest=$(docker buildx imagetools inspect "$image:sha-$SHA" --format '{{.Manifest.Digest}}'); then
-            echo "::error::No image $image:sha-$SHA. CI pushes one for every commit on main that passes its tests."
-            exit 1
-          fi
-          echo "ref=$image@$digest" >> "$GITHUB_OUTPUT"
-
-      # Follows the deploy's status rather than only polling /healthcheck, so a
-      # failed pre-deploy (migrate refusing a schema change) fails in seconds,
-      # with the reason, instead of at a timeout.
-      - name: deploy
-        env:
-          REF: ${{ steps.digest.outputs.ref }}
-        run: |
-          render() {
-            curl -sS --fail-with-body -H "Authorization: Bearer $RENDER_API_KEY" -H 'Accept: application/json' "$@"
-          }
-          service=https://api.render.com/v1/services/$RENDER_SERVICE_ID
-
-          # Render answers 202, with no deploy ID, when it queues the deploy
-          # behind one already running (from the dashboard or a Terraform apply).
-          if ! resp=$(render -X POST -H 'Content-Type: application/json' \
-              -d "$(jq -n --arg ref "$REF" '{imageUrl: $ref}')" "$service/deploys") ||
-            ! id=$(jq -re .id <<<"$resp"); then
-            echo "$resp"
-            echo "::error::Render didn't return a deploy ID. If it queued the deploy behind one already running, it still deploys afterwards; follow it in Render's dashboard."
-            exit 1
-          fi
-          echo "Deploying $REF ($id)"
-
-          while :; do
-            sleep 10
-            status=$(render --retry 3 "$service/deploys/$id" | jq -r .status)
-            case $status in
-              live)
-                break
-                ;;
-              pre_deploy_failed)
-                echo "::error::The pre-deploy command (www migrate) failed, so the old version keeps serving; its output is in the deploy's logs in Render's dashboard."
-                exit 1
-                ;;
-              build_failed | update_failed | canceled | deactivated)
-                echo "::error::The deploy ended with status $status; the old version keeps serving."
-                exit 1
-                ;;
-            esac
-            echo "Status: $status"
+          for image in ghcr.io/grodier/recipe-box ghcr.io/grodier/recipe-box-backup; do
+            if ! docker buildx imagetools create --tag "$image:main" "$image:sha-$SHA"; then
+              echo "::error::No image $image:sha-$SHA. CI pushes one for every commit on main that passes its tests."
+              exit 1
+            fi
           done
 
-          url=$(render --retry 3 "$service" | jq -r .serviceDetails.url)
-          for _ in $(seq 6); do
-            version=$(curl -sS --fail --retry 3 "$url/healthcheck" | jq -r .system_info.version) || version=
+      - name: deploy
+        id: deploy
+        run: |
+          if [ -z "$DEPLOY_HOOK_URL" ] || [ -z "$APP_URL" ]; then
+            echo "::warning:::main points at $SHA, but nothing was deployed: DEPLOY_HOOK_URL or APP_URL isn't set yet (see \"First-time setup\" in infra/README.md)."
+            exit 0
+          fi
+          # The only host-specific step: Render's hooks deploy the tag in each
+          # service's settings, :main. 202 means queued behind a running deploy.
+          curl -sS --fail-with-body -X POST "$DEPLOY_HOOK_URL" >/dev/null
+          if [ -n "$BACKUP_DEPLOY_HOOK_URL" ]; then
+            curl -sS --fail-with-body -X POST "$BACKUP_DEPLOY_HOOK_URL" >/dev/null
+          else
+            echo "::warning::BACKUP_DEPLOY_HOOK_URL isn't set, so the backup job keeps its previous image."
+          fi
+          echo "started=true" >> "$GITHUB_OUTPUT"
+
+      # Render switches traffic only once the new version passes its health
+      # check, and a failed migration stops the deploy, so the old version
+      # keeps answering until the new one is live.
+      - name: wait for the new version
+        if: steps.deploy.outputs.started == 'true'
+        run: |
+          for _ in $(seq 60); do
+            version=$(curl -sS --fail "$APP_URL/healthcheck" | jq -r .system_info.version) || version=
             if [ "$version" = "$SHA" ]; then
-              echo "Deployed \`$SHA\` (\`$REF\`) to $url." >> "$GITHUB_STEP_SUMMARY"
+              echo "Deployed \`$SHA\` to $APP_URL." >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
-            sleep 5
-          done
-          echo "::error::The deploy is live, but $url/healthcheck reports version '$version', not $SHA."
-          exit 1
-
-      # Render pulls a cron job's image only when the job is deployed, so the
-      # backup job is deployed with every app deploy (and rolled back with it).
-      - name: resolve the backup digest
-        id: backup-digest
-        run: |
-          image=ghcr.io/grodier/recipe-box-backup
-          if ! digest=$(docker buildx imagetools inspect "$image:sha-$SHA" --format '{{.Manifest.Digest}}'); then
-            echo "::error::No image $image:sha-$SHA. CI pushes one for every commit on main that passes its tests."
-            exit 1
-          fi
-          echo "ref=$image@$digest" >> "$GITHUB_OUTPUT"
-
-      # No health check: a cron job has none, and deploying it doesn't run it.
-      - name: deploy the backup job
-        env:
-          REF: ${{ steps.backup-digest.outputs.ref }}
-        run: |
-          render() {
-            curl -sS --fail-with-body -H "Authorization: Bearer $RENDER_API_KEY" -H 'Accept: application/json' "$@"
-          }
-          job=https://api.render.com/v1/services/$RENDER_BACKUP_JOB_ID
-
-          if ! resp=$(render -X POST -H 'Content-Type: application/json' \
-              -d "$(jq -n --arg ref "$REF" '{imageUrl: $ref}')" "$job/deploys") ||
-            ! id=$(jq -re .id <<<"$resp"); then
-            echo "$resp"
-            echo "::error::Render didn't return a deploy ID for the backup job. If it queued the deploy behind one already running, it still deploys afterwards; follow it in Render's dashboard."
-            exit 1
-          fi
-          echo "Deploying $REF ($id)"
-
-          while :; do
             sleep 10
-            status=$(render --retry 3 "$job/deploys/$id" | jq -r .status)
-            case $status in
-              live)
-                break
-                ;;
-              build_failed | update_failed | canceled | deactivated)
-                echo "::error::The backup job's deploy ended with status $status; nightly backups keep running the previous image."
-                exit 1
-                ;;
-            esac
-            echo "Status: $status"
           done
-          echo "Deployed \`$REF\` to the recipebox-backup cron job." >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::After 10 minutes $APP_URL/healthcheck reports version '$version', not $SHA. The old version keeps serving; the deploy's logs in Render's dashboard say why (a failed migration, for example)."
+          exit 1
