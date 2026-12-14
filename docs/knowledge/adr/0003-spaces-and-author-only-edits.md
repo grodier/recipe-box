@@ -1,0 +1,20 @@
+# 3. Personal and shared spaces, edited only by each record's author
+
+Status: accepted (2026-12-14). Partly supersedes 0001's consequences.
+
+## Context
+#1 gave each person one household. Two people who signed up before inviting each other had no clean way to join, and nobody could be in a household and a recipe club at once. atproto's Spaces proposal (bluesky-social/proposals 0016) now defines personal spaces and member spaces. Each record lives in its author's own storage, in exactly one space, and only its author can change it.
+
+## Decision
+Records belong to a space. Every account has one personal space, key `self`, that can't be left or shared, and can join any number of shared spaces. A recipe in two spaces is two records, merged by link only in the All recipes view. Only a record's author edits or deletes it. Each person keeps their own recipe notes. Deleting a recipe others have cooked gives each of them a copy that their cooks move to.
+
+## Alternatives rejected
+- **One household per person, merged on join**: joining would delete your box, and clubs would be impossible.
+- **Any member edits any record**: works on our server, but atproto can't express it, so the move would need edit records or a shared account.
+- **One record shared by several spaces**: atproto addresses a record by its space, so a record can't sit in two.
+
+## Checks
+Database rules: one personal space per account, one member in a personal space, one note per person per recipe (#7, #57). Handler tests refuse edits by non-authors with 403 (#20, #57).
+
+## Consequences
+A spouse can't fix a typo in a recipe someone else added; they leave a note instead. Copies made on delete or leave are done by our server today; on atproto the other person's app has to make them.
