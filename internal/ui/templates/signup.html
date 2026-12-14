@@ -8,6 +8,9 @@
     <h1>Sign up</h1>
     {{$focus := .Form.FirstError "name" "email" "password"}}
     <form action="/signup" method="post" novalidate>
+      {{range .Form.NonFieldErrors}}
+      <p class="error" role="alert">{{.}}</p>
+      {{end}}
       <p>
         <label for="name">Name</label><br />
         <input type="text" id="name" name="name" value="{{.Form.Name}}" autocomplete="name" required maxlength="100"

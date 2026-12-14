@@ -14,6 +14,7 @@ type config struct {
 	port         int
 	dsn          string
 	signupEmails string
+	proxyHops    int
 	showVersion  bool
 }
 
@@ -24,6 +25,9 @@ func (c config) validate() error {
 	}
 	if c.port < 1 || c.port > 65535 {
 		errs = append(errs, fmt.Errorf("invalid port %d: must be 1-65535", c.port))
+	}
+	if c.proxyHops < 0 || c.proxyHops > 3 {
+		errs = append(errs, fmt.Errorf("invalid proxy hops %d: must be 0-3", c.proxyHops))
 	}
 	if c.dsn == "" {
 		errs = append(errs, errors.New("database DSN must not be empty"))
@@ -40,6 +44,7 @@ func parseConfig(args []string, getenv func(string) string, out io.Writer) (conf
 	fs.IntVar(&cfg.port, "port", cfg.port, "Server port")
 	fs.StringVar(&cfg.dsn, "db-dsn", cfg.dsn, "PostgreSQL DSN")
 	fs.StringVar(&cfg.signupEmails, "signup-emails", "", "Emails that can sign up without an invite, separated by commas")
+	fs.IntVar(&cfg.proxyHops, "proxy-hops", 0, "Reverse proxies in front of the app that append to X-Forwarded-For (0-3; 0 ignores the header)")
 	fs.BoolVar(&cfg.showVersion, "version", false, "Print the version and exit")
 
 	if err := cli.SetFlagsFromEnv(fs, getenv, "version"); err != nil {

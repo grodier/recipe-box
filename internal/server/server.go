@@ -9,11 +9,13 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/alexedwards/scs/v2"
 	"github.com/grodier/recipe-box/internal/account"
 	"github.com/grodier/recipe-box/internal/assets"
+	"github.com/grodier/recipe-box/internal/ratelimit"
 	"github.com/grodier/recipe-box/internal/ui"
 	"github.com/grodier/recipe-box/web"
 )
@@ -27,6 +29,9 @@ type Config struct {
 	// SignupEmails is the sign-up list: the emails, separated by commas, that
 	// can sign up without an invite. Empty means none can.
 	SignupEmails string
+	// ProxyHops is how many reverse proxies in front of the app append to
+	// X-Forwarded-For; 0 ignores the header (see clientip.FromRequest).
+	ProxyHops int
 }
 
 // AccountStore is what the server needs of psql.AccountStore.
@@ -44,6 +49,11 @@ type Server struct {
 	accounts     AccountStore
 	static       *assets.Assets
 	templates    *template.Template
+
+	loginLimiter        *ratelimit.Limiter
+	loginFailureLimiter *ratelimit.Limiter
+	signupLimiter       *ratelimit.Limiter
+	warnedProxyHops     sync.Once
 }
 
 // New panics if the embedded build or templates don't load: both are compiled
@@ -65,6 +75,10 @@ func New(cfg Config, logger *slog.Logger, sessions *scs.SessionManager, accounts
 		accounts:     accounts,
 		static:       static,
 		templates:    template.Must(template.New("").Funcs(funcs).ParseFS(ui.Templates, "templates/*.html")),
+
+		loginLimiter:        ratelimit.New(20, 10*time.Minute),
+		loginFailureLimiter: ratelimit.New(10, 15*time.Minute),
+		signupLimiter:       ratelimit.New(10, time.Hour),
 	}
 }
 

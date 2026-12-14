@@ -110,6 +110,11 @@ func (s *Server) signupFormHandler(w http.ResponseWriter, r *http.Request) {
 		Email:    strings.TrimSpace(r.PostForm.Get("email")),
 		Password: r.PostForm.Get("password"),
 	}
+	if ok, retryAfter := s.signupLimiter.AllowWithRetry(s.ipKey(r)); !ok {
+		form.AddNonFieldError(tooManyAttempts(w, retryAfter))
+		s.render(w, r, http.StatusTooManyRequests, "signup.html", signupPage{Form: form})
+		return
+	}
 	form.CheckNewAccount(form.Name, form.Email, form.Password)
 	if _, badEmail := form.FieldErrors["email"]; !badEmail && !s.signupEmails[account.EmailSubject(form.Email)] {
 		s.render(w, r, http.StatusForbidden, "invite_only.html", nil)
@@ -163,6 +168,11 @@ func (s *Server) loginFormHandler(w http.ResponseWriter, r *http.Request) {
 		Email:    strings.TrimSpace(r.PostForm.Get("email")),
 		Password: r.PostForm.Get("password"),
 	}
+	if ok, retryAfter := s.loginLimiter.AllowWithRetry(s.ipKey(r)); !ok {
+		form.AddNonFieldError(tooManyAttempts(w, retryAfter))
+		s.render(w, r, http.StatusTooManyRequests, "login.html", loginPage{Form: form})
+		return
+	}
 	form.CheckField(validator.NotBlank(form.Email), "email", "Email is required")
 	form.CheckField(validator.NotBlank(form.Password), "password", "Password is required")
 	form.CheckField(validator.MaxChars(form.Password, 256), "password", "Password is too long")
@@ -171,7 +181,20 @@ func (s *Server) loginFormHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Why: failures are counted per email to slow password guessing against
+	// one account from many addresses. The hit is taken before Authenticate,
+	// so concurrent attempts can't all slip past the limit, and given back
+	// unless the email or password was wrong.
+	emailKey := account.EmailSubject(form.Email)
+	if ok, retryAfter := s.loginFailureLimiter.AllowWithRetry(emailKey); !ok {
+		form.AddNonFieldError(tooManyAttempts(w, retryAfter))
+		s.render(w, r, http.StatusTooManyRequests, "login.html", loginPage{Form: form})
+		return
+	}
 	a, err := s.accounts.Authenticate(r.Context(), form.Email, form.Password)
+	if !errors.Is(err, account.ErrWrongEmailOrPassword) {
+		s.loginFailureLimiter.Refund(emailKey)
+	}
 	if errors.Is(err, account.ErrWrongEmailOrPassword) {
 		form.AddNonFieldError("Email or password is wrong")
 		s.render(w, r, http.StatusUnprocessableEntity, "login.html", loginPage{Form: form})
