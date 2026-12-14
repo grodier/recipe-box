@@ -1,6 +1,6 @@
 # 1. Own server first, records shaped for atproto
 
-Status: accepted (2026-12-12)
+Status: accepted (2026-12-12). Its consequences on editing and household-owned data are superseded by 0003.
 
 ## Context
 We want people to own their data, and atproto is the obvious home. But every record in an atproto repo is public today; private and permissioned data is still being designed. Our data is a family's private meal log, and its core is a shared space several people write to, the part of atproto that's least settled.
