@@ -77,12 +77,16 @@ jobs:
           if [ "$EVENT" != workflow_dispatch ]; then
             git fetch -q origin main
             tip=$(git rev-parse origin/main)
-            if [ "$tip" != "$SHA" ] && docker buildx imagetools inspect "ghcr.io/grodier/recipe-box:sha-$tip" >/dev/null 2>&1; then
+            # CI pushes the backup image last, so it marks a commit as ready.
+            if [ "$tip" != "$SHA" ] && docker buildx imagetools inspect "ghcr.io/grodier/recipe-box-backup:sha-$tip" >/dev/null 2>&1; then
               echo "::notice::Deploying main's newest commit, $tip, instead of $SHA."
               SHA=$tip
             fi
             if [ -n "$APP_URL" ]; then
               live=$(curl -sS --fail --max-time 10 "$APP_URL/healthcheck" | jq -r .system_info.version) || live=
+              if [ -z "$live" ]; then
+                echo "::warning::Couldn't read the live version, so this deploys $SHA without checking it's newer."
+              fi
               if [[ $live =~ ^[0-9a-f]{40}$ ]] && git merge-base --is-ancestor "$SHA" "$live"; then
                 echo "::notice::Skipped: $live is live, which already includes $SHA."
                 exit 0

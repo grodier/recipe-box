@@ -55,20 +55,21 @@ The database has `prevent_destroy`.
 Every push to `main` that passes CI deploys; merging the PR is the approval.
 CI's `image` job pushes `ghcr.io/grodier/recipe-box:sha-<sha>` and `ghcr.io/grodier/recipe-box-backup:sha-<sha>`, then its `deploy` job calls `deploy.yml` (one deploy at a time), which:
 
-1. points both images' `:main` tags at that commit's, and fails if CI pushed none for it;
+1. points both images' `:main` tags at the commit's images (see below for which commit), and fails if CI pushed none for it;
 2. calls the two deploy hooks. Render pulls `:main` for each; for the web service it runs `/www migrate` before switching traffic, and if that fails, the old version keeps serving;
 3. waits up to 10 minutes for `$APP_URL/healthcheck` to report the commit's SHA as its `version`.
 
 Only step 2 is Render's. Moving to another host means replacing the hook calls with that host's deploy command; the rest of `deploy.yml` stays.
 A failed deploy shows up as a failed `deploy` job after 10 minutes, and Render emails you the reason.
 A deploy queued behind a long one (from the dashboard, or one an apply started) can also time out the job, though it still goes ahead.
-Merges build in parallel, so CI's deploys can arrive out of order. Each deploys `main`'s newest commit if its images are ready, else its own, and skips when what's live already includes it; production never moves back to an older commit.
+Merges build in parallel, so CI's deploys can arrive out of order. Each deploys `main`'s newest commit if its images are ready, else its own, and skips when what's live already includes it, so production doesn't move back to an older commit (unless the app isn't answering, which the job warns about).
 After a failed deploy, `:main` still points at the failed commit, and anything that redeploys `:main` (saving an environment variable, an apply) tries it again; push a fix or roll back.
 Nothing waits for the backup job's deploy: if it fails, nightly backups keep the previous image, and only Render's email says so.
 
 ### Rolling back
 
 Run **Actions → Deploy → Run workflow** with an earlier commit's full SHA: it points `:main` back at that commit's images and deploys them.
+Wait until no deploy is running or waiting first, or a late one may redeploy the bad commit.
 The next push to `main` deploys again, so hold merges until the fix is ready.
 Rolling back doesn't undo migrations: the older image runs against the newer schema.
 So roll back past a migration only if the older version runs on the new schema.
