@@ -23,7 +23,7 @@ After merging that pull request:
 
 7. **Make the images public.** Wait for the merge's CI run to finish: its `deploy` job tags the images `:main`, then warns that nothing was deployed, since the services don't exist yet. Then make the packages `recipe-box` and `recipe-box-backup` public (**GitHub → Packages → the package → Package settings → Change visibility**), or Render can't pull them.
 8. **Approve the apply** (**Actions → Infrastructure → the run → Review deployments → Approve**). It creates the database, the service and the backup job, and Render deploys `:main` to each.
-9. **Deploy hooks.** Add each service's hook (**Settings → Deploy Hook** in Render's dashboard) as a repository secret: `recipebox`'s as `DEPLOY_HOOK_URL` and `recipebox-backup`'s as `BACKUP_DEPLOY_HOOK_URL`. Add the variable `APP_URL` (**Variables** tab): the service's `https://….onrender.com` URL, shown at the top of its page in Render's dashboard. Then rerun the `deploy` job in the merge's CI run, which now deploys.
+9. **Deploy hooks.** Add each service's hook (**Settings → Deploy Hook** in Render's dashboard) as a repository secret: `recipebox`'s as `DEPLOY_HOOK_URL` and `recipebox-backup`'s as `BACKUP_DEPLOY_HOOK_URL`. Add the variable `APP_URL` (**Variables** tab): the service's `https://….onrender.com` URL, shown at the top of its page in Render's dashboard. Then run **Actions → Deploy → Run workflow** with `main`'s newest commit SHA, which now deploys.
 10. **Sign-up emails.** Set `RECIPEBOX_SIGNUP_EMAILS` (see "Signing up").
 11. **Check** the client IP ("Checking the client IP"), and run a backup by hand (**recipebox-backup → Trigger Run**); a `recipebox-….dump` should appear in the bucket.
 
@@ -62,6 +62,8 @@ CI's `image` job pushes `ghcr.io/grodier/recipe-box:sha-<sha>` and `ghcr.io/grod
 Only step 2 is Render's. Moving to another host means replacing the hook calls with that host's deploy command; the rest of `deploy.yml` stays.
 A failed deploy shows up as a failed `deploy` job after 10 minutes, and Render emails you the reason.
 A deploy queued behind a long one (from the dashboard, or one an apply started) can also time out the job, though it still goes ahead.
+A deploy from CI goes ahead only if its commit is still `main`'s newest, so two quick merges can't leave production on the older one.
+After a failed deploy, `:main` still points at the failed commit, and anything that redeploys `:main` (saving an environment variable, an apply) tries it again; push a fix or roll back.
 Nothing waits for the backup job's deploy: if it fails, nightly backups keep the previous image, and only Render's email says so.
 
 ### Rolling back

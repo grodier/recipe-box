@@ -34,7 +34,8 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # One deploy at a time, so two can't race to move :main.
+    # One deploy at a time. Runs can still arrive out of order, so CI's
+    # deploys also check they're for main's newest commit (below).
     concurrency:
       group: deploy
       cancel-in-progress: false
@@ -50,12 +51,31 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: point :main at the commit
+      # Two quick merges build in parallel, so an older commit's deploy can
+      # run after a newer one's; it stops here instead of rolling production
+      # back. Rollbacks run by hand skip this.
+      - name: check the commit
+        id: check
+        env:
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
         run: |
           if ! [[ $SHA =~ ^[0-9a-f]{40}$ ]]; then
             echo "::error::sha must be a full 40-character commit SHA, got '$SHA'"
             exit 1
           fi
+          if [ "$EVENT" != workflow_dispatch ]; then
+            tip=$(git ls-remote "https://github.com/$REPO" refs/heads/main | cut -f1)
+            if [ "$tip" != "$SHA" ]; then
+              echo "::notice::Skipped: main has moved on to $tip, whose own deploy runs instead."
+              exit 0
+            fi
+          fi
+          echo "current=true" >> "$GITHUB_OUTPUT"
+
+      - name: point :main at the commit
+        if: steps.check.outputs.current == 'true'
+        run: |
           for image in ghcr.io/grodier/recipe-box ghcr.io/grodier/recipe-box-backup; do
             if ! docker buildx imagetools create --tag "$image:main" "$image:sha-$SHA"; then
               echo "::error::No image $image:sha-$SHA. CI pushes one for every commit on main that passes its tests."
@@ -65,10 +85,15 @@ jobs:
 
       - name: deploy
         id: deploy
+        if: steps.check.outputs.current == 'true'
         run: |
-          if [ -z "$DEPLOY_HOOK_URL" ] || [ -z "$APP_URL" ]; then
-            echo "::warning:::main points at $SHA, but nothing was deployed: DEPLOY_HOOK_URL or APP_URL isn't set yet (see \"First-time setup\" in infra/README.md)."
+          if [ -z "$DEPLOY_HOOK_URL" ]; then
+            echo "::warning:::main points at $SHA, but nothing was deployed: DEPLOY_HOOK_URL isn't set yet (see \"First-time setup\" in infra/README.md)."
             exit 0
+          fi
+          if [ -z "$APP_URL" ]; then
+            echo "::error::The repository variable APP_URL isn't set, so the deploy can't be checked (see \"First-time setup\" in infra/README.md)."
+            exit 1
           fi
           # The only host-specific step: Render's hooks deploy the tag in each
           # service's settings, :main. 202 means queued behind a running deploy.
@@ -87,7 +112,7 @@ jobs:
         if: steps.deploy.outputs.started == 'true'
         run: |
           for _ in $(seq 60); do
-            version=$(curl -sS --fail "$APP_URL/healthcheck" | jq -r .system_info.version) || version=
+            version=$(curl -sS --fail --max-time 10 "$APP_URL/healthcheck" | jq -r .system_info.version) || version=
             if [ "$version" = "$SHA" ]; then
               echo "Deployed \`$SHA\` to $APP_URL." >> "$GITHUB_STEP_SUMMARY"
               exit 0
