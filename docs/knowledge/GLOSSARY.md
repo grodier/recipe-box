@@ -6,7 +6,7 @@
 - **Default space**: the space you land in and where new things go. Not in code yet.
 - **Member**: a person in a space. All members of a shared space are equal. The `space_members` table.
 - **Recipe box** (the box): all of a space's recipes. A view, not a record.
-- **All recipes**: every recipe in every space you're in, labelled by space, with recipes sharing a link shown as one. A view at `/recipes`. Not in code yet. Not in code yet.
+- **All recipes**: every recipe in every space you're in, labelled by space, with recipes sharing a link shown as one. A view at `/recipes`. Not in code yet.
 - **Recipe**: a dish in the box: a title and an optional link to where it came from, in one space. The same dish in two spaces is two recipes. Holds a link, not a copy of the recipe. Not in code yet.
 - **Cook**: one time a space made a recipe: date, who cooked, changes. The calendar shows cooks. Not a "meal" or "entry". Not in code yet.
 - **Changes**: what you did differently from the recipe that time ("used thighs, doubled garlic"). Belongs to a cook. Not in code yet.

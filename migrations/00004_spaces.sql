@@ -6,7 +6,7 @@ CREATE TABLE spaces (
     kind       TEXT NOT NULL CHECK (kind IN ('personal', 'shared')),
     owner_id   UUID REFERENCES accounts (id) ON DELETE CASCADE,
     -- NULL for a personal space, which is always shown as "Personal".
-    name       TEXT CHECK (btrim(name) <> '' AND char_length(name) <= 100),
+    name       TEXT CHECK (btrim(name) <> ''),
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     CONSTRAINT personal_space_has_owner_and_no_name CHECK (
         (kind = 'personal' AND owner_id IS NOT NULL AND name IS NULL)
