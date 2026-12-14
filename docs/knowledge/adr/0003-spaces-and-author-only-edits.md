@@ -17,4 +17,4 @@ Records belong to a space. Every account has one personal space, key `self`, tha
 Database rules: one personal space per account, one member in a personal space, one note per person per recipe (#7, #57). Handler tests refuse edits by non-authors with 403 (#20, #57).
 
 ## Consequences
-A spouse can't fix a typo in a recipe someone else added; they leave a note instead. Copies made on delete or leave are done by our server today; on atproto the other person's app has to make them.
+A spouse can't fix a typo in a recipe someone else added; they leave a note instead. Copies made on delete or leave are done by our server today. On atproto only the other person's app can write them, so our server holds each copy until then: it shows the copy in their place, and their app writes it to their storage the next time they open it, unless they already have one.
