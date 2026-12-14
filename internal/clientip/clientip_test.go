@@ -26,6 +26,8 @@ func TestFromRequest(t *testing.T) {
 		{"unparsable client entry", 1, proxy, []string{"198.51.100.7, garbage"}, "10.1.2.3", false},
 		{"two hops", 2, proxy, []string{"203.0.113.9, 198.51.100.7, 10.0.0.5"}, "198.51.100.7", false},
 		{"fewer entries than hops", 2, proxy, []string{"198.51.100.7"}, "10.1.2.3", false},
+		{"three hops", 3, proxy, []string{"203.0.113.9, 198.51.100.7, 172.64.0.1, 10.0.0.5"}, "198.51.100.7", false},
+		{"one hop too many, client sent no header", 3, proxy, []string{"198.51.100.7, 172.64.0.1"}, "10.1.2.3", false},
 		{"ipv4-mapped client", 1, proxy, []string{"::ffff:198.51.100.7"}, "198.51.100.7", false},
 		{"ipv6 client", 1, proxy, []string{"2001:db8::1"}, "2001:db8::1", false},
 		{"private client", 1, proxy, []string{"10.0.0.5"}, "10.0.0.5", true},
