@@ -4,6 +4,8 @@ Recipe box: a household's shared calendar of what it cooked, what it changed fro
 
 Never push to `main`. `/build` opens a PR for its own slice; otherwise open a PR only when asked.
 
+This repository is public: no Claude session links in commits, PR descriptions or comments.
+
 ## Agent skills
 
 - Skills: `/plan`, `/build`, `/review`, `/explain`, `/retro` from grodier/agent-skills
