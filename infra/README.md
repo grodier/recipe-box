@@ -62,7 +62,7 @@ CI's `image` job pushes `ghcr.io/grodier/recipe-box:sha-<sha>` and `ghcr.io/grod
 Only step 2 is Render's. Moving to another host means replacing the hook calls with that host's deploy command; the rest of `deploy.yml` stays.
 A failed deploy shows up as a failed `deploy` job after 10 minutes, and Render emails you the reason.
 A deploy queued behind a long one (from the dashboard, or one an apply started) can also time out the job, though it still goes ahead.
-A deploy from CI goes ahead only if its commit is still `main`'s newest, so two quick merges can't leave production on the older one.
+Merges build in parallel, so CI's deploys can arrive out of order. Each deploys `main`'s newest commit if its images are ready, else its own, and skips when what's live already includes it; production never moves back to an older commit.
 After a failed deploy, `:main` still points at the failed commit, and anything that redeploys `:main` (saving an environment variable, an apply) tries it again; push a fix or roll back.
 Nothing waits for the backup job's deploy: if it fails, nightly backups keep the previous image, and only Render's email says so.
 
@@ -118,7 +118,7 @@ pg_restore --clean --if-exists --no-owner --no-privileges -d "$RECIPEBOX_DB_DSN"
 - **Older:** the database has no external access, so restore with a one-off job on `recipebox-backup`, which has `pg_restore`, the AWS CLI and the same environment. `--clean` replaces every table: anything written since the dump is lost.
 
   ```sh
-  curl -sS -X POST "https://api.render.com/v1/services/<recipebox-backup's ID: terraform output -raw backup_job_id>/jobs" \
+  curl -sS -X POST "https://api.render.com/v1/services/<recipebox-backup's ID: terraform -chdir=infra output -raw backup_job_id>/jobs" \
     -H "Authorization: Bearer $RENDER_API_KEY" -H 'Content-Type: application/json' \
     -d '{"startCommand": "sh -c '"'"'set -euo pipefail; aws s3 cp s3://$R2_BUCKET/recipebox-2027-01-14T0800Z.dump - --endpoint-url $R2_ENDPOINT | pg_restore --clean --if-exists --no-owner -d $DATABASE_URL'"'"'"}'
   ```

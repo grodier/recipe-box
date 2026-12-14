@@ -34,8 +34,7 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # One deploy at a time. Runs can still arrive out of order, so CI's
-    # deploys also check they're for main's newest commit (below).
+    # One deploy at a time, so two can't race to move :main.
     concurrency:
       group: deploy
       cancel-in-progress: false
@@ -51,30 +50,52 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # Two quick merges build in parallel, so an older commit's deploy can
-      # run after a newer one's; it stops here instead of rolling production
-      # back. Rollbacks run by hand skip this.
-      - name: check the commit
+      # Full history, to tell which of two commits is newer.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Merges build in parallel and GitHub keeps only one waiting deploy, so
+      # runs can arrive late or be dropped. A run from CI deploys main's newest
+      # commit if its images exist yet, else its own, and never one older than
+      # what's live. Rollbacks run by hand deploy exactly their SHA.
+      - name: choose the commit
         id: check
         env:
           EVENT: ${{ github.event_name }}
-          REPO: ${{ github.repository }}
         run: |
+          set -o pipefail
           if ! [[ $SHA =~ ^[0-9a-f]{40}$ ]]; then
             echo "::error::sha must be a full 40-character commit SHA, got '$SHA'"
             exit 1
           fi
+          if [ -n "$DEPLOY_HOOK_URL" ] && [ -z "$APP_URL" ]; then
+            echo "::error::The repository variable APP_URL isn't set, so the deploy can't be checked (see \"First-time setup\" in infra/README.md)."
+            exit 1
+          fi
           if [ "$EVENT" != workflow_dispatch ]; then
-            tip=$(git ls-remote "https://github.com/$REPO" refs/heads/main | cut -f1)
-            if [ "$tip" != "$SHA" ]; then
-              echo "::notice::Skipped: main has moved on to $tip, whose own deploy runs instead."
-              exit 0
+            git fetch -q origin main
+            tip=$(git rev-parse origin/main)
+            if [ "$tip" != "$SHA" ] && docker buildx imagetools inspect "ghcr.io/grodier/recipe-box:sha-$tip" >/dev/null 2>&1; then
+              echo "::notice::Deploying main's newest commit, $tip, instead of $SHA."
+              SHA=$tip
+            fi
+            if [ -n "$APP_URL" ]; then
+              live=$(curl -sS --fail --max-time 10 "$APP_URL/healthcheck" | jq -r .system_info.version) || live=
+              if [[ $live =~ ^[0-9a-f]{40}$ ]] && git merge-base --is-ancestor "$SHA" "$live"; then
+                echo "::notice::Skipped: $live is live, which already includes $SHA."
+                exit 0
+              fi
             fi
           fi
-          echo "current=true" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "go=true" >> "$GITHUB_OUTPUT"
 
       - name: point :main at the commit
-        if: steps.check.outputs.current == 'true'
+        if: steps.check.outputs.go == 'true'
+        env:
+          SHA: ${{ steps.check.outputs.sha }}
         run: |
           for image in ghcr.io/grodier/recipe-box ghcr.io/grodier/recipe-box-backup; do
             if ! docker buildx imagetools create --tag "$image:main" "$image:sha-$SHA"; then
@@ -85,21 +106,19 @@ jobs:
 
       - name: deploy
         id: deploy
-        if: steps.check.outputs.current == 'true'
+        if: steps.check.outputs.go == 'true'
+        env:
+          SHA: ${{ steps.check.outputs.sha }}
         run: |
           if [ -z "$DEPLOY_HOOK_URL" ]; then
             echo "::warning:::main points at $SHA, but nothing was deployed: DEPLOY_HOOK_URL isn't set yet (see \"First-time setup\" in infra/README.md)."
             exit 0
           fi
-          if [ -z "$APP_URL" ]; then
-            echo "::error::The repository variable APP_URL isn't set, so the deploy can't be checked (see \"First-time setup\" in infra/README.md)."
-            exit 1
-          fi
           # The only host-specific step: Render's hooks deploy the tag in each
           # service's settings, :main. 202 means queued behind a running deploy.
-          curl -sS --fail-with-body -X POST "$DEPLOY_HOOK_URL"
+          curl -sS --fail-with-body -w '\n' -X POST "$DEPLOY_HOOK_URL"
           if [ -n "$BACKUP_DEPLOY_HOOK_URL" ]; then
-            curl -sS --fail-with-body -X POST "$BACKUP_DEPLOY_HOOK_URL"
+            curl -sS --fail-with-body -w '\n' -X POST "$BACKUP_DEPLOY_HOOK_URL"
           else
             echo "::warning::BACKUP_DEPLOY_HOOK_URL isn't set, so the backup job keeps its previous image."
           fi
@@ -110,6 +129,8 @@ jobs:
       # keeps answering until the new one is live.
       - name: wait for the new version
         if: steps.deploy.outputs.started == 'true'
+        env:
+          SHA: ${{ steps.check.outputs.sha }}
         run: |
           for _ in $(seq 60); do
             version=$(curl -sS --fail --max-time 10 "$APP_URL/healthcheck" | jq -r .system_info.version) || version=
