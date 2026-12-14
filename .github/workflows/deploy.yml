@@ -1,0 +1,148 @@
+name: Deploy
+
+# Production runs the :main images. This points :main at a commit's images,
+# calls the host's deploy hooks, and waits until the app reports that commit.
+# CI calls it for every push to main; run it by hand with an earlier commit's
+# SHA to roll back (that doesn't undo migrations). See "Deploys" in
+# infra/README.md.
+on:
+  workflow_call:
+    inputs:
+      sha:
+        description: Full SHA of the commit whose images to deploy
+        required: true
+        type: string
+    secrets:
+      # Not required, so the first push to main, before the services exist,
+      # moves :main and stops there (see "First-time setup" in infra/README.md).
+      DEPLOY_HOOK_URL:
+        required: false
+      BACKUP_DEPLOY_HOOK_URL:
+        required: false
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Full SHA of the commit whose images to deploy (a main commit CI pushed images for)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: write # moves the :main tags
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    env:
+      SHA: ${{ inputs.sha }}
+      DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL }}
+      BACKUP_DEPLOY_HOOK_URL: ${{ secrets.BACKUP_DEPLOY_HOOK_URL }}
+      APP_URL: ${{ vars.APP_URL }}
+    steps:
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Full history, to tell which of two commits is newer.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Merges build in parallel and GitHub keeps only one waiting deploy, so
+      # runs can arrive late or be dropped. A run from CI deploys main's newest
+      # commit if its images exist yet, else its own, and never one older than
+      # what's live. Rollbacks run by hand deploy exactly their SHA.
+      - name: choose the commit
+        id: check
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -o pipefail
+          if ! [[ $SHA =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::sha must be a full 40-character commit SHA, got '$SHA'"
+            exit 1
+          fi
+          if [ -n "$DEPLOY_HOOK_URL" ] && [ -z "$APP_URL" ]; then
+            echo "::error::The repository variable APP_URL isn't set, so the deploy can't be checked (see \"First-time setup\" in infra/README.md)."
+            exit 1
+          fi
+          if [ "$EVENT" != workflow_dispatch ]; then
+            git fetch -q origin main
+            tip=$(git rev-parse origin/main)
+            # CI pushes the backup image last, so it marks a commit as ready.
+            if [ "$tip" != "$SHA" ] && docker buildx imagetools inspect "ghcr.io/grodier/recipe-box-backup:sha-$tip" >/dev/null 2>&1; then
+              echo "::notice::Deploying main's newest commit, $tip, instead of $SHA."
+              SHA=$tip
+            fi
+            if [ -n "$APP_URL" ]; then
+              live=$(curl -sS --fail --max-time 10 "$APP_URL/healthcheck" | jq -r .system_info.version) || live=
+              if [ -z "$live" ]; then
+                echo "::warning::Couldn't read the live version, so this deploys $SHA without checking it's newer."
+              fi
+              if [[ $live =~ ^[0-9a-f]{40}$ ]] && git merge-base --is-ancestor "$SHA" "$live"; then
+                echo "::notice::Skipped: $live is live, which already includes $SHA."
+                exit 0
+              fi
+            fi
+          fi
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "go=true" >> "$GITHUB_OUTPUT"
+
+      - name: point :main at the commit
+        if: steps.check.outputs.go == 'true'
+        env:
+          SHA: ${{ steps.check.outputs.sha }}
+        run: |
+          for image in ghcr.io/grodier/recipe-box ghcr.io/grodier/recipe-box-backup; do
+            if ! docker buildx imagetools create --tag "$image:main" "$image:sha-$SHA"; then
+              echo "::error::No image $image:sha-$SHA. CI pushes one for every commit on main that passes its tests."
+              exit 1
+            fi
+          done
+
+      - name: deploy
+        id: deploy
+        if: steps.check.outputs.go == 'true'
+        env:
+          SHA: ${{ steps.check.outputs.sha }}
+        run: |
+          if [ -z "$DEPLOY_HOOK_URL" ]; then
+            echo "::warning:::main points at $SHA, but nothing was deployed: DEPLOY_HOOK_URL isn't set yet (see \"First-time setup\" in infra/README.md)."
+            exit 0
+          fi
+          # The only host-specific step: Render's hooks deploy the tag in each
+          # service's settings, :main. 202 means queued behind a running deploy.
+          curl -sS --fail-with-body -w '\n' -X POST "$DEPLOY_HOOK_URL"
+          echo "started=true" >> "$GITHUB_OUTPUT"
+          # A failure here mustn't stop the wait for the app's deploy, already started.
+          if [ -z "$BACKUP_DEPLOY_HOOK_URL" ]; then
+            echo "::warning::BACKUP_DEPLOY_HOOK_URL isn't set, so the backup job keeps its previous image."
+          elif ! curl -sS --fail-with-body -w '\n' -X POST "$BACKUP_DEPLOY_HOOK_URL"; then
+            echo "::warning::The backup job's deploy hook failed, so it keeps its previous image until the next deploy."
+          fi
+
+      # Render switches traffic only once the new version passes its health
+      # check, and a failed migration stops the deploy, so the old version
+      # keeps answering until the new one is live.
+      - name: wait for the new version
+        if: steps.deploy.outputs.started == 'true'
+        env:
+          SHA: ${{ steps.check.outputs.sha }}
+        run: |
+          for _ in $(seq 60); do
+            version=$(curl -sS --fail --max-time 10 "$APP_URL/healthcheck" | jq -r .system_info.version) || version=
+            if [ "$version" = "$SHA" ]; then
+              echo "Deployed \`$SHA\` to $APP_URL." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::After 10 minutes $APP_URL/healthcheck reports version '$version', not $SHA. The old version keeps serving; the deploy's logs in Render's dashboard say why (a failed migration, for example)."
+          exit 1

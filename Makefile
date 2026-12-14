@@ -69,6 +69,11 @@ test/db: assets db/check
 test/web: web/node_modules/.package-lock.json
 	npm --prefix web test
 
+## docker/build: build the container image, tagged recipebox, with the current commit as its version
+.PHONY: docker/build
+docker/build:
+	docker build --build-arg VERSION=$$(git rev-parse HEAD) -t recipebox .
+
 ## lint: check the project's conventions: golangci-lint for Go, oxlint for the frontend
 .PHONY: lint
 lint: assets web/node_modules/.package-lock.json
