@@ -22,8 +22,8 @@ Done once, in this order. Keep every value in your password manager.
 After merging that pull request:
 
 7. **Make the images public.** Wait for the merge's CI run to finish: its `deploy` job tags the images `:main`, then warns that nothing was deployed, since the services don't exist yet. Then make the packages `recipe-box` and `recipe-box-backup` public (**GitHub → Packages → the package → Package settings → Change visibility**), or Render can't pull them.
-8. **Approve the apply** (**Actions → Infrastructure → the run → Review deployments → Approve**). It creates the database, the service and the backup job, and Render deploys `:main` to each.
-9. **Deploy hooks.** Add each service's hook (**Settings → Deploy Hook** in Render's dashboard) as a repository secret: `recipebox`'s as `DEPLOY_HOOK_URL` and `recipebox-backup`'s as `BACKUP_DEPLOY_HOOK_URL`. Add the variable `APP_URL` (**Variables** tab): the service's `https://….onrender.com` URL, shown at the top of its page in Render's dashboard. Then run **Actions → Deploy → Run workflow** with `main`'s newest commit SHA, which now deploys.
+8. **Approve the apply** (**Actions → Infrastructure → the run → Review deployments → Approve**). It creates the database, the service and the backup job, and Render deploys `:main` to the service.
+9. **Deploy hook.** Add the `recipebox` service's hook (**Settings → Deploy Hook** in Render's dashboard) as the repository secret `DEPLOY_HOOK_URL`. Add the variable `APP_URL` (**Variables** tab): the service's `https://….onrender.com` URL, shown at the top of its page in Render's dashboard. Then run **Actions → Deploy → Run workflow** with `main`'s newest commit SHA, which now deploys.
 10. **Sign-up emails.** Set `RECIPEBOX_SIGNUP_EMAILS` (see "Signing up").
 11. **Check** the client IP ("Checking the client IP"), and run a backup by hand (**recipebox-backup → Trigger Run**); a `recipebox-….dump` should appear in the bucket.
 
@@ -56,15 +56,15 @@ Every push to `main` that passes CI deploys; merging the PR is the approval.
 CI's `image` job pushes `ghcr.io/grodier/recipe-box:sha-<sha>` and `ghcr.io/grodier/recipe-box-backup:sha-<sha>`, then its `deploy` job calls `deploy.yml` (one deploy at a time), which:
 
 1. points both images' `:main` tags at the commit's images (see below for which commit), and fails if CI pushed none for it;
-2. calls the two deploy hooks. Render pulls `:main` for each; for the web service it runs `/www migrate` before switching traffic, and if that fails, the old version keeps serving;
+2. calls the web service's deploy hook. Render pulls `:main` and runs `/www migrate` before switching traffic; if that fails, the old version keeps serving;
 3. waits up to 10 minutes for `$APP_URL/healthcheck` to report the commit's SHA as its `version`.
 
-Only step 2 is Render's. Moving to another host means replacing the hook calls with that host's deploy command; the rest of `deploy.yml` stays.
+Only step 2 is Render's. Moving to another host means replacing the hook call with that host's deploy command; the rest of `deploy.yml` stays.
 A failed deploy shows up as a failed `deploy` job after 10 minutes, and Render emails you the reason.
 A deploy queued behind a long one (from the dashboard, or one an apply started) can also time out the job, though it still goes ahead.
 Merges build in parallel, so CI's deploys can arrive out of order. Each deploys `main`'s newest commit if its images are ready, else its own, and skips when what's live already includes it, so production doesn't move back to an older commit (unless the app isn't answering, which the job warns about).
 After a failed deploy, `:main` still points at the failed commit, and anything that redeploys `:main` (saving an environment variable, an apply) tries it again; push a fix or roll back.
-Nothing waits for the backup job's deploy: if it fails, nightly backups keep the previous image, and only Render's email says so.
+The backup job needs no deploy: Render pulls its `:main` before every run, so the next nightly backup uses the new image.
 
 ### Rolling back
 

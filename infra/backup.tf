@@ -47,9 +47,8 @@ resource "render_cron_job" "backup" {
   region   = "virginia"
   schedule = "0 8 * * *" # 08:00 UTC
 
-  # Built from deploy/backup by CI. Render pulls the image only when the job is
-  # deployed, so the deploy workflow calls its deploy hook with every app
-  # deploy.
+  # Built from deploy/backup by CI. Render pulls :main before every run, so the
+  # job needs no deploy.
   runtime_source = {
     image = {
       image_url = "ghcr.io/grodier/recipe-box-backup"

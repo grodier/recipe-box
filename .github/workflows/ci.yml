@@ -241,4 +241,3 @@ jobs:
       sha: ${{ github.sha }}
     secrets:
       DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL }}
-      BACKUP_DEPLOY_HOOK_URL: ${{ secrets.BACKUP_DEPLOY_HOOK_URL }}
