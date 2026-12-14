@@ -78,7 +78,8 @@ So roll back past a migration only if the older version runs on the new schema.
 
 `infra.yml` runs when a pull request or a push to `main` touches `infra/**` other than Markdown:
 
-- **Pull requests** from branches in this repository run `terraform plan` and write it to the job summary. Review it there like the code. Fork and Dependabot pull requests get no plan, since they can't read the secrets.
+- **Pull requests** from branches in this repository run `terraform plan` and write it to the job summary. Review it there like the code. Fork and Dependabot pull requests get no plan, since they can't read the secrets; CI's `terraform` job still checks their formatting and validity.
+- **By hand:** Actions → Infrastructure → Run workflow plans `main` without applying. After an apply it should show no changes; anything else is drift from changes made in Render's dashboard.
 - **Pushes to `main`** run `terraform apply -auto-approve` in the `infrastructure` environment, which waits for your approval.
 
 GitHub keeps only the newest apply waiting for approval; an older one shows as cancelled. Re-run it if you still want it.

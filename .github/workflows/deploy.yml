@@ -120,12 +120,13 @@ jobs:
           # The only host-specific step: Render's hooks deploy the tag in each
           # service's settings, :main. 202 means queued behind a running deploy.
           curl -sS --fail-with-body -w '\n' -X POST "$DEPLOY_HOOK_URL"
-          if [ -n "$BACKUP_DEPLOY_HOOK_URL" ]; then
-            curl -sS --fail-with-body -w '\n' -X POST "$BACKUP_DEPLOY_HOOK_URL"
-          else
-            echo "::warning::BACKUP_DEPLOY_HOOK_URL isn't set, so the backup job keeps its previous image."
-          fi
           echo "started=true" >> "$GITHUB_OUTPUT"
+          # A failure here mustn't stop the wait for the app's deploy, already started.
+          if [ -z "$BACKUP_DEPLOY_HOOK_URL" ]; then
+            echo "::warning::BACKUP_DEPLOY_HOOK_URL isn't set, so the backup job keeps its previous image."
+          elif ! curl -sS --fail-with-body -w '\n' -X POST "$BACKUP_DEPLOY_HOOK_URL"; then
+            echo "::warning::The backup job's deploy hook failed, so it keeps its previous image until the next deploy."
+          fi
 
       # Render switches traffic only once the new version passes its health
       # check, and a failed migration stops the deploy, so the old version

@@ -1,7 +1,8 @@
 name: Infrastructure
 
 # Plans infra/ changes on pull requests and applies them on main once the owner
-# approves in the infrastructure environment. Never pull_request_target: fork
+# approves in the infrastructure environment. Run it by hand to plan main and
+# check for drift. Never pull_request_target: fork
 # code must never run with these secrets. See "Deploys" in infra/README.md.
 # Markdown-only changes (the runbook) change no resources, so they don't run.
 on:
@@ -10,6 +11,7 @@ on:
   push:
     branches: [main]
     paths: ["infra/**", "!infra/**.md"]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -32,16 +34,17 @@ jobs:
   # neither do Dependabot's, which can't read Actions secrets.
   plan:
     if: >-
+      github.event_name == 'workflow_dispatch' || (
       github.event_name == 'pull_request' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.user.login != 'dependabot[bot]'
+      github.event.pull_request.user.login != 'dependabot[bot]')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # One plan per pull request at a time, never cancelled midway (a cancelled
     # run can leave the state lock behind). Plans don't wait behind an apply
     # waiting for approval; the state lock keeps them from running during one.
     concurrency:
-      group: terraform-plan-${{ github.event.pull_request.number }}
+      group: terraform-plan-${{ github.event.pull_request.number || github.ref }}
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7

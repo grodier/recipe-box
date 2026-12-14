@@ -150,6 +150,24 @@ jobs:
       - name: build
         run: npm run build
 
+  # Checks infra/ without credentials or state, so Dependabot's provider updates
+  # get checked too: they get no plan.
+  terraform:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "^1.10" # required_version in infra/versions.tf
+          terraform_wrapper: false
+      - name: terraform fmt
+        run: terraform fmt -check -recursive infra
+      - name: terraform validate
+        run: terraform -chdir=infra init -backend=false && terraform -chdir=infra validate
+
   # Builds on every run so a broken Dockerfile fails the PR.
   image:
     needs: [go, web]
