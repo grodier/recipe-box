@@ -2,9 +2,9 @@
 
 Production on Render, in Virginia: the Postgres 17 database `recipebox-db`, the web service `recipebox` running `ghcr.io/grodier/recipe-box`, and the cron job `recipebox-backup`, which dumps the database to the Cloudflare R2 bucket `recipebox-backups` every night.
 State lives in the R2 bucket `recipebox-tfstate`.
-It follows Paper Round's `infra/` (grodier/rss), without its admin site, email and domain.
+It follows Paper Round's `infra/` (grodier/rss). There's no custom domain yet: the app is at its `onrender.com` URL.
 
-Terraform doesn't own these things that change outside it, and ignores them:
+Terraform ignores two things that change outside it:
 
 - **The images** of the web service and the backup job. Deploys set them by digest; `apply` never rolls a deploy back.
 - **`RECIPEBOX_SIGNUP_EMAILS`**, set in Render's dashboard, so the household's emails stay out of this public repository and the state (see "Signing up").
@@ -64,14 +64,14 @@ CI's `image` job pushes `ghcr.io/grodier/recipe-box:sha-<sha>` and `ghcr.io/grod
 4. checks that `/healthcheck` reports the commit's SHA as its `version`;
 5. deploys the backup image to `recipebox-backup` the same way.
 
-If another deploy is already running (from the dashboard, or one an apply started), Render queues ours behind it without saying which, so the job fails; the queued deploy still goes ahead.
+If another deploy is already running (from the dashboard, or one an apply started), Render queues ours behind it and returns no deploy ID, so the job fails; the queued deploy still goes ahead.
 A failed deploy shows up as a failed `deploy` job, and Render emails you.
 
 ### Rolling back
 
 Run **Actions → Deploy → Run workflow** with an earlier commit's full SHA; its image is still in GHCR.
 Rolling back doesn't undo migrations: the older image runs against the newer schema.
-That's safe for one deploy only if every migration works with the version before it.
+So roll back past a migration only if the older version runs on the new schema.
 
 ### Approving infrastructure applies
 
@@ -90,8 +90,8 @@ With the state's credentials locally, `terraform -chdir=infra force-unlock <ID>`
 
 ### Changing the web service or the backup job
 
-In Paper Round, with provider 1.9.1, an apply that changes `render_web_service` or `render_cron_job` fails with *"unable to fetch image with provided input"*, because deploys pin them to a digest ([render-oss/terraform-provider-render#106](https://github.com/render-oss/terraform-provider-render/issues/106)).
-If it happens here: on the service's (or job's) **Settings → Image**, set the image to `ghcr.io/grodier/recipe-box:main` (or `recipe-box-backup:main`), save, wait until it's live, then re-run the apply.
+With provider 1.9, an apply that changes `render_web_service` or `render_cron_job` can fail with *"unable to fetch image with provided input"*, because deploys pin them to a digest ([render-oss/terraform-provider-render#106](https://github.com/render-oss/terraform-provider-render/issues/106)).
+If it does: on the service's (or job's) **Settings → Image**, set the image to `ghcr.io/grodier/recipe-box:main` (or `recipe-box-backup:main`), save, wait until it's live, then re-run the apply.
 The next deploy pins the digest again.
 
 ## Signing up
@@ -103,7 +103,7 @@ Set it on the `recipebox` service's **Environment** page, separated by commas (s
 
 Two layers, both for the database only:
 
-- **Point-in-time recovery** by Render, for the last 3 days on the Hobby workspace. The free database plan has none.
+- **Point-in-time recovery** by Render, for the last 3 days on the Hobby workspace. The free database plan has none, so don't downgrade to it.
 - **A nightly dump** to the R2 bucket `recipebox-backups`, at another provider, kept 35 days.
   `recipebox-backup` runs `deploy/backup/backup.sh` at 08:00 UTC: `pg_dump --format=custom --no-owner`, streamed to `recipebox-<UTC date and time>.dump`.
   A failed run deletes what it uploaded, exits non-zero, and Render emails you.
@@ -112,7 +112,7 @@ The backup image's Postgres major version must stay the database's.
 
 ### Restoring into the local database
 
-Check out the commit production ran when the dump was taken, then restore with PostgreSQL 17's `pg_restore`:
+Check out the commit production ran when the dump was taken, so the migrations match the dump's schema, then restore with PostgreSQL 17's `pg_restore`:
 
 ```sh
 pg_restore --clean --if-exists --no-owner --no-privileges -d "$RECIPEBOX_DB_DSN" recipebox-….dump
@@ -132,17 +132,17 @@ pg_restore --clean --if-exists --no-owner --no-privileges -d "$RECIPEBOX_DB_DSN"
 ## Checking the client IP
 
 The service sets `RECIPEBOX_PROXY_HOPS=2`: requests come through Cloudflare, then Render's proxy, and each appends one `X-Forwarded-For` entry (see [ADR 0002](../docs/knowledge/adr/0002-in-memory-rate-limits-client-ip-by-proxy-hops.md)).
-The app has no request log to read the client IP from, so check with the failed log-in limit, 10 per IP in 15 minutes.
-Each attempt below forges a different address:
+The app has no request log to read the client IP from, so check with the log-in limit: 20 attempts per IP in 10 minutes.
+Each attempt below forges a different address, with a different email so the per-email limit doesn't trip first:
 
 ```sh
 url=https://<the service's onrender.com host>/login
-for i in $(seq 11); do
-  curl -s -o /dev/null -w '%{http_code}\n' -H "X-Forwarded-For: 203.0.113.$i" -d 'email=nobody@example.com&password=wrong' "$url"
+for i in $(seq 21); do
+  curl -s -o /dev/null -w '%{http_code}\n' -H "X-Forwarded-For: 203.0.113.$i" -d "email=nobody$i@example.com&password=wrong" "$url"
 done
 ```
 
 The last line must be `429`: the app ignored the forged addresses and counted every attempt as yours.
-That also locks your own IP out of logging in for 15 minutes.
-If all 11 are `422`, the hop count is one too many and anyone can dodge the limit: set `RECIPEBOX_PROXY_HOPS` to `1` on the **Environment** page, repeat, then put the value that works in `main.tf`.
+That also locks your own IP out of logging in for 10 minutes.
+If all 21 are `422`, the hop count is one too many and anyone can dodge the limit: set `RECIPEBOX_PROXY_HOPS` to `1` on the **Environment** page, repeat, then put the value that works in `main.tf`.
 One hop too few has no clear sign here; the warning `client IP from X-Forwarded-For is not a public address` in Render's logs catches it when the extra hop is inside Render.

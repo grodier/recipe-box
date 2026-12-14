@@ -21,8 +21,8 @@ COPY --from=web /web/dist ./web/dist
 ARG VERSION=dev
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o /out/www ./cmd/www
 
-# Final stage: distroless static includes CA certificates and runs as a
-# non-root user. Configuration arrives at runtime, never at build time.
+# Final stage: distroless static runs as a non-root user and has no shell.
+# Configuration arrives at runtime, never at build time.
 FROM gcr.io/distroless/static-debian12:nonroot
 
 COPY --from=build /out/www /www

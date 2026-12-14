@@ -1,7 +1,7 @@
 variable "cloudflare_account_id" {
   description = "Cloudflare account ID that holds the R2 buckets (TF_VAR_cloudflare_account_id)."
   type        = string
-  # A repository secret like the other IDs, so plans don't print it either.
+  # Kept in a repository secret, so plans don't print it.
   sensitive = true
 }
 

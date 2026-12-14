@@ -31,7 +31,7 @@ resource "render_web_service" "app" {
   # the deploy fails and the old version keeps serving.
   pre_deploy_command = "/www migrate"
 
-  # Matches shutdownTimeout in internal/server/server.go.
+  # Matches the 30-second graceful shutdown in internal/server/server.go.
   max_shutdown_delay_seconds = 30
 
   env_vars = {
