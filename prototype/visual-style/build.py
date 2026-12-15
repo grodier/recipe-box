@@ -16,11 +16,11 @@ def proto_bar(v, page):
     return f'''<div id="proto" style="all:initial;position:fixed;z-index:9999;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:center;padding:8px 12px;border-radius:14px;background:rgba(20,20,20,.88);color:#fff;font:13px/1.3 -apple-system,system-ui,sans-serif">
 <span style="color:#aaa">Variant</span> {vs} <span style="color:#555">|</span> {ps} <span style="color:#555">|</span> <a href="#" id="proto-theme"></a></div>
 <style>#proto a{{color:#fff;text-decoration:none}} body{{padding-bottom:110px !important}}</style>
-<script>(function(){{var h=document.documentElement;var q=new URLSearchParams(location.search).get("theme");try{q=q||sessionStorage.getItem("proto-theme")}catch(e){}if(q)h.dataset.theme=q;
+<script>(function(){{var h=document.documentElement;var q=new URLSearchParams(location.search).get("theme");try{{q=q||sessionStorage.getItem("proto-theme")}}catch(e){{}}if(q)h.dataset.theme=q;
 var cur=function(){{return h.dataset.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}};
 var t=document.getElementById("proto-theme");var paint=function(){{t.textContent=cur()==="dark"?"☀ Light":"☾ Dark";
 document.querySelectorAll("a[href$='.html']").forEach(function(a){{var u=a.getAttribute("href").split("?")[0];a.setAttribute("href",h.dataset.theme?u+"?theme="+h.dataset.theme:u)}})}};
-t.onclick=function(e){{e.preventDefault();h.dataset.theme=cur()==="dark"?"light":"dark";try{sessionStorage.setItem("proto-theme",h.dataset.theme)}catch(e){}paint()}};paint()}})();</script>'''
+t.onclick=function(e){{e.preventDefault();h.dataset.theme=cur()==="dark"?"light":"dark";try{{sessionStorage.setItem("proto-theme",h.dataset.theme)}}catch(e){{}}paint()}};paint()}})();</script>'''
 
 for v in variants:
     d = f"{out}/{v}"
