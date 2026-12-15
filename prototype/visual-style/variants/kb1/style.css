@@ -1,0 +1,1097 @@
+/* Variant K: Picnic on the fridge door. I's sticker-printed enamel in J's colours, with H's list.
+   Three token sets govern everything that isn't straight or flat: --tilt-*, --overlap and --shadow-*. */
+
+/* Nunito only downloads where ui-rounded (SF Pro Rounded) is missing. */
+@font-face {
+  font-family: "Nunito Variable";
+  src: url("fonts/nunito-latin-wght-normal.woff2") format("woff2-variations"),
+       url("fonts/nunito-latin-wght-normal.woff2") format("woff2");
+  font-weight: 200 1000;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Nunito Sans Variable";
+  src: url("fonts/nunito-sans-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 1000;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+
+  /* Colour (J's tokens) */
+  --bg: #efe6d2;            /* Fridge cream: the page ground */
+  --surface: #fffcf5;       /* Notepaper: plates, cards, the top bar */
+  --wall: #e2cfaf;          /* Kitchen tan: tab and switch trays, round the column on a computer */
+  --text: #1f2731;          /* Ink */
+  --muted: #5c4f40;         /* Walnut */
+  --border: #1f2731;        /* Rim */
+  --accent: #a7cbe6;        /* Powder blue */
+  --accent-text: #1f2731;
+  --danger: #9e2f1d;        /* Enamel red */
+  --success: #3d6b45;       /* Camp green */
+  --star: #c96d0c;          /* Ember */
+  --link: #2b5a80;          /* Deep blue */
+  --tomato: #e8826a;
+  --sage: #a9cf9f;
+  --label: var(--tomato);   /* every section label, and the login name */
+  --label-text: #1f2731;
+  --sticker: #1f2731;       /* the hard printed shadow */
+  --print: #fffefa;         /* the white edge of a photo */
+  --line: #e6dccb;          /* dashed divider inside a plate */
+  --field: #fffefa;
+  --tab: #3d6b45;
+  --tab-text: #fbf6ea;
+  --danger-soft: #f6ddd5;
+  --success-soft: #dcebd5;
+  --accent-soft: #e2eef8;
+  --star-empty: #fffcf5;
+  --focus: #1f63c4;
+  --gloss: rgba(255, 255, 255, 0.5);   /* glaze highlight inside the rim */
+  --fleck-dark: rgba(31, 39, 49, 0.3);
+  --fleck-light: rgba(255, 255, 255, 0.85);
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%231f2731' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --search-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 18 18'%3E%3Ccircle cx='7.5' cy='7.5' r='5.5' fill='none' stroke='%235c4f40' stroke-width='2'/%3E%3Cpath d='M11.6 11.6l4.4 4.4' stroke='%235c4f40' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+  --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='12' viewBox='0 0 14 12'%3E%3Cpath d='M1.5 6.5l3.5 3.5 7.5-8' fill='none' stroke='%23fbf6ea' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --icon-list: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cg fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M2 3.5h12M2 8h12M2 12.5h12'/%3E%3C/g%3E%3C/svg%3E");
+  --icon-grid: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Crect x='1.5' y='1.5' width='5' height='5' rx='1.5'/%3E%3Crect x='9.5' y='1.5' width='5' height='5' rx='1.5'/%3E%3Crect x='1.5' y='9.5' width='5' height='5' rx='1.5'/%3E%3Crect x='9.5' y='9.5' width='5' height='5' rx='1.5'/%3E%3C/g%3E%3C/svg%3E");
+
+  /* Type */
+  --font-round: "Nunito Variable", ui-rounded, system-ui, sans-serif;
+  --font-body: "Nunito Sans Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-xs: 0.75rem;     /* 12 */
+  --text-sm: 0.875rem;    /* 14 */
+  --text-base: 1rem;      /* 16 */
+  --text-title: 1.0625rem;/* 17, recipe titles in the list and grid */
+  --text-md: 1.125rem;    /* 18 */
+  --text-lg: 1.375rem;    /* 22 */
+  --text-xl: 1.75rem;     /* 28 */
+  --text-2xl: 2.125rem;   /* 34 */
+  --leading-tight: 1.15;
+  --leading: 1.5;
+
+  /* Space */
+  --space-xs: 0.25rem;    /* 4 */
+  --space-s: 0.5rem;      /* 8 */
+  --space-m: 0.75rem;     /* 12 */
+  --space-l: 1rem;        /* 16, also the gap between stacked plates */
+  --space-xl: 1.5rem;     /* 24 */
+  --space-2xl: 2rem;      /* 32 */
+  --space-3xl: 3rem;      /* 48 */
+
+  /* Shape */
+  --rim-width: 2px;
+  --rim: var(--rim-width) solid var(--border);
+  --radius-plate: 1.5rem;   /* every plate and card */
+  --radius-photo: 1rem;     /* big photos, messages */
+  --radius-small: 0.625rem; /* thumbs, gallery photos, labels */
+  --radius-tiny: 0.375rem;  /* checkboxes, calendar cooks */
+  --radius-pill: 999px;     /* buttons, fields, trays, chips */
+  --tap: 44px;
+  --measure: 40rem;
+  --thumb: 3.25rem;         /* list photo */
+  --stamp: 4.5rem;          /* stars stamp on a title plate */
+  --stamp-small: 3.25rem;   /* stars stamp on a grid photo */
+
+  /* Tilt: the only angles. Photos and stamps only, picked by position (see the cycle below). */
+  --tilt-1: -1.5deg;
+  --tilt-2: 0.75deg;
+  --tilt-3: -0.75deg;       /* the smallest step: also the recipe hero */
+  --tilt-4: 1.5deg;
+
+  /* Overlap: how far any layered piece crosses the edge beneath it */
+  --overlap: 1rem;
+
+  /* Shadow: a hard sticker shadow. Plates lift 3px, buttons 2px; pressed, both sit flat. */
+  --lift-plate: 3px;
+  --lift-button: 2px;
+  --shadow-plate: inset 0 2px 0 var(--gloss), var(--lift-plate) var(--lift-plate) 0 var(--sticker);
+  --shadow-button: inset 0 2px 0 var(--gloss), var(--lift-button) var(--lift-button) 0 var(--sticker);
+  --shadow-pressed: inset 0 2px 0 var(--gloss);
+
+  /* Speckle: flecks scattered over two odd-sized tiles, so no rows show */
+  --speckle:
+    radial-gradient(circle at 7px 9px, var(--fleck-dark) 0 0.8px, transparent 1.4px) 0 0 / 61px 47px,
+    radial-gradient(circle at 26px 33px, var(--fleck-light) 0 0.9px, transparent 1.5px) 0 0 / 61px 47px,
+    radial-gradient(circle at 44px 15px, var(--fleck-dark) 0 0.6px, transparent 1.2px) 0 0 / 61px 47px,
+    radial-gradient(circle at 55px 40px, var(--fleck-dark) 0 1px, transparent 1.6px) 0 0 / 61px 47px,
+    radial-gradient(circle at 15px 22px, var(--fleck-light) 0 0.8px, transparent 1.4px) 0 0 / 43px 53px,
+    radial-gradient(circle at 34px 46px, var(--fleck-dark) 0 0.7px, transparent 1.3px) 0 0 / 43px 53px,
+    radial-gradient(circle at 37px 6px, var(--fleck-light) 0 0.6px, transparent 1.2px) 0 0 / 43px 53px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #1f1c19;
+    --surface: #2b2723;
+    --wall: #15110d;
+    --text: #f4ecda;
+    --muted: #c5b9a2;
+    --border: #e3d6bb;
+    --accent: #a7cbe6;
+    --accent-text: #1a1e23;
+    --danger: #f39a85;
+    --success: #93c79b;
+    --star: #f2a73b;
+    --link: #a7cbe6;
+    --tomato: #e8826a;
+    --sage: #93c79b;
+    --label-text: #1a1e23;
+    --sticker: #8c8170;
+    --print: #d9cdb4;
+    --line: #443e37;
+    --field: #24211d;
+    --tab: #93c79b;
+    --tab-text: #182019;
+    --danger-soft: #3d2520;
+    --success-soft: #23311f;
+    --accent-soft: #26313a;
+    --star-empty: #2b2723;
+    --focus: #f2a73b;
+    --gloss: rgba(255, 255, 255, 0.06);
+    --fleck-dark: rgba(26, 30, 35, 0.35);
+    --fleck-light: rgba(255, 255, 255, 0.75);
+    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23f4ecda' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    --search-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 18 18'%3E%3Ccircle cx='7.5' cy='7.5' r='5.5' fill='none' stroke='%23c5b9a2' stroke-width='2'/%3E%3Cpath d='M11.6 11.6l4.4 4.4' stroke='%23c5b9a2' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+    --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='12' viewBox='0 0 14 12'%3E%3Cpath d='M1.5 6.5l3.5 3.5 7.5-8' fill='none' stroke='%23182019' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1f1c19;
+  --surface: #2b2723;
+  --wall: #15110d;
+  --text: #f4ecda;
+  --muted: #c5b9a2;
+  --border: #e3d6bb;
+  --accent: #a7cbe6;
+  --accent-text: #1a1e23;
+  --danger: #f39a85;
+  --success: #93c79b;
+  --star: #f2a73b;
+  --link: #a7cbe6;
+  --tomato: #e8826a;
+  --sage: #93c79b;
+  --label-text: #1a1e23;
+  --sticker: #8c8170;
+  --print: #d9cdb4;
+  --line: #443e37;
+  --field: #24211d;
+  --tab: #93c79b;
+  --tab-text: #182019;
+  --danger-soft: #3d2520;
+  --success-soft: #23311f;
+  --accent-soft: #26313a;
+  --star-empty: #2b2723;
+  --focus: #f2a73b;
+  --gloss: rgba(255, 255, 255, 0.06);
+  --fleck-dark: rgba(26, 30, 35, 0.35);
+  --fleck-light: rgba(255, 255, 255, 0.75);
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23f4ecda' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --search-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 18 18'%3E%3Ccircle cx='7.5' cy='7.5' r='5.5' fill='none' stroke='%23c5b9a2' stroke-width='2'/%3E%3Cpath d='M11.6 11.6l4.4 4.4' stroke='%23c5b9a2' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+  --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='12' viewBox='0 0 14 12'%3E%3Cpath d='M1.5 6.5l3.5 3.5 7.5-8' fill='none' stroke='%23182019' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+:root[data-theme="light"] { color-scheme: light; }
+
+/* Base */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font: var(--text-base) / var(--leading) var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+main {
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: var(--space-xl) var(--space-l) var(--space-3xl);
+}
+img { max-width: 100%; display: block; }
+p { margin: 0 0 var(--space-m); }
+section { margin-top: var(--space-2xl); }
+ul, ol { margin: 0; padding: 0; list-style: none; }
+
+h1, h2, h3, .title-specimen, .brand, .empty__title, .list__title, .btn, .topbar__space, .chip {
+  font-family: var(--font-round);
+}
+h1, h2, h3, .title-specimen, .empty__title {
+  font-weight: 800;
+  line-height: var(--leading-tight);
+  color: var(--text);
+  letter-spacing: -0.01em;
+}
+h1, .title-specimen { font-size: var(--text-2xl); margin: 0 0 var(--space-m); text-wrap: balance; }
+.title-specimen { margin-bottom: var(--space-l); }
+h3 { font-size: var(--text-md); margin: var(--space-l) 0 var(--space-s); }
+strong { font-weight: 650; }
+
+a { color: var(--link); text-decoration-thickness: 1.5px; text-underline-offset: 0.18em; }
+a:hover { text-decoration-thickness: 2.5px; }
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-small);
+}
+
+.meta { color: var(--muted); font-size: var(--text-sm); }
+.meta a { color: inherit; }
+.lede { color: var(--muted); font-size: var(--text-md); }
+.center { text-align: center; }
+.hint { color: var(--muted); font-size: var(--text-sm); }
+.error { color: var(--danger); font-size: var(--text-sm); font-weight: 600; }
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Plates: notepaper, a rim and the plate shadow. Always straight. */
+.plate, .card, .form, .list, .calendar, .empty, .recipe-head, .note, .gallery, .page--narrow main {
+  background: var(--surface);
+  border: var(--rim);
+  border-radius: var(--radius-plate);
+  box-shadow: var(--shadow-plate);
+}
+.plate { padding: var(--space-l); }
+.plate > :first-child { margin-top: 0; }
+.plate > :last-child { margin-bottom: 0; }
+.plate > .actions { margin: var(--space-m) 0 0; }
+.plate > .actions:first-child { margin-top: 0; }
+.plate--stack { display: grid; gap: var(--space-m); }
+.plate--stack > * { margin: 0; }
+
+/* Section labels: tomato tags across the top edge of the plate below, reaching --overlap into it.
+   Straight, flat, and never a button. The plate's top padding grows by --overlap so nothing sits under one. */
+h2 {
+  position: relative;
+  z-index: 2;
+  width: fit-content;
+  max-width: calc(100% - 2 * var(--space-l));
+  margin: 0 0 var(--space-m) var(--space-l);
+  padding: 0.3125rem 0.75rem 0.25rem;
+  background: var(--label);
+  color: var(--label-text);
+  border: var(--rim);
+  border-radius: var(--radius-small);
+  font-size: var(--text-md);
+  line-height: 1.2;
+}
+.plate > h2 { margin-left: 0; }
+h2:has(+ :is(.plate, .note, .card, .list:not(.list--grid), .gallery, .form, .empty)) { margin-bottom: calc(-1 * var(--overlap)); }
+main:has(#view-grid:checked) h2:has(+ .list--box) { margin-bottom: var(--space-m); }
+h2 + .plate { padding-top: calc(var(--space-l) + var(--overlap)); }
+h2 + :is(.note, .gallery) { padding-top: calc(var(--space-m) + var(--overlap)); }
+h2 + :is(.form, .empty) { padding-top: calc(var(--space-xl) + var(--overlap)); }
+h2 + .list:not(.list--grid) { padding-top: var(--overlap); }
+h2 + .card > .meta:first-child { padding-top: calc(var(--space-s) + var(--overlap)); }
+main:has(#view-grid:checked) h2 + .list--box { padding-top: 0; }
+
+/* Top bar: a notepaper shelf with a rim */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+  padding: calc(env(safe-area-inset-top) + var(--space-s))
+    max(var(--space-m), env(safe-area-inset-right), calc((100% - var(--measure)) / 2 + var(--space-l)))
+    var(--space-s)
+    max(var(--space-m), env(safe-area-inset-left), calc((100% - var(--measure)) / 2 + var(--space-l)));
+  background: var(--surface);
+  border-bottom: var(--rim);
+  margin-left: calc(-1 * env(safe-area-inset-left));
+  margin-right: calc(-1 * env(safe-area-inset-right));
+}
+.topbar__space {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: var(--tap);
+  padding: 0 var(--space-xs);
+  font-size: var(--text-md);
+  font-weight: 800;
+  color: var(--text);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.topbar__space span { color: var(--muted); font-size: var(--text-xs); }
+
+/* Trays: the tabs and the List/Grid switch. Kitchen tan well; the current choice is camp green. */
+.topbar__nav, .view-switch {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: var(--rim);
+  border-radius: var(--radius-pill);
+  background: var(--wall);
+}
+.topbar__nav { margin-left: auto; }
+.topbar__nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 var(--space-l);
+  border-radius: var(--radius-pill);
+  color: var(--text);
+  font-family: var(--font-round);
+  font-size: var(--text-base);
+  font-weight: 700;
+  text-decoration: none;
+}
+.topbar__nav a:hover, .view-switch label:hover { background: var(--surface); }
+.topbar__nav a[aria-current="page"], .view-switch input:checked + label {
+  background: var(--tab);
+  color: var(--tab-text);
+  box-shadow: inset 0 0 0 var(--rim-width) var(--border); /* an inner rim, not a shadow */
+}
+.topbar__account {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-s);
+  min-height: var(--tap);
+  min-width: var(--tap);
+  justify-content: center;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-pill);
+  color: var(--text);
+  font: 600 var(--text-base) var(--font-body);
+  cursor: pointer;
+}
+.topbar__account .avatar { width: 2.375rem; height: 2.375rem; font-size: var(--text-base); }
+@media (max-width: 30rem) {
+  .topbar__name { display: none; }
+  .topbar__nav a { padding: 0 var(--space-m); }
+}
+
+/* Avatars: little enamel mugs */
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: var(--rim);
+  border-radius: 50%;
+  background: var(--speckle), var(--accent);
+  color: var(--accent-text);
+  font-family: var(--font-round);
+  font-size: var(--text-sm);
+  font-weight: 800;
+  flex: none;
+  vertical-align: middle;
+}
+.avatar--2 { background: var(--sage); color: #182019; }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.75rem;
+  padding: 0 var(--space-m);
+  border: var(--rim);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.stars { color: var(--star); white-space: nowrap; letter-spacing: 0.04em; }
+.stars__value { color: var(--text); font-family: var(--font-round); font-weight: 800; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.stars__count { color: var(--muted); font-size: var(--text-sm); letter-spacing: 0; }
+.stars--none { color: var(--muted); font-size: var(--text-sm); letter-spacing: 0; }
+.stars--large { font-size: var(--text-lg); }
+.stars--large .stars__count { font-size: var(--text-base); }
+
+/* Stamp: a round notepaper sticker holding a recipe's stars. Flat (no shadow).
+   It leans the opposite way to the photo it sits by: rotate(-1 * --tilt). */
+.stamp, :is(.list--grid, main:has(#view-grid:checked) .list--box) .list__link > .stars {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: center;
+  column-gap: 0.2em;
+  width: var(--stamp);
+  height: var(--stamp);
+  border: var(--rim);
+  border-radius: 50%;
+  background: var(--surface);
+  line-height: 1.1;
+  letter-spacing: 0;
+  text-align: center;
+  transform: rotate(calc(-1 * var(--tilt, var(--tilt-3))));
+}
+.stamp.stars--large { font-size: var(--text-md); }
+.stamp.stars--large .stars__value { flex-basis: 100%; font-size: var(--text-xl); line-height: 1; }
+.stamp.stars--large .stars__count { font-size: var(--text-sm); }
+
+/* Buttons: pills with a rim and the button shadow; they press flat when tapped */
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-m); margin-top: var(--space-l); }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap);
+  padding: 0 var(--space-xl);
+  border: var(--rim);
+  border-radius: var(--radius-pill);
+  background: var(--speckle), var(--accent);
+  color: var(--accent-text);
+  box-shadow: var(--shadow-button);
+  font-size: var(--text-base);
+  font-weight: 800;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 60ms ease-out, box-shadow 60ms ease-out;
+}
+.btn:hover { background: var(--speckle), color-mix(in srgb, var(--accent) 85%, var(--border)); }
+.btn--secondary, .btn--danger { background: var(--surface); color: var(--text); }
+.btn--secondary:hover { background: var(--accent-soft); }
+.btn--danger { color: var(--danger); }
+.btn--danger:hover { background: var(--danger-soft); }
+:is(.btn, .back, .pager a):active {
+  transform: translate(var(--lift-button), var(--lift-button));
+  box-shadow: var(--shadow-pressed);
+}
+.btn:disabled, .btn[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: var(--shadow-button); }
+.btn--block { width: 100%; }
+
+/* Messages: flat, printed on whatever they sit on */
+.alert {
+  margin: 0 0 var(--space-m);
+  padding: var(--space-m) var(--space-l);
+  background: var(--surface);
+  border: var(--rim);
+  border-radius: var(--radius-photo);
+  color: var(--text);
+}
+.form > .alert { margin: 0; }
+.alert--error { background: var(--danger-soft); }
+.alert--success { background: var(--success-soft); }
+
+/* Forms: fields sit on a plate */
+.form { display: grid; gap: var(--space-xl); padding: var(--space-xl) var(--space-l); }
+.page--narrow .form { padding: 0; border: 0; box-shadow: none; background: none; border-radius: 0; }
+.field { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-s); margin: 0; padding: 0; border: 0; min-width: 0; }
+.field > label, .field > legend {
+  font-family: var(--font-round);
+  font-weight: 800;
+  font-size: var(--text-base);
+  color: var(--text);
+  padding: 0;
+}
+fieldset.field > legend { margin-bottom: var(--space-s); }
+/* :where keeps this rule weak so search, date and invalid fields can adjust it */
+input:where(:not([type="checkbox"], [type="radio"], [type="file"])), select, textarea {
+  width: 100%;
+  min-height: var(--tap);
+  padding: var(--space-s) var(--space-l);
+  border: var(--rim);
+  border-radius: var(--radius-pill);
+  background-color: var(--field);
+  color: var(--text);
+  font: var(--text-base) / 1.4 var(--font-body);
+  appearance: none;
+  -webkit-appearance: none;
+}
+textarea { resize: vertical; min-height: 6rem; border-radius: var(--radius-photo); }
+select {
+  padding-right: 2.5rem;
+  background-image: var(--chevron);
+  background-repeat: no-repeat;
+  background-position: right 1rem center;
+  font-weight: 600;
+}
+input[type="date"] { display: block; }
+input[type="date"]::-webkit-date-and-time-value { text-align: left; }
+input[type="search"] {
+  padding-left: 2.625rem;
+  background-image: var(--search-icon);
+  background-repeat: no-repeat;
+  background-position: 1rem center;
+}
+input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
+input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-pill);
+}
+textarea:focus-visible { border-radius: var(--radius-photo); }
+[aria-invalid="true"] { border-color: var(--danger) !important; background-color: var(--danger-soft) !important; }
+input[type="file"] {
+  font: var(--text-sm) var(--font-body);
+  color: var(--muted);
+  min-height: var(--tap);
+  max-width: 100%;
+}
+input[type="file"]::file-selector-button {
+  min-height: var(--tap);
+  margin: 0 var(--space-m) var(--lift-button) 0;
+  padding: 0 var(--space-l);
+  border: var(--rim);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-button);
+  font: 800 var(--text-base) var(--font-round);
+  cursor: pointer;
+}
+input[type="file"]:active::file-selector-button { transform: translate(var(--lift-button), var(--lift-button)); box-shadow: var(--shadow-pressed); }
+
+/* Who cooked: rimmed pills you tick */
+fieldset.field:has(> .check) { display: flex; flex-wrap: wrap; gap: var(--space-s); }
+fieldset.field:has(> .check) > legend { width: 100%; float: left; }
+.field > label.check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-s);
+  min-height: var(--tap);
+  padding: 0 var(--space-l) 0 var(--space-m);
+  border: var(--rim);
+  border-radius: var(--radius-pill);
+  background: var(--field);
+  font-size: var(--text-base);
+  font-weight: 700;
+  cursor: pointer;
+}
+.check:has(input:checked) { background: var(--success-soft); }
+input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  flex: none;
+  border: var(--rim);
+  border-radius: var(--radius-tiny);
+  background: var(--field);
+  cursor: pointer;
+}
+input[type="checkbox"]:checked {
+  background: var(--tick) center / 0.875rem no-repeat, var(--success);
+}
+
+/* Star input: five rimmed stars; choosing 4 fills 1 to 4 */
+.star-input { display: inline-flex; gap: 0; margin-left: calc(-1 * var(--space-xs)); }
+.star-input input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+.star-input label {
+  display: inline-grid;
+  place-items: center;
+  width: calc(var(--tap) + 4px);
+  height: calc(var(--tap) + 4px);
+  cursor: pointer;
+  color: var(--star-empty);
+  -webkit-text-stroke: 1.5px var(--border);
+  font-size: 2.125rem;
+  line-height: 1;
+  border-radius: var(--radius-small);
+}
+.star-input label::before { content: "★"; }
+.star-input:has(input:checked) label { color: var(--star); }
+.star-input input:checked + label ~ label { color: var(--star-empty); }
+@media (hover: hover) {
+  .star-input:hover label { color: var(--star); }
+  .star-input label:hover ~ label { color: var(--star-empty); }
+}
+.star-input input:focus-visible + label { outline: 3px solid var(--focus); outline-offset: -2px; }
+
+/* Page head and toolbar */
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-m);
+  margin-bottom: var(--space-l);
+}
+.page-head h1 { margin: 0; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-s); margin-bottom: var(--space-xl); }
+.toolbar input { flex: 1 1 auto; min-width: 0; }
+.toolbar select { flex: 0 0 auto; width: auto; }
+.toolbar:has(.view-switch) input[type="search"] { flex-basis: 100%; }
+input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; }
+
+/* List or grid: two radios in a tray. The tray is 44px tall; each label's tap area reaches its full height. */
+.view-switch {
+  margin: 0;
+  min-inline-size: 0;
+  height: var(--tap);
+  width: fit-content;
+}
+.toolbar .view-switch { margin-left: auto; }
+.view-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+.view-switch label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0 var(--space-m);
+  border-radius: var(--radius-pill);
+  color: var(--text);
+  font-family: var(--font-round);
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.view-switch label::after { content: ""; position: absolute; inset: -4px 0; }
+.view-switch label::before {
+  content: "";
+  width: 1rem;
+  height: 1rem;
+  background: currentColor;
+  -webkit-mask: var(--icon-list) center / contain no-repeat;
+  mask: var(--icon-list) center / contain no-repeat;
+}
+.view-switch label[for$="view-grid"]::before { -webkit-mask-image: var(--icon-grid); mask-image: var(--icon-grid); }
+.view-switch input:checked + label:hover { background: var(--tab); }
+.view-switch input:focus-visible + label { outline: 3px solid var(--focus); outline-offset: 2px; }
+@media (min-width: 40rem) {
+  .toolbar:has(.view-switch) input[type="search"] { flex: 1 1 10rem; width: auto; }
+  .toolbar .view-switch { margin-left: 0; }
+}
+
+/* Photos: a print with a white edge and a rim, flat (no shadow), tilted by its position.
+   The cycle: 1st, 5th, 9th… photo -1.5°, 2nd 0.75°, 3rd -0.75°, 4th 1.5°. */
+:is(.list, .gallery) > :nth-child(4n+1) { --tilt: var(--tilt-1); }
+:is(.list, .gallery) > :nth-child(4n+2) { --tilt: var(--tilt-2); }
+:is(.list, .gallery) > :nth-child(4n+3) { --tilt: var(--tilt-3); }
+:is(.list, .gallery) > :nth-child(4n) { --tilt: var(--tilt-4); }
+.thumb, .hero, .gallery img {
+  object-fit: cover;
+  border: var(--rim);
+  background: var(--print);
+  transform: rotate(var(--tilt, 0deg));
+}
+.thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  flex: none;
+  padding: 3px;
+  border-radius: var(--radius-small);
+}
+/* No photo: an empty enamel plate on blue, inside the same white edge */
+.thumb--none {
+  display: block;
+  background:
+    radial-gradient(circle closest-side, transparent calc(46% - 1px), color-mix(in srgb, var(--border) 25%, transparent) calc(46% - 1px) 46%, transparent 46%),
+    radial-gradient(circle closest-side, var(--surface) calc(66% - 2px), var(--border) calc(66% - 2px) 66%, transparent 66%),
+    var(--speckle), var(--accent);
+  box-shadow: inset 0 0 0 3px var(--print); /* the white edge, drawn inside */
+}
+
+/* List (from H): one plate, rows split by soft dashed lines.
+   Photo, then the title with its stars in a right-hand column on the same line, so stars line up down
+   the list; source and cooks run full width underneath. Rows stay inside the plate; the whole row is the tap target. */
+.list { overflow: hidden; }
+.list__item + .list__item { border-top: 2px dashed var(--line); }
+.list__link {
+  display: grid;
+  grid-template-columns: var(--thumb) minmax(0, 1fr) minmax(3.25rem, auto);
+  grid-template-rows: auto auto 1fr;
+  grid-template-areas: "thumb title stars" "thumb meta meta" "thumb . .";
+  align-items: start;
+  gap: 0.125rem var(--space-m);
+  min-height: var(--tap);
+  padding: var(--space-m);
+  color: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.list__link:hover, .list__link:active { background: var(--accent-soft); }
+.list__link:focus-visible { outline-offset: -5px; border-radius: calc(var(--radius-plate) - var(--rim-width)); }
+.list__link > .thumb { grid-area: thumb; }
+.list__body { display: contents; }
+.list__title { grid-area: title; }
+.list__body > .meta { grid-area: meta; min-width: 0; }
+.list__link > .stars { grid-area: stars; }
+.list__title {
+  font-size: var(--text-title);
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: break-word;
+}
+.list__body .meta { display: grid; line-height: 1.35; }
+.list__source, .list__cooks { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.list__body .meta > .list__sep { display: none; }
+.list__count { color: var(--text); font-weight: 600; }
+.list__link > .stars {
+  justify-self: end;
+  text-align: right;
+  font-size: var(--text-base);
+  line-height: 1.2;
+}
+.list__link > .stars .stars__value { font-size: var(--text-md); }
+.list__link > .stars--none { padding-top: 0.25rem; font-size: var(--text-xs); font-weight: 600; white-space: normal; }
+
+/* Grid (from I): the same items as separate cards. Each card is a plate you tap: straight, pressing flat.
+   The photo sits inside it, tilted by the cycle; the stamp crosses the photo's top-right corner by --overlap. */
+:is(.list--grid, main:has(#view-grid:checked) .list--box) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-xl) var(--space-l);
+  overflow: visible;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+:is(.list--grid, main:has(#view-grid:checked) .list--box) .list__item + .list__item { border-top: 0; }
+:is(.list--grid, main:has(#view-grid:checked) .list--box) .list__link {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: var(--space-s) var(--space-s) var(--space-m);
+  background: var(--surface);
+  border: var(--rim);
+  border-radius: var(--radius-plate);
+  box-shadow: var(--shadow-plate);
+  transition: transform 60ms ease-out, box-shadow 60ms ease-out;
+}
+:is(.list--grid, main:has(#view-grid:checked) .list--box) .list__link:hover { background: var(--surface); }
+:is(.list--grid, main:has(#view-grid:checked) .list--box) .list__link:hover .list__title { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.15em; }
+:is(.list--grid, main:has(#view-grid:checked) .list--box) .list__link:active {
+  background: var(--surface);
+  transform: translate(var(--lift-plate), var(--lift-plate));
+  box-shadow: var(--shadow-pressed);
+}
+:is(.list--grid, main:has(#view-grid:checked) .list--box) .list__link:focus-visible { outline-offset: 2px; border-radius: var(--radius-plate); }
+:is(.list--grid, main:has(#view-grid:checked) .list--box) .thumb {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  padding: 4px;
+  border-radius: var(--radius-photo);
+}
+:is(.list--grid, main:has(#view-grid:checked) .list--box) .list__body { display: grid; gap: var(--space-xs); padding: var(--space-m) var(--space-xs) 0; }
+:is(.list--grid, main:has(#view-grid:checked) .list--box) .list__body > * { grid-area: auto; }
+:is(.list--grid, main:has(#view-grid:checked) .list--box) .list__cooks { display: grid; white-space: normal; }
+:is(.list--grid, main:has(#view-grid:checked) .list--box) .list__cooks > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(.list--grid, main:has(#view-grid:checked) .list--box) .list__cooks > .list__sep { display: none; }
+:is(.list--grid, main:has(#view-grid:checked) .list--box) .list__link > .stars {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--space-s) - var(--overlap));
+  right: calc(var(--space-s) - var(--overlap));
+  width: var(--stamp-small);
+  height: var(--stamp-small);
+  min-width: 0;
+  padding: 0;
+  font-size: var(--text-sm);
+}
+:is(.list--grid, main:has(#view-grid:checked) .list--box) .list__link > .stars .stars__value { font-size: var(--text-base); }
+:is(.list--grid, main:has(#view-grid:checked) .list--box) .list__link > .stars--none {
+  padding: 0 0.25rem;
+  border-style: dashed;
+  color: var(--text);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  white-space: normal;
+}
+@media (min-width: 40rem) {
+  :is(.list--grid, main:has(#view-grid:checked) .list--box) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-xl); }
+}
+
+/* Card: a cook, with a powder-blue band for the date. Cooks stack with the normal gap, never overlapping. */
+.card {
+  position: relative;
+  margin: 0;
+  padding: var(--space-m) var(--space-l);
+  overflow: hidden;
+}
+.card + .card { margin-top: var(--space-l); }
+.card > .meta:first-child {
+  margin: calc(-1 * var(--space-m)) calc(-1 * var(--space-l)) var(--space-m);
+  padding: var(--space-s) var(--space-l);
+  background: var(--speckle), var(--accent);
+  border-bottom: var(--rim);
+  color: var(--accent-text);
+  font-size: var(--text-sm);
+}
+.card > .meta:first-child a {
+  color: var(--accent-text);
+  font-family: var(--font-round);
+  font-size: var(--text-base);
+  font-weight: 800;
+  text-decoration: none;
+}
+.card > .meta:first-child a:hover { text-decoration: underline; }
+.card > :last-child { margin-bottom: 0; }
+
+.reactions { display: grid; gap: 0; margin-top: var(--space-s); }
+.reactions li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-m);
+  padding: var(--space-s) 0;
+  border-top: 2px dashed var(--line);
+}
+.reactions .avatar { width: 2rem; height: 2rem; font-size: var(--text-sm); }
+.reactions .stars { font-size: var(--text-base); }
+
+/* Empty state: an empty plate */
+.empty {
+  padding: var(--space-xl) var(--space-l);
+  text-align: center;
+  color: var(--muted);
+}
+.empty::before {
+  content: "";
+  display: block;
+  width: 4.5rem;
+  height: 4.5rem;
+  margin: 0 auto var(--space-m);
+  border: var(--rim);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle closest-side, transparent calc(62% - 1px), color-mix(in srgb, var(--border) 25%, transparent) calc(62% - 1px) 62%, transparent 62%),
+    var(--surface);
+  box-shadow: inset 0 0 0 0.5rem var(--accent), inset 0 0 0 calc(0.5rem + 2px) var(--border);
+}
+.empty__title { font-size: var(--text-lg); color: var(--text); margin-bottom: var(--space-s); }
+.empty .btn { margin-top: var(--space-s); }
+
+/* Note */
+.note { padding: var(--space-m) var(--space-l); }
+
+/* Specimen helpers */
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr)); gap: var(--space-l) var(--space-s); font-size: var(--text-sm); color: var(--text); text-align: center; line-height: 1.25; }
+.swatches li { display: grid; justify-items: center; align-content: start; gap: var(--space-xs); }
+.swatch { display: block; width: 3rem; height: 3rem; border-radius: 50%; border: var(--rim); }
+.swatch__token { color: var(--muted); font-size: var(--text-xs); }
+.specimen-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-l) var(--space-xl); }
+.specimen-row > p { margin: 0; }
+
+/* Recipe page */
+.back {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 2.25rem;
+  margin: calc(-1 * var(--space-s)) 0 var(--space-l);
+  padding: 0 var(--space-m) 0 var(--space-s);
+  border: var(--rim);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  box-shadow: var(--shadow-button);
+  color: var(--text);
+  font-family: var(--font-round);
+  font-size: var(--text-sm);
+  font-weight: 800;
+  text-decoration: none;
+}
+.actions > .back { margin: 0; }
+.back::after { content: ""; position: absolute; inset: -6px -2px; } /* 44px tap area */
+.back::before { content: ""; width: 0.5rem; height: 0.5rem; margin: 0 0.125rem 0 0.25rem; border-left: 2.5px solid; border-bottom: 2.5px solid; border-radius: 1px; transform: rotate(45deg); }
+.back:hover { background: var(--accent-soft); }
+
+/* Hero: the big photo, tilted by the smallest step. The title plate covers its foot by --overlap,
+   inset from its sides by the same amount; the stamp crosses the plate's top-right corner by --overlap. */
+.hero, .recipe-head { --tilt: var(--tilt-3); }
+.hero {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  padding: 6px;
+  border-radius: var(--radius-photo);
+}
+.recipe-head {
+  position: relative;
+  margin: calc(-1 * var(--overlap)) var(--overlap) 0;
+  padding: var(--space-l);
+}
+.recipe-head :is(h1, .title-specimen) { font-size: var(--text-xl); margin-bottom: var(--space-xs); padding-right: 3rem; }
+.recipe-head .meta { margin-bottom: var(--space-s); }
+.recipe-head .actions { margin: var(--space-m) 0 0; }
+.recipe-head > p:has(> .stamp) {
+  position: absolute;
+  z-index: 1;
+  top: calc(-1 * var(--overlap) - var(--rim-width));
+  right: calc(-1 * var(--overlap) - var(--rim-width));
+  margin: 0;
+}
+
+/* Photos: prints on a tray, each at its angle in the cycle */
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4.25rem, 1fr));
+  gap: var(--space-m);
+  padding: var(--space-l);
+}
+@media (min-width: 40rem) {
+  .gallery { grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: var(--space-l); }
+}
+.gallery img {
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 3px;
+  border-radius: var(--radius-small);
+}
+
+/* Login: one plate on the cream ground; the name label crosses its top edge by --overlap */
+.page--narrow main {
+  position: relative;
+  width: calc(100% - 2 * var(--space-l));
+  max-width: 25rem;
+  margin: calc(var(--space-3xl) + 1rem + env(safe-area-inset-top)) auto var(--space-3xl);
+  padding: calc(var(--space-xl) + var(--overlap)) var(--space-l) var(--space-xl);
+}
+.brand {
+  position: absolute;
+  top: calc(var(--overlap) - var(--rim-width));
+  left: var(--space-l);
+  margin: 0;
+  padding: 0.375rem 0.875rem 0.3125rem;
+  border: var(--rim);
+  border-radius: var(--radius-small);
+  background: var(--label);
+  color: var(--label-text);
+  font-size: var(--text-md);
+  font-weight: 800;
+  line-height: 1.2;
+  transform: translateY(-100%);
+}
+.page--narrow h1 { margin-bottom: var(--space-l); }
+.page--narrow .center { margin: var(--space-xl) 0 0; }
+
+/* Calendar: the month on one plate (style only; its design is decided later) */
+.pager { display: flex; gap: var(--space-s); }
+.pager a {
+  position: relative;
+  display: inline-block;
+  width: var(--tap);
+  height: var(--tap);
+  border: var(--rim);
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: var(--shadow-button);
+  color: var(--text);
+  font-size: 0;
+  text-decoration: none;
+}
+.pager a::before { content: ""; position: absolute; top: 50%; left: 50%; width: 0.625rem; height: 0.625rem; margin: -0.3125rem 0 0 -0.1875rem; border-left: 3px solid var(--text); border-bottom: 3px solid var(--text); border-radius: 1px; transform: rotate(45deg); }
+.pager a + a::before { margin-left: -0.4375rem; transform: rotate(-135deg); }
+.pager a:hover { background: var(--accent-soft); }
+.calendar__weekdays, .calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.calendar__weekdays {
+  color: var(--muted);
+  font-family: var(--font-round);
+  font-size: var(--text-xs);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  text-align: center;
+  padding: 0 var(--rim-width) var(--space-xs);
+}
+.calendar { overflow: hidden; }
+.calendar__day {
+  min-height: 4.75rem;
+  min-width: 0;
+  padding: 0.125rem;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.calendar__day:nth-child(7n) { border-right: 0; }
+.calendar__day:nth-last-child(-n + 7) { border-bottom: 0; }
+.calendar__day--out { background: color-mix(in srgb, var(--bg) 70%, transparent); }
+.calendar__date {
+  align-self: flex-start;
+  min-width: 1.375rem;
+  padding: 0 0.2rem;
+  font-family: var(--font-round);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--muted);
+  line-height: 1.375rem;
+  text-align: center;
+}
+.calendar__day--today .calendar__date {
+  border-radius: var(--radius-pill);
+  background: var(--tab);
+  color: var(--tab-text);
+  outline: 1.5px solid var(--border);
+  font-weight: 800;
+}
+.calendar__cook {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  -webkit-hyphens: auto;
+  hyphens: auto;
+  max-height: calc(3 * 1.2em + 0.25rem);
+  padding: 0.125rem 0.125rem 0.125rem 0.1875rem;
+  letter-spacing: -0.02em;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-tiny);
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 0.625rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+}
+.calendar__cook:hover { background: var(--accent-soft); color: var(--text); }
+@media (min-width: 40rem) {
+  .calendar__day { min-height: 6rem; padding: var(--space-xs); }
+  .calendar__cook { font-size: var(--text-xs); padding: 0.125rem 0.25rem; }
+}
+.calendar + section { margin-top: var(--space-2xl); }
+
+/* Computer: the column is a strip of fridge cream with rims down its sides, in a kitchen-tan room.
+   Painted on the body so it runs the full height of the page. */
+@media (min-width: 48rem) {
+  body:has(> .topbar) {
+    --column: calc(var(--measure) - 2 * var(--space-l) + 2 * var(--space-2xl));
+    background: linear-gradient(90deg,
+      var(--wall) calc(50% - var(--column) / 2 - var(--rim-width)),
+      var(--border) 0 calc(50% - var(--column) / 2),
+      var(--bg) 0 calc(50% + var(--column) / 2),
+      var(--border) 0 calc(50% + var(--column) / 2 + var(--rim-width)),
+      var(--wall) 0);
+  }
+  body > .topbar {
+    width: calc(var(--column) + 2 * var(--rim-width));
+    margin: 0 auto;
+    padding: var(--space-s) var(--space-2xl);
+    border-inline: var(--rim);
+  }
+  body > .topbar + main {
+    max-width: var(--column);
+    padding: var(--space-2xl) var(--space-2xl) var(--space-3xl);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, :is(.list--grid, main:has(#view-grid:checked) .list--box) .list__link { transition: none; }
+}

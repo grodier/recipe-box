@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>The parts - Recipe box</title>
+  <!--STYLE-->
+</head>
+<body>
+  <!--TOPBAR-->
+  <main>
+    <h1>The parts</h1>
+    <p class="lede">Every piece a page is built from, in one place.</p>
+
+    <section>
+      <h2>Colours</h2>
+      <div class="plate">
+        <ul class="swatches">
+          <li><span class="swatch" style="background:var(--bg)"></span>Fridge cream<span class="swatch__token">bg</span></li>
+          <li><span class="swatch" style="background:var(--surface)"></span>Notepaper<span class="swatch__token">surface</span></li>
+          <li><span class="swatch" style="background:var(--wall)"></span>Kitchen tan<span class="swatch__token">wall</span></li>
+          <li><span class="swatch" style="background:var(--text)"></span>Ink<span class="swatch__token">text</span></li>
+          <li><span class="swatch" style="background:var(--muted)"></span>Walnut<span class="swatch__token">muted</span></li>
+          <li><span class="swatch" style="background:var(--border)"></span>Rim<span class="swatch__token">border</span></li>
+          <li><span class="swatch" style="background:var(--accent)"></span>Powder blue<span class="swatch__token">accent</span></li>
+          <li><span class="swatch" style="background:var(--link)"></span>Deep blue<span class="swatch__token">link</span></li>
+          <li><span class="swatch" style="background:var(--success)"></span>Camp green<span class="swatch__token">success</span></li>
+          <li><span class="swatch" style="background:var(--star)"></span>Ember<span class="swatch__token">star</span></li>
+          <li><span class="swatch" style="background:var(--danger)"></span>Enamel red<span class="swatch__token">danger</span></li>
+          <li><span class="swatch" style="background:var(--label)"></span>Tomato<span class="swatch__token">label</span></li>
+          <li><span class="swatch" style="background:var(--sage)"></span>Sage<span class="swatch__token">sage</span></li>
+          <li><span class="swatch" style="background:var(--sticker)"></span>Shadow<span class="swatch__token">sticker</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section>
+      <h2>Type</h2>
+      <div class="plate">
+        <p class="title-specimen">Page title: Chicken thighs with lemon</p>
+        <h2>Section heading: Cooks</h2>
+        <h3>Small heading: Your note</h3>
+        <p>Body text. We doubled the garlic and used thighs instead of breasts. It took 40 minutes, not 25, and the sauce needed salt at the end.</p>
+        <p class="meta">Meta text · 12 March · Sam and Alex</p>
+        <p><a href="#">A link in text</a></p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Buttons</h2>
+      <div class="plate">
+        <p class="actions">
+          <button class="btn" type="button">Log a cook</button>
+          <button class="btn btn--secondary" type="button">Cancel</button>
+          <button class="btn btn--danger" type="button">Delete recipe</button>
+          <button class="btn" type="button" disabled>Saving…</button>
+        </p>
+        <div class="actions">
+          <a class="back" href="box.html">Recipe box</a>
+          <nav class="pager" aria-label="Months"><a href="#" aria-label="February">‹</a><a href="#" aria-label="April">›</a></nav>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Switch</h2>
+      <div class="plate">
+        <fieldset class="view-switch">
+          <legend class="visually-hidden">Show recipes as</legend>
+          <input type="radio" name="s-view" id="s-view-list" value="list" checked /><label for="s-view-list">List</label>
+          <input type="radio" name="s-view" id="s-view-grid" value="grid" /><label for="s-view-grid">Grid</label>
+        </fieldset>
+      </div>
+    </section>
+
+    <section>
+      <h2>Messages</h2>
+      <div class="plate plate--stack">
+        <p class="alert alert--error" role="alert">That email and password don't match.</p>
+        <p class="alert alert--success" role="status">Cook saved.</p>
+        <p class="alert" role="status">Only you can see this space.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Form fields</h2>
+      <form class="form" novalidate>
+        <div class="field">
+          <label for="s-title">Title</label>
+          <input id="s-title" type="text" value="Chicken thighs with lemon" />
+        </div>
+        <div class="field">
+          <label for="s-link">Link</label>
+          <input id="s-link" type="url" value="not a link" aria-invalid="true" aria-describedby="s-link-error" />
+          <span class="error" id="s-link-error">Enter a link starting with http:// or https://</span>
+        </div>
+        <div class="field">
+          <label for="s-pass">Password</label>
+          <input id="s-pass" type="password" aria-describedby="s-pass-hint" />
+          <span class="hint" id="s-pass-hint">At least 8 characters.</span>
+        </div>
+        <div class="field">
+          <label for="s-search">Search</label>
+          <input id="s-search" type="search" placeholder="Search recipes" />
+        </div>
+        <div class="field">
+          <label for="s-sort">Sort by</label>
+          <select id="s-sort"><option>Last cooked</option><option>Stars</option></select>
+        </div>
+        <div class="field">
+          <label for="s-changes">What you changed</label>
+          <textarea id="s-changes" rows="3">Used thighs, doubled garlic.</textarea>
+        </div>
+        <fieldset class="field">
+          <legend>Who cooked</legend>
+          <label class="check"><input type="checkbox" checked /> Sam</label>
+          <label class="check"><input type="checkbox" /> Alex</label>
+        </fieldset>
+        <fieldset class="field">
+          <legend>Your stars</legend>
+          <span class="star-input">
+            <input type="radio" name="s-stars" id="s-st1" value="1" /><label for="s-st1"><span class="visually-hidden">1 star</span></label>
+            <input type="radio" name="s-stars" id="s-st2" value="2" /><label for="s-st2"><span class="visually-hidden">2 stars</span></label>
+            <input type="radio" name="s-stars" id="s-st3" value="3" /><label for="s-st3"><span class="visually-hidden">3 stars</span></label>
+            <input type="radio" name="s-stars" id="s-st4" value="4" checked /><label for="s-st4"><span class="visually-hidden">4 stars</span></label>
+            <input type="radio" name="s-stars" id="s-st5" value="5" /><label for="s-st5"><span class="visually-hidden">5 stars</span></label>
+          </span>
+        </fieldset>
+        <div class="field">
+          <label for="s-photos">Photos</label>
+          <input id="s-photos" type="file" accept="image/*" multiple aria-describedby="s-photos-hint" />
+          <span class="hint" id="s-photos-hint">Up to 6.</span>
+        </div>
+      </form>
+    </section>
+
+    <section>
+      <h2>Stars, people and tags</h2>
+      <div class="plate specimen-row">
+        <p><span class="stars" aria-label="4.5 stars from 6 reactions"><span class="stars__value">4.5</span> ★ <span class="stars__count">(6)</span></span></p>
+        <p><span class="stars stars--large stamp" aria-label="4.5 stars from 6 reactions"><span class="stars__value">4.5</span> ★ <span class="stars__count">(6)</span></span></p>
+        <p><span class="avatar">S</span> <span class="avatar avatar--2">A</span> <span class="chip">Personal</span> <span class="chip">Home</span></p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Photos</h2>
+      <ul class="gallery">
+        <li><img src="../img/food1.svg" alt="" /></li>
+        <li><img src="../img/food5.svg" alt="" /></li>
+        <li><img src="../img/food6.svg" alt="" /></li>
+        <li><img src="../img/food3.svg" alt="" /></li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Photo and title plate</h2>
+      <img class="hero" src="../img/food1.svg" alt="Chicken thighs on 12 March" />
+      <div class="recipe-head">
+        <p class="title-specimen">Chicken thighs with lemon</p>
+        <p class="meta"><a href="#">bonappetit.com</a> · in Home</p>
+        <p><span class="stars stars--large stamp" aria-label="4.5 stars from 6 reactions"><span class="stars__value">4.5</span> ★ <span class="stars__count">(6)</span></span></p>
+        <p class="actions"><a class="btn" href="cook-form.html">Log a cook</a> <a class="btn btn--secondary" href="#">Edit</a></p>
+      </div>
+    </section>
+
+    <section>
+      <h2>List</h2>
+      <ul class="list list--box">
+        <li class="list__item"><a class="list__link" href="recipe.html">
+          <img class="thumb" src="../img/food1.svg" alt="" />
+          <span class="list__body"><span class="list__title">Chicken thighs with lemon</span><span class="meta"><span class="list__source">bonappetit.com</span><span class="list__sep"> · </span><span class="list__cooks"><span class="list__count">cooked 3 times</span><span class="list__sep"> · </span><span class="list__last">last 12 March</span></span></span></span>
+          <span class="stars"><span class="stars__value">4.5</span> ★</span></a></li>
+        <li class="list__item"><a class="list__link" href="recipe.html">
+          <img class="thumb" src="../img/food2.svg" alt="" />
+          <span class="list__body"><span class="list__title">Miso butter noodles</span><span class="meta"><span class="list__source">instagram.com</span><span class="list__sep"> · </span><span class="list__cooks"><span class="list__count">cooked once</span><span class="list__sep"> · </span><span class="list__last">2 March</span></span></span></span>
+          <span class="stars"><span class="stars__value">3</span> ★</span></a></li>
+        <li class="list__item"><a class="list__link" href="recipe.html">
+          <span class="thumb thumb--none" aria-hidden="true"></span>
+          <span class="list__body"><span class="list__title">Crispy tofu tacos</span><span class="meta"><span class="list__source">nytimes.com</span><span class="list__sep"> · </span><span class="list__cooks"><span class="list__count">not cooked yet</span></span></span></span>
+          <span class="stars stars--none">No stars</span></a></li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Grid</h2>
+      <ul class="list list--grid">
+        <li class="list__item"><a class="list__link" href="recipe.html">
+          <img class="thumb" src="../img/food1.svg" alt="" />
+          <span class="list__body"><span class="list__title">Chicken thighs with lemon</span><span class="meta"><span class="list__source">bonappetit.com</span><span class="list__sep"> · </span><span class="list__cooks"><span class="list__count">cooked 3 times</span><span class="list__sep"> · </span><span class="list__last">last 12 March</span></span></span></span>
+          <span class="stars"><span class="stars__value">4.5</span> ★</span></a></li>
+        <li class="list__item"><a class="list__link" href="recipe.html">
+          <span class="thumb thumb--none" aria-hidden="true"></span>
+          <span class="list__body"><span class="list__title">Crispy tofu tacos</span><span class="meta"><span class="list__source">nytimes.com</span><span class="list__sep"> · </span><span class="list__cooks"><span class="list__count">not cooked yet</span></span></span></span>
+          <span class="stars stars--none">No stars</span></a></li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Card</h2>
+      <article class="card">
+        <p class="meta">Thursday 12 March · cooked by Sam and Alex</p>
+        <p><strong>Changes:</strong> used thighs, doubled garlic.</p>
+        <ul class="reactions">
+          <li><span class="avatar">S</span> <span class="stars">★★★★★</span> <span>Best version yet.</span></li>
+          <li><span class="avatar avatar--2">A</span> <span class="stars">★★★★☆</span> <span>Too salty.</span></li>
+        </ul>
+      </article>
+    </section>
+
+    <section>
+      <h2>Note</h2>
+      <p class="note">Always double the garlic. Thighs, never breasts.</p>
+    </section>
+
+    <section>
+      <h2>Empty state</h2>
+      <div class="empty">
+        <p class="empty__title">No recipes yet</p>
+        <p>Paste a link to a recipe you want to try.</p>
+        <p><a class="btn" href="#">Add recipe</a></p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
