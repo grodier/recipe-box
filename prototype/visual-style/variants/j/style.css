@@ -48,7 +48,7 @@
   --gloss: rgba(255, 255, 255, 0.5);   /* glaze highlight inside the rim */
   --glint: rgba(255, 255, 255, 0.95);  /* the shine on a magnet */
   --dome: rgba(20, 28, 38, 0.24);      /* a magnet's edge turning away */
-  --sheen: rgba(255, 255, 255, 0.55);  /* light across the door */
+  --sheen: rgba(255, 255, 255, 0.45);  /* light across the door */
   --fleck-dark: rgba(31, 39, 49, 0.3);
   --fleck-light: rgba(255, 255, 255, 0.85);
   --grain: rgba(110, 70, 30, 0.05);
@@ -79,7 +79,7 @@
   --space-xl: 1.5rem;     /* 24 */
   --space-2xl: 2rem;      /* 32 */
   --space-3xl: 3rem;      /* 48 */
-  --pin-room: 0.875rem;   /* extra space above anything a magnet holds */
+  --pin-room: 1.5rem;     /* space above anything a magnet holds */
 
   /* Shape */
   --rim-width: 2px;
@@ -311,7 +311,7 @@ a:hover { text-decoration-thickness: 2.5px; }
     max(var(--space-m), env(safe-area-inset-right), calc((100% - var(--measure)) / 2 + var(--space-l)))
     var(--space-s)
     max(var(--space-m), env(safe-area-inset-left), calc((100% - var(--measure)) / 2 + var(--space-l)));
-  background: var(--door-light), var(--bg);
+  background: var(--bg);
   border-bottom: var(--rim);
   box-shadow: 0 3px 0 var(--drop);
   margin-left: calc(-1 * env(safe-area-inset-left));
@@ -427,7 +427,7 @@ a:hover { text-decoration-thickness: 2.5px; }
   border: var(--rim);
   border-radius: var(--radius-pill);
   background:
-    radial-gradient(ellipse 42% 30% at 24% 26%, var(--gloss), transparent 100%),
+    radial-gradient(1.375rem 0.4375rem at 1.625rem 0.625rem, var(--gloss), transparent),
     var(--speckle), var(--accent);
   color: var(--accent-text);
   box-shadow: inset 0 2px 0 var(--gloss), inset 0 -3px 0 color-mix(in srgb, var(--accent) 70%, #1f2731), 0 3px 0 var(--border), 0 7px 8px var(--shade);
@@ -710,8 +710,8 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; }
 main:has(#view-grid:checked) .list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-2xl) var(--space-m);
-  margin-top: var(--space-xl);
+  gap: calc(1.25rem + var(--magnet) / 2 + var(--space-l)) var(--space-m);
+  margin-top: calc(1.25rem + var(--magnet) / 2 + var(--space-l));
   padding: 0;
   background: none;
   border: 0;
@@ -754,10 +754,10 @@ main:has(#view-grid:checked) .list__link::before {      /* the magnet holding th
   box-shadow: var(--shadow-magnet);
 }
 main:has(#view-grid:checked) .thumb {
-  width: calc(100% + 0.5rem);
+  width: 100%;
   height: auto;
   aspect-ratio: 1;
-  margin: -1.25rem -0.25rem 0;
+  margin: -1.25rem 0 0;
   padding: 5px;
   background: var(--print);
   border-radius: var(--radius-print);
@@ -782,7 +782,7 @@ main:has(#view-grid:checked) .list__link > .stars {   /* a straight badge laid o
   gap: 0.2em;
   width: auto;
   min-height: 1.75rem;
-  margin: -1.125rem -0.125rem 0 0;
+  margin: -1.125rem -0.375rem 0 0;
   padding: 0 0.625rem;
   border: var(--rim);
   border-radius: var(--radius-pill);
@@ -795,7 +795,7 @@ main:has(#view-grid:checked) .stars--none { color: var(--text); font-weight: 600
 main:has(#view-grid:checked) .list__body { order: 2; align-content: start; gap: var(--space-xs); padding: var(--space-xs) var(--space-xs) 0; }
 main:has(#view-grid:checked) .list__title { font-size: 1.0625rem; overflow-wrap: break-word; }
 @media (min-width: 40rem) {
-  main:has(#view-grid:checked) .list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2xl) var(--space-l); }
+  main:has(#view-grid:checked) .list { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--space-l); }
 }
 
 /* Card: one cook, on a slip with E's blue date band, held by a magnet */
@@ -809,15 +809,13 @@ main:has(#view-grid:checked) .list__title { font-size: 1.0625rem; overflow-wrap:
 .card:nth-of-type(2n)::after { right: auto; left: var(--space-xl); }
 .card > .meta:first-child {
   margin: calc(-1 * var(--space-m)) calc(-1 * var(--space-l)) var(--space-m);
-  padding: var(--space-s) var(--space-l);
+  padding: calc(var(--space-s) + var(--space-xs)) var(--space-l) var(--space-s);
   background: var(--speckle), var(--accent);
   border-bottom: var(--rim);
   border-radius: calc(var(--radius-paper) - var(--rim-width)) calc(var(--radius-paper) - var(--rim-width)) 0 0;
   color: var(--accent-text);
   font-size: var(--text-sm);
 }
-.card:nth-of-type(2n) > .meta:first-child { padding-left: calc(var(--space-xl) + var(--magnet) + var(--space-xs)); }
-.card:nth-of-type(2n + 1) > .meta:first-child { padding-right: calc(var(--space-xl) + var(--magnet)); }
 .card > .meta:first-child a {
   color: var(--accent-text);
   font-family: var(--font-round);
@@ -943,6 +941,7 @@ main:has(#view-grid:checked) .list__title { font-size: 1.0625rem; overflow-wrap:
 /* Note: a slip of paper taped to the door, slightly crooked */
 .note {
   position: relative;
+  max-width: 24rem;
   margin: var(--space-l) var(--space-s) 0;
   padding: var(--space-l) var(--space-l) var(--space-m);
   border-radius: var(--radius-small);
@@ -986,7 +985,7 @@ body.page--narrow { background: var(--door-light), var(--bg); }
   border: var(--rim);
   border-radius: var(--radius-pill);
   background:
-    radial-gradient(ellipse 42% 30% at 24% 26%, var(--gloss), transparent 100%),
+    radial-gradient(1.375rem 0.4375rem at 1.625rem 0.625rem, var(--gloss), transparent),
     var(--speckle), var(--accent);
   color: var(--accent-text);
   box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--accent) 70%, #1f2731), 0 3px 0 var(--border), 0 7px 8px var(--shade);
@@ -1104,6 +1103,7 @@ body.page--narrow { background: var(--door-light), var(--bg); }
 /* Computer: the column is the fridge itself, freezer door on top, standing in a tan kitchen */
 @media (min-width: 48rem) {
   body:has(> .topbar) {
+    padding-top: var(--space-xl);
     background:
       repeating-linear-gradient(177deg, transparent 0 23px, var(--grain) 23px 25px, transparent 25px 47px, var(--grain) 47px 48px, transparent 48px 71px),
       var(--wall);
@@ -1112,7 +1112,7 @@ body.page--narrow { background: var(--door-light), var(--bg); }
     position: relative;
     width: calc(100% - 2 * var(--space-2xl));
     max-width: calc(var(--measure) + 2 * var(--door-pad));
-    margin: var(--space-xl) auto 0;
+    margin: 0 auto;
     padding: var(--space-m) var(--door-pad);
     border: var(--rim);
     border-radius: var(--radius-door) var(--radius-door) var(--radius-small) var(--radius-small);
@@ -1144,4 +1144,5 @@ body.page--narrow { background: var(--door-light), var(--bg); }
   }
   .topbar__account .avatar { width: 2.5rem; height: 2.5rem; }
   .thumb { width: 3.5rem; height: 3.5rem; }
+  .hero { transform: rotate(-1deg); }
 }
