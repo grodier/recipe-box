@@ -1,0 +1,8 @@
+{{define "header"}}
+  <header>
+    <p>Logged in as {{.Name}}</p>
+    <form action="/logout" method="post">
+      <button type="submit">Log out</button>
+    </form>
+  </header>
+{{end}}

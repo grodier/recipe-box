@@ -50,7 +50,7 @@ func newBrowserWith(t *testing.T, cfg Config, opts browserOptions) *browser {
 	if logs == nil {
 		logs = io.Discard
 	}
-	r := New(cfg, slog.New(slog.NewTextHandler(logs, nil)), sm, accounts).Handler().(*chi.Mux)
+	r := New(cfg, slog.New(slog.NewTextHandler(logs, nil)), sm, Stores{Accounts: accounts, Spaces: &psql.SpaceStore{DB: db}}).Handler().(*chi.Mux)
 	r.Get("/test/visit", func(w http.ResponseWriter, r *http.Request) { sm.Put(r.Context(), "visited", true) })
 	srv := httptest.NewServer(r)
 	t.Cleanup(srv.Close)
@@ -192,7 +192,7 @@ func TestSignUpLogOutLogIn(t *testing.T) {
 	}
 
 	home := b.post("/signup", url.Values{"name": {"Ada Lovelace"}, "email": {email}, "password": {pw}})
-	home.wantAt(t, "/")
+	home.wantAt(t, "/spaces/self")
 	home.wantText(t, "Logged in as Ada Lovelace")
 	home.wantText(t, `action="/logout"`)
 	home.wantText(t, "Log out")
@@ -214,7 +214,7 @@ func TestSignUpLogOutLogIn(t *testing.T) {
 	b.get("/test/visit")
 	loggedOut := b.sessionCookie()
 	home = b.post("/login", url.Values{"email": {" " + strings.ToUpper(email) + " "}, "password": {pw}})
-	home.wantAt(t, "/")
+	home.wantAt(t, "/spaces/self")
 	home.wantText(t, "Logged in as Ada Lovelace")
 	if after := b.sessionCookie(); after == "" || after == loggedOut || after == loggedIn {
 		t.Errorf("session token after log-in = %q, want a new one (before: %q)", after, loggedOut)
@@ -224,7 +224,7 @@ func TestSignUpLogOutLogIn(t *testing.T) {
 func TestLogInWrong(t *testing.T) {
 	email := newEmail(t)
 	b := newBrowser(t, email)
-	b.post("/signup", url.Values{"name": {"Ada"}, "email": {email}, "password": {pw}}).wantAt(t, "/")
+	b.post("/signup", url.Values{"name": {"Ada"}, "email": {email}, "password": {pw}}).wantAt(t, "/spaces/self")
 	b.post("/logout", nil).wantAt(t, "/login")
 
 	for name, form := range map[string]url.Values{
@@ -246,7 +246,7 @@ func TestLogInWrong(t *testing.T) {
 func TestSignUpDuplicateEmail(t *testing.T) {
 	email := newEmail(t)
 	b := newBrowser(t, email)
-	b.post("/signup", url.Values{"name": {"Ada"}, "email": {email}, "password": {pw}}).wantAt(t, "/")
+	b.post("/signup", url.Values{"name": {"Ada"}, "email": {email}, "password": {pw}}).wantAt(t, "/spaces/self")
 
 	other := newBrowser(t, email)
 	p := other.post("/signup", url.Values{"name": {"Grace"}, "email": {strings.ToUpper(email)}, "password": {"another horse battery"}})
@@ -293,7 +293,7 @@ func TestDeletedAccountLogsOut(t *testing.T) {
 	email := newEmail(t)
 	b := newBrowser(t, email)
 	home := b.post("/signup", url.Values{"name": {"Ada"}, "email": {email}, "password": {pw}})
-	home.wantAt(t, "/")
+	home.wantAt(t, "/spaces/self")
 	if cc := home.cacheControl; cc != "no-store" {
 		t.Errorf("home Cache-Control = %q, want no-store", cc)
 	}
@@ -308,9 +308,9 @@ func TestDeletedAccountLogsOut(t *testing.T) {
 func TestLoggedInSkipsLogInAndSignUp(t *testing.T) {
 	email := newEmail(t)
 	b := newBrowser(t, email)
-	b.post("/signup", url.Values{"name": {"Ada"}, "email": {email}, "password": {pw}}).wantAt(t, "/")
-	b.get("/login").wantAt(t, "/")
-	b.get("/signup").wantAt(t, "/")
+	b.post("/signup", url.Values{"name": {"Ada"}, "email": {email}, "password": {pw}}).wantAt(t, "/spaces/self")
+	b.get("/login").wantAt(t, "/spaces/self")
+	b.get("/signup").wantAt(t, "/spaces/self")
 }
 
 func TestCrossSiteFormRefused(t *testing.T) {
@@ -332,7 +332,7 @@ func TestSignUpListIgnoresCaseAndSpaces(t *testing.T) {
 	email := newEmail(t)
 	b := newBrowser(t, "someone@example.com, "+strings.ToUpper(email)+" ,")
 	home := b.post("/signup", url.Values{"name": {"Ada"}, "email": {email}, "password": {pw}})
-	home.wantAt(t, "/")
+	home.wantAt(t, "/spaces/self")
 	home.wantText(t, "Logged in as Ada")
 }
 
@@ -350,7 +350,7 @@ func TestSignUpRefused(t *testing.T) {
 				t.Errorf("POST /signup = %d at %s, want 403 at /signup", p.status, p.path)
 			}
 			text, links := p.element(t, "invite-only")
-			if want := "Recipe box is invite-only. Ask someone in a household for an invite link."; !strings.Contains(text, want) {
+			if want := "Recipe box is invite-only. To join, ask someone who already uses it to send you an invite link."; !strings.Contains(text, want) {
 				t.Errorf("page says %q, want %q", text, want)
 			}
 			if !slices.Contains(links, "/login") {
