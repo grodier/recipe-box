@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Home - Recipe box</title>
+  <!--STYLE-->
+</head>
+<body>
+  <!--TOPBAR box-->
+  <main>
+    <div class="page-head">
+      <h1>Recipe box</h1>
+      <a class="btn" href="cook-form.html">Log a cook</a>
+    </div>
+    <form class="toolbar" role="search">
+      <input type="search" placeholder="Search recipes" aria-label="Search recipes" />
+      <select aria-label="Sort by"><option>Last cooked</option><option>Stars</option></select>
+    </form>
+    <ul class="list">
+      <li class="list__item"><a class="list__link" href="recipe.html">
+        <img class="thumb" src="../img/food1.svg" alt="" />
+        <span class="list__body"><span class="list__title">Chicken thighs with lemon</span><span class="meta">Cooked 3 times · last 12 March</span><span class="meta">bonappetit.com</span></span>
+        <span class="stars"><span class="stars__value">4.5</span> ★</span></a></li>
+      <li class="list__item"><a class="list__link" href="recipe.html">
+        <img class="thumb" src="../img/food2.svg" alt="" />
+        <span class="list__body"><span class="list__title">Miso butter noodles</span><span class="meta">Cooked once · 2 March</span><span class="meta">instagram.com</span></span>
+        <span class="stars"><span class="stars__value">3</span> ★</span></a></li>
+      <li class="list__item"><a class="list__link" href="recipe.html">
+        <img class="thumb" src="../img/food3.svg" alt="" />
+        <span class="list__body"><span class="list__title">Sheet-pan gnocchi with peppers and a very long title that wraps</span><span class="meta">Cooked twice · 24 February</span><span class="meta">smittenkitchen.com</span></span>
+        <span class="stars"><span class="stars__value">5</span> ★</span></a></li>
+      <li class="list__item"><a class="list__link" href="recipe.html">
+        <img class="thumb" src="../img/food4.svg" alt="" />
+        <span class="list__body"><span class="list__title">Grandma's dal</span><span class="meta">Cooked 7 times · 20 February</span><span class="meta">No link</span></span>
+        <span class="stars"><span class="stars__value">4</span> ★</span></a></li>
+      <li class="list__item"><a class="list__link" href="recipe.html">
+        <span class="thumb thumb--none" aria-hidden="true"></span>
+        <span class="list__body"><span class="list__title">Crispy tofu tacos</span><span class="meta">Not cooked yet</span><span class="meta">nytimes.com</span></span>
+        <span class="stars stars--none">No stars</span></a></li>
+    </ul>
+  </main>
+</body>
+</html>
