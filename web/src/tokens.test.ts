@@ -66,17 +66,20 @@ function tokenViolations(files: Record<string, string>): string[] {
     if (file === TOKENS_FILE) continue;
 
     for (const { property, value } of declarations(css)) {
+      if (/^--(?:shadow|tilt|lift)-/.test(property)) {
+        problems.push(`"${property}" is defined in ${file}; shadow and tilt tokens live only in ${TOKENS_FILE}`);
+      }
       const at = `${file}: "${property}: ${value}"`;
       if (HEX.test(value) || COLOUR_FUNCTION.test(value) || NAMED.test(value)) {
         problems.push(`${at} writes a raw colour; use a colour token from ${TOKENS_FILE}`);
       }
-      if (property === "box-shadow" && value !== "none" && !isToken(value, shadows)) {
+      if (/^(?:-webkit-)?box-shadow$/.test(property) && value !== "none" && !isToken(value, shadows)) {
         problems.push(`${at} isn't a shadow token; use var(--shadow-…) from ${TOKENS_FILE} or none`);
       }
       if (property === "rotate" && value !== "none" && !isToken(value, tilts)) {
         problems.push(`${at} isn't a tilt token; use var(--tilt-…) from ${TOKENS_FILE}`);
       }
-      for (const [, angle] of value.matchAll(/(?<![-\w])rotate[z]?\(([^()]*(?:\([^()]*\)[^()]*)*)\)/gi)) {
+      for (const [, angle] of value.matchAll(/(?<![-\w])rotate(?:x|y|z|3d)?\(([^()]*(?:\([^()]*\)[^()]*)*)\)/gi)) {
         if (!isToken(angle, tilts)) {
           problems.push(`${at} rotates by "${angle}", which isn't a tilt token; use var(--tilt-…) from ${TOKENS_FILE}`);
         }
@@ -156,6 +159,19 @@ describe("tokenViolations", () => {
     expect(check(".photo { rotate: 2deg; transform: translateY(1px) rotate(-3deg); }")).toEqual([
       `page.css: "rotate: 2deg" isn't a tilt token; use var(--tilt-…) from tokens.css`,
       `page.css: "transform: translateY(1px) rotate(-3deg)" rotates by "-3deg", which isn't a tilt token; use var(--tilt-…) from tokens.css`,
+    ]);
+  });
+
+  test("rejects a shadow or tilt token redefined outside the tokens file", () => {
+    expect(check(".card { --tilt-1: 5deg; }")).toEqual([
+      `"--tilt-1" is defined in page.css; shadow and tilt tokens live only in tokens.css`,
+    ]);
+  });
+
+  test("rejects a prefixed shadow and every rotate function", () => {
+    expect(check(".a { -webkit-box-shadow: 1px 1px 0 var(--bg); transform: rotateX(10deg); }")).toEqual([
+      `page.css: "-webkit-box-shadow: 1px 1px 0 var(--bg)" isn't a shadow token; use var(--shadow-…) from tokens.css or none`,
+      `page.css: "transform: rotateX(10deg)" rotates by "10deg", which isn't a tilt token; use var(--tilt-…) from tokens.css`,
     ]);
   });
 

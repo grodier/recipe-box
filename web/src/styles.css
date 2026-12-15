@@ -42,6 +42,12 @@ h3 {
   font-size: var(--text-md);
 }
 
+input,
+select,
+textarea {
+  font: inherit;
+}
+
 a {
   color: var(--link);
   text-decoration-thickness: 1.5px;
