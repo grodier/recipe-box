@@ -8,15 +8,15 @@
   --text: #000000;
   --muted: #6c6c70;
   --border: #c6c6c8;
-  --accent: #2b7a3b;
+  --accent: #246b32;
   --accent-text: #ffffff;
-  --danger: #d70015;
+  --danger: #c00013;
   --success: #248a3d;
   --star: #ff9500;
   --fill: rgba(118, 118, 128, 0.12);     /* iOS tertiary fill: search fields, segmented track */
   --fill-strong: rgba(120, 120, 128, 0.2);
-  --accent-soft: rgba(43, 122, 59, 0.12);
-  --danger-soft: rgba(215, 0, 21, 0.08);
+  --accent-soft: rgba(36, 107, 50, 0.12);
+  --danger-soft: rgba(192, 0, 19, 0.08);
   --bar-bg: rgba(249, 249, 249, 0.78);
   --star-empty: #d1d1d6;
   --thumb-a: #e3efe4;
