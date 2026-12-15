@@ -827,5 +827,5 @@ input[type="checkbox"]:focus-visible { outline: 3px solid var(--focus); outline-
 @media (min-width: 48rem) {
   .gallery { grid-template-columns: repeat(4, 1fr); }
   main { padding-top: var(--sp-6); }
-  .topbar { padding-left: max(var(--inset), calc((100% - 56rem) / 2)); padding-right: max(var(--inset), calc((100% - 56rem) / 2)); }
+  .topbar { padding-left: max(var(--inset), calc((100% - var(--max)) / 2 + var(--inset))); padding-right: max(var(--inset), calc((100% - var(--max)) / 2 + var(--inset))); }
 }
