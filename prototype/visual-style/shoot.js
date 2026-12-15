@@ -16,6 +16,11 @@ const pages = ["specimen", "login", "box", "recipe", "cook-form", "calendar"];
         await page.goto("file://" + path.join(__dirname, "out", v, p + ".html"));
         await page.evaluate(() => document.getElementById("proto")?.remove());
         await page.screenshot({ path: path.join(dir, `${p}-${name}-${scheme}.png`), fullPage: true });
+        if (p === "box" && (await page.$("#view-grid"))) {
+          await page.click("label[for=view-grid]");
+          await page.waitForTimeout(100);
+          await page.screenshot({ path: path.join(dir, `box-grid-${name}-${scheme}.png`), fullPage: true });
+        }
       }
       await ctx.close();
     }
