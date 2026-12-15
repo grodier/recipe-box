@@ -4,8 +4,8 @@ import { describe, expect, test } from "vitest";
 
 const TOKENS_FILE = "tokens.css";
 
-// The named and system colours. transparent and currentColor are left out: they stay allowed.
-const NAMED_COLOURS = `aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond
+// transparent and currentColor are left out: they stay allowed.
+const COLOUR_WORDS = `aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond
 blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson
 cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen
 darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey
@@ -23,11 +23,17 @@ slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wh
 yellow yellowgreen
 canvas canvastext linktext visitedtext activetext buttonface buttontext buttonborder field fieldtext
 highlight highlighttext selecteditem selecteditemtext mark marktext graytext accentcolor
-accentcolortext`.split(/\s+/);
+accentcolortext activeborder activecaption appworkspace background buttonhighlight buttonshadow
+captiontext inactiveborder inactivecaption inactivecaptiontext infobackground infotext menu menutext
+scrollbar threeddarkshadow threedface threedhighlight threedlightshadow threedshadow window
+windowframe windowtext`.split(/\s+/);
 
 const HEX = /#[0-9a-f]{3,8}\b/i;
 const COLOUR_FUNCTION = /(?<![-\w])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/i;
-const NAMED = new RegExp(`(?<![-\\w])(?:${NAMED_COLOURS.join("|")})(?![-\\w])`, "i");
+const COLOUR_WORD = new RegExp(`(?<![-\\w])(?:${COLOUR_WORDS.join("|")})(?![-\\w])`, "i");
+// Colour words are only colours here; elsewhere "field" or "mark" can be a name.
+const TAKES_COLOUR =
+  /^(?:--.*|color|.*-color|background.*|border.*|outline.*|text-decoration.*|column-rule.*|fill|stroke|box-shadow|-webkit-box-shadow|text-shadow)$/;
 const DARK_MODE = /prefers-color-scheme\s*:\s*dark/i;
 
 // Comments go; url() and quoted strings are emptied, so colours inside inline
@@ -73,7 +79,7 @@ function tokenViolations(files: Record<string, string>): string[] {
       if (/^--(?:shadow|tilt|lift)-/.test(property)) {
         problems.push(`${at} redefines a token; shadow, lift and tilt tokens live only in ${TOKENS_FILE}`);
       }
-      if (HEX.test(value) || COLOUR_FUNCTION.test(value) || NAMED.test(value)) {
+      if (HEX.test(value) || COLOUR_FUNCTION.test(value) || (TAKES_COLOUR.test(property) && COLOUR_WORD.test(value))) {
         problems.push(`${at} writes a raw colour; use a colour token from ${TOKENS_FILE}`);
       }
       if (/^(?:-webkit-)?box-shadow$/.test(property) && value !== "none" && !isToken(value, shadows)) {
@@ -85,8 +91,9 @@ function tokenViolations(files: Record<string, string>): string[] {
       if (/(?<![-\w])drop-shadow\(/i.test(value)) {
         problems.push(`${at} isn't allowed; the only shadows are the var(--shadow-…) tokens, on box-shadow`);
       }
-      // rotate: [axis] angle. Only the angle is a tilt.
-      if (property === "rotate" && value !== "none" && !isToken(value.split(/\s+/).at(-1) ?? "", tilts)) {
+      // rotate takes an axis before or after the angle; only the angle is a tilt.
+      const rotateWords = value.split(/\s+/).filter((word) => !/^(?:x|y|z|-?[\d.]+)$/i.test(word));
+      if (property === "rotate" && value !== "none" && !(rotateWords.length === 1 && isToken(rotateWords[0], tilts))) {
         problems.push(`${at} isn't a tilt token; use var(--tilt-…) from ${TOKENS_FILE}`);
       }
       if (/(?<![-\w])(?:skew[xy]?|matrix(?:3d)?)\(/i.test(value)) {
@@ -195,11 +202,18 @@ describe("tokenViolations", () => {
     ]);
   });
 
-  test("allows rotate about an axis by a tilt token", () => {
-    expect(check(".a { rotate: z var(--tilt-1); }")).toEqual([]);
+  test.each(["z var(--tilt-1)", "var(--tilt-1) z", "0 0 1 var(--tilt-1)"])("allows rotate: %s", (value) => {
+    expect(check(`.a { rotate: ${value}; }`)).toEqual([]);
   });
 
-  test.each(["Canvas", "LinkText", "AccentColor"])("rejects the system colour %s", (value) => {
+  test.each(["grid-area: field", "animation: highlight 1s", "view-transition-name: mark"])(
+    "allows the colour word as a name in %s",
+    (decl) => {
+      expect(check(`.a { ${decl}; }`)).toEqual([]);
+    },
+  );
+
+  test.each(["Canvas", "LinkText", "AccentColor", "WindowText"])("rejects the system colour %s", (value) => {
     expect(check(`p { color: ${value}; }`)).toEqual([
       `page.css: "color: ${value}" writes a raw colour; use a colour token from tokens.css`,
     ]);
