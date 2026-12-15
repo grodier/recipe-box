@@ -1,0 +1,176 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, test } from "vitest";
+
+const TOKENS_FILE = "tokens.css";
+
+// Every CSS named colour; transparent and currentColor stay allowed.
+const NAMED_COLOURS = `aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond
+blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson
+cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen
+darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey
+darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite
+forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink
+indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral
+lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen
+lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta
+maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue
+mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin
+navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen
+paleturquoise palevioletred papayawhip peru pink plum powderblue purple rebeccapurple red rosybrown
+royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray
+slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke
+yellow yellowgreen`.split(/\s+/);
+
+const HEX = /#[0-9a-f]{3,8}\b/i;
+const COLOUR_FUNCTION = /(?<![-\w])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/i;
+const NAMED = new RegExp(`(?<![-\\w])(?:${NAMED_COLOURS.join("|")})(?![-\\w])`, "i");
+const DARK_MODE = /prefers-color-scheme\s*:\s*dark/i;
+
+// Comments go; url() and quoted strings are emptied, so colours inside inline
+// SVG icons and words in font names don't count.
+function strip(css: string): string {
+  return css
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/url\((?:"[^"]*"|'[^']*'|[^)]*)\)/gi, "url()")
+    .replace(/"[^"]*"|'[^']*'/g, '""');
+}
+
+function declarations(css: string): { property: string; value: string }[] {
+  return [...css.matchAll(/([-\w]+)\s*:\s*([^;{}]+?)\s*(?=;|})/g)].map((m) => ({
+    property: m[1].toLowerCase(),
+    value: m[2].replace(/\s*!important$/i, ""),
+  }));
+}
+
+function tokenNames(tokensCss: string, prefix: string): Set<string> {
+  return new Set([...tokensCss.matchAll(new RegExp(`(--${prefix}-[-\\w]+)\\s*:`, "g"))].map((m) => m[1]));
+}
+
+function isToken(value: string, names: Set<string>): boolean {
+  const m = /^var\((--[-\w]+)\)$/.exec(value.trim());
+  return m !== null && names.has(m[1]);
+}
+
+// One line per place a stylesheet breaks the token rules.
+function tokenViolations(files: Record<string, string>): string[] {
+  const tokensCss = strip(files[TOKENS_FILE] ?? "");
+  const shadows = tokenNames(tokensCss, "shadow");
+  const tilts = tokenNames(tokensCss, "tilt");
+  const problems: string[] = [];
+
+  for (const [file, source] of Object.entries(files)) {
+    const css = strip(source);
+    if (DARK_MODE.test(css)) {
+      problems.push(`${file}: has a prefers-color-scheme: dark rule; the look is light only for now`);
+    }
+    if (file === TOKENS_FILE) continue;
+
+    for (const { property, value } of declarations(css)) {
+      const at = `${file}: "${property}: ${value}"`;
+      if (HEX.test(value) || COLOUR_FUNCTION.test(value) || NAMED.test(value)) {
+        problems.push(`${at} writes a raw colour; use a colour token from ${TOKENS_FILE}`);
+      }
+      if (property === "box-shadow" && value !== "none" && !isToken(value, shadows)) {
+        problems.push(`${at} isn't a shadow token; use var(--shadow-…) from ${TOKENS_FILE} or none`);
+      }
+      if (property === "rotate" && value !== "none" && !isToken(value, tilts)) {
+        problems.push(`${at} isn't a tilt token; use var(--tilt-…) from ${TOKENS_FILE}`);
+      }
+      for (const [, angle] of value.matchAll(/(?<![-\w])rotate[z]?\(([^()]*(?:\([^()]*\)[^()]*)*)\)/gi)) {
+        if (!isToken(angle, tilts)) {
+          problems.push(`${at} rotates by "${angle}", which isn't a tilt token; use var(--tilt-…) from ${TOKENS_FILE}`);
+        }
+      }
+    }
+  }
+  return problems;
+}
+
+const stylesheets = Object.fromEntries(
+  readdirSync(import.meta.dirname, { recursive: true, encoding: "utf8" })
+    .filter((file) => file.endsWith(".css"))
+    .map((file) => [file, readFileSync(join(import.meta.dirname, file), "utf8")]),
+);
+
+test("every stylesheet keeps to the token rules", () => {
+  expect(Object.keys(stylesheets)).toContain(TOKENS_FILE);
+  for (const [file, css] of Object.entries(stylesheets)) {
+    expect(css.trim(), `${file} reads as empty`).not.toBe("");
+  }
+  expect(tokenViolations(stylesheets)).toEqual([]);
+});
+
+describe("tokenViolations", () => {
+  const tokens = `:root { --bg: #efe6d2; --shadow-plate: 3px 3px 0 #1f2731; --shadow-pressed: none;
+    --tilt-1: -1.5deg; }`;
+  const check = (css: string) => tokenViolations({ [TOKENS_FILE]: tokens, "page.css": css });
+
+  test("lets the tokens file write raw values", () => {
+    expect(check("")).toEqual([]);
+  });
+
+  test("allows tokens and the colour keywords", () => {
+    expect(
+      check(`#space-name { color: var(--bg); border: 2px solid currentColor; background: transparent;
+        box-shadow: var(--shadow-plate); rotate: var(--tilt-1); font-family: "Rose Red", sans-serif; }
+        a:hover { box-shadow: var(--shadow-pressed) !important; transform: rotate(var(--tilt-1)); }
+        .icon { background: url("data:image/svg+xml,%3Csvg fill='%23fff'%3E") }
+        .flat { box-shadow: none; rotate: none; }`),
+    ).toEqual([]);
+  });
+
+  test("names the file and the token rule for a raw hex colour", () => {
+    expect(check("body { color: #fff; }")).toEqual([
+      `page.css: "color: #fff" writes a raw colour; use a colour token from tokens.css`,
+    ]);
+  });
+
+  test.each([
+    "rgb(0 0 0)",
+    "rgba(0,0,0,.5)",
+    "hsl(10 50% 50%)",
+    "oklch(70% 0.1 200)",
+    "white",
+    "Tomato",
+    "1px solid red",
+  ])("rejects the raw colour %s", (value) => {
+    expect(check(`p { color: ${value}; }`)).toEqual([
+      `page.css: "color: ${value}" writes a raw colour; use a colour token from tokens.css`,
+    ]);
+  });
+
+  test("ignores colour words inside token and class names", () => {
+    expect(check(".red-box { color: var(--bg); }")).toEqual([]);
+  });
+
+  test.each(["2px 2px 0 var(--bg)", "var(--shadow-nope)", "var(--shadow-plate), var(--shadow-pressed)"])(
+    "rejects the shadow %s",
+    (value) => {
+      expect(check(`.card { box-shadow: ${value}; }`)).toEqual([
+        `page.css: "box-shadow: ${value}" isn't a shadow token; use var(--shadow-…) from tokens.css or none`,
+      ]);
+    },
+  );
+
+  test("rejects a rotate that isn't a tilt token", () => {
+    expect(check(".photo { rotate: 2deg; transform: translateY(1px) rotate(-3deg); }")).toEqual([
+      `page.css: "rotate: 2deg" isn't a tilt token; use var(--tilt-…) from tokens.css`,
+      `page.css: "transform: translateY(1px) rotate(-3deg)" rotates by "-3deg", which isn't a tilt token; use var(--tilt-…) from tokens.css`,
+    ]);
+  });
+
+  test("rejects a raw colour in a custom property outside the tokens file", () => {
+    expect(check(".card { --edge: #000; }")).toEqual([
+      `page.css: "--edge: #000" writes a raw colour; use a colour token from tokens.css`,
+    ]);
+  });
+
+  test("rejects a dark-mode rule in any stylesheet, the tokens file included", () => {
+    const dark = "@media (prefers-color-scheme: dark) { body { color: var(--bg); } }";
+    expect(tokenViolations({ [TOKENS_FILE]: tokens + dark, "page.css": dark })).toEqual([
+      "tokens.css: has a prefers-color-scheme: dark rule; the look is light only for now",
+      "page.css: has a prefers-color-scheme: dark rule; the look is light only for now",
+    ]);
+  });
+});

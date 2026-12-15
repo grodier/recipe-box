@@ -1,3 +1,4 @@
+import "./tokens.css";
 import "./styles.css";
 
 export function markScripted(root: HTMLElement): void {
