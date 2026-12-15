@@ -4,7 +4,7 @@ import { describe, expect, test } from "vitest";
 
 const TOKENS_FILE = "tokens.css";
 
-// Every CSS named colour; transparent and currentColor stay allowed.
+// transparent and currentColor are left out: they stay allowed.
 const NAMED_COLOURS = `aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond
 blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson
 cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen
@@ -52,7 +52,6 @@ function isToken(value: string, names: Set<string>): boolean {
   return m !== null && names.has(m[1]);
 }
 
-// One line per place a stylesheet breaks the token rules.
 function tokenViolations(files: Record<string, string>): string[] {
   const tokensCss = strip(files[TOKENS_FILE] ?? "");
   const shadows = tokenNames(tokensCss, "shadow");
