@@ -4,7 +4,7 @@ import { describe, expect, test } from "vitest";
 
 const TOKENS_FILE = "tokens.css";
 
-// transparent and currentColor are left out: they stay allowed.
+// The named and system colours. transparent and currentColor are left out: they stay allowed.
 const NAMED_COLOURS = `aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond
 blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson
 cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen
@@ -20,7 +20,10 @@ navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod p
 paleturquoise palevioletred papayawhip peru pink plum powderblue purple rebeccapurple red rosybrown
 royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray
 slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke
-yellow yellowgreen`.split(/\s+/);
+yellow yellowgreen
+canvas canvastext linktext visitedtext activetext buttonface buttontext buttonborder field fieldtext
+highlight highlighttext selecteditem selecteditemtext mark marktext graytext accentcolor
+accentcolortext`.split(/\s+/);
 
 const HEX = /#[0-9a-f]{3,8}\b/i;
 const COLOUR_FUNCTION = /(?<![-\w])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/i;
@@ -76,8 +79,18 @@ function tokenViolations(files: Record<string, string>): string[] {
       if (/^(?:-webkit-)?box-shadow$/.test(property) && value !== "none" && !isToken(value, shadows)) {
         problems.push(`${at} isn't a shadow token; use var(--shadow-…) from ${TOKENS_FILE} or none`);
       }
-      if (property === "rotate" && value !== "none" && !isToken(value, tilts)) {
+      if (property === "text-shadow" && value !== "none") {
+        problems.push(`${at} isn't allowed; the only shadows are the var(--shadow-…) tokens, on box-shadow`);
+      }
+      if (/(?<![-\w])drop-shadow\(/i.test(value)) {
+        problems.push(`${at} isn't allowed; the only shadows are the var(--shadow-…) tokens, on box-shadow`);
+      }
+      // rotate: [axis] angle. Only the angle is a tilt.
+      if (property === "rotate" && value !== "none" && !isToken(value.split(/\s+/).at(-1) ?? "", tilts)) {
         problems.push(`${at} isn't a tilt token; use var(--tilt-…) from ${TOKENS_FILE}`);
+      }
+      if (/(?<![-\w])(?:skew[xy]?|matrix(?:3d)?)\(/i.test(value)) {
+        problems.push(`${at} bends the grid; the only angles are the var(--tilt-…) tokens, on rotate`);
       }
       for (const [, args] of value.matchAll(/(?<![-\w])rotate(?:x|y|z|3d)?\(([^()]*(?:\([^()]*\)[^()]*)*)\)/gi)) {
         // rotate3d(x, y, z, angle): only the angle is a tilt.
@@ -120,7 +133,7 @@ describe("tokenViolations", () => {
         box-shadow: var(--shadow-plate); rotate: var(--tilt-1); font-family: "Rose Red", sans-serif; }
         a:hover { box-shadow: var(--shadow-pressed) !important; transform: rotate(var(--tilt-1)); }
         .icon { background: url("data:image/svg+xml,%3Csvg fill='%23fff'%3E") }
-        .flat { box-shadow: none; rotate: none; }`),
+        .flat { box-shadow: none; rotate: none; text-shadow: none; }`),
     ).toEqual([]);
   });
 
@@ -179,6 +192,31 @@ describe("tokenViolations", () => {
   test.each(["rotateX(10deg)", "rotateY(10deg)", "rotateZ(10deg)", "rotate3d(0, 0, 1, 10deg)"])("rejects %s", (fn) => {
     expect(check(`.a { transform: ${fn}; }`)).toEqual([
       `page.css: "transform: ${fn}" rotates by "10deg", which isn't a tilt token; use var(--tilt-…) from tokens.css`,
+    ]);
+  });
+
+  test("allows rotate about an axis by a tilt token", () => {
+    expect(check(".a { rotate: z var(--tilt-1); }")).toEqual([]);
+  });
+
+  test.each(["Canvas", "LinkText", "AccentColor"])("rejects the system colour %s", (value) => {
+    expect(check(`p { color: ${value}; }`)).toEqual([
+      `page.css: "color: ${value}" writes a raw colour; use a colour token from tokens.css`,
+    ]);
+  });
+
+  test.each(["text-shadow: 1px 1px 0 var(--bg)", "filter: drop-shadow(var(--shadow-plate))"])(
+    "rejects the shadow in %s",
+    (decl) => {
+      expect(check(`p { ${decl}; }`)).toEqual([
+        `page.css: "${decl}" isn't allowed; the only shadows are the var(--shadow-…) tokens, on box-shadow`,
+      ]);
+    },
+  );
+
+  test.each(["skew(5deg)", "skewX(5deg)", "matrix(1, 0.1, 0, 1, 0, 0)"])("rejects %s", (fn) => {
+    expect(check(`.a { transform: ${fn}; }`)).toEqual([
+      `page.css: "transform: ${fn}" bends the grid; the only angles are the var(--tilt-…) tokens, on rotate`,
     ]);
   });
 

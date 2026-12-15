@@ -13,6 +13,13 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
 h1,
 h2,
 h3,
@@ -40,12 +47,6 @@ h2 {
 
 h3 {
   font-size: var(--text-md);
-}
-
-input,
-select,
-textarea {
-  font: inherit;
 }
 
 a {
