@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Log a cook - Recipe box</title>
+  <!--STYLE-->
+</head>
+<body>
+  <!--TOPBAR-->
+  <main>
+    <a class="back" href="box.html">Recipe box</a>
+    <h1>Log a cook</h1>
+    <form class="form" novalidate>
+      <div class="field">
+        <label for="recipe">Recipe</label>
+        <select id="recipe"><option>Chicken thighs with lemon</option><option>Miso butter noodles</option><option>New recipe…</option></select>
+      </div>
+      <div class="field">
+        <label for="date">Date</label>
+        <input id="date" type="date" value="2026-03-12" />
+      </div>
+      <fieldset class="field">
+        <legend>Who cooked</legend>
+        <label class="check"><input type="checkbox" checked /> Sam</label>
+        <label class="check"><input type="checkbox" checked /> Alex</label>
+      </fieldset>
+      <div class="field">
+        <label for="changes">What you changed</label>
+        <textarea id="changes" rows="3" aria-describedby="changes-hint"></textarea>
+        <span class="hint" id="changes-hint">Optional. "Used thighs, doubled garlic."</span>
+      </div>
+      <fieldset class="field">
+        <legend>Your stars</legend>
+        <span class="star-input">
+          <input type="radio" name="stars" id="st1" value="1" /><label for="st1"><span class="visually-hidden">1 star</span></label>
+          <input type="radio" name="stars" id="st2" value="2" /><label for="st2"><span class="visually-hidden">2 stars</span></label>
+          <input type="radio" name="stars" id="st3" value="3" /><label for="st3"><span class="visually-hidden">3 stars</span></label>
+          <input type="radio" name="stars" id="st4" value="4" /><label for="st4"><span class="visually-hidden">4 stars</span></label>
+          <input type="radio" name="stars" id="st5" value="5" /><label for="st5"><span class="visually-hidden">5 stars</span></label>
+        </span>
+        <span class="error">Pick from 1 to 5 stars, or leave it for later.</span>
+      </fieldset>
+      <div class="field">
+        <label for="photos">Photos</label>
+        <input id="photos" type="file" accept="image/*" multiple aria-describedby="photos-hint" />
+        <span class="hint" id="photos-hint">Up to 6.</span>
+      </div>
+      <p class="actions"><button class="btn" type="submit">Save cook</button> <a class="btn btn--secondary" href="box.html">Cancel</a></p>
+    </form>
+  </main>
+</body>
+</html>
