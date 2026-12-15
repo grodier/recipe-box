@@ -923,8 +923,8 @@ main:has(#view-grid:checked) .list__title { font-size: 1.0625rem; overflow-wrap:
 }
 .gallery li { --magnet: var(--magnet-small); --tilt: -2deg; --magnet-colour: var(--accent); }
 .gallery li:nth-child(4n+2) { --tilt: 1.5deg; --magnet-colour: var(--tomato); }
-.gallery li:nth-child(4n+3) { --tilt: -1deg; --magnet-colour: var(--sage); }
-.gallery li:nth-child(4n) { --tilt: 2.5deg; --magnet-colour: var(--tomato); }
+.gallery li:nth-child(4n+3) { --tilt: 2.5deg; --magnet-colour: var(--sage); }
+.gallery li:nth-child(4n) { --tilt: -1deg; --magnet-colour: var(--tomato); }
 .gallery li::before { top: calc(var(--magnet) / -2 - 3px); }
 .gallery img {
   width: 100%;
