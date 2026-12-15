@@ -7,7 +7,6 @@ import (
 	"log/slog"
 	"testing"
 
-	"github.com/grodier/recipe-box/internal/account"
 	"github.com/grodier/recipe-box/internal/psql/psqltest"
 	"github.com/grodier/recipe-box/internal/space"
 	"github.com/grodier/recipe-box/migrations"
@@ -32,9 +31,6 @@ func TestSpaceStorePersonal(t *testing.T) {
 	}
 	if got.ID == "" || got.Kind != space.Personal || got.Name != "Personal" {
 		t.Errorf("Personal() = %+v, want a personal space named Personal", got)
-	}
-	if want := []account.Account{{ID: id, Name: "Ada"}}; len(got.Members) != 1 || got.Members[0] != want[0] {
-		t.Errorf("Personal() members = %+v, want only %+v", got.Members, want)
 	}
 
 	if _, err := (&SpaceStore{DB: db}).Personal(ctx, "00000000-0000-0000-0000-000000000000"); !errors.Is(err, space.ErrNotFound) {
@@ -128,11 +124,24 @@ func TestSpacesMigrationGivesExistingAccountsAPersonalSpace(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := (&SpaceStore{DB: db}).Personal(ctx, id)
+	var members []string
+	rows, err := db.Query(`SELECT m.account_id FROM spaces s JOIN space_members m ON m.space_id = s.id
+		WHERE s.kind = 'personal' AND s.owner_id = $1`, id)
 	if err != nil {
-		t.Fatalf("an account made before the migration has no personal space after it: %v", err)
+		t.Fatal(err)
 	}
-	if len(got.Members) != 1 || got.Members[0].ID != id {
-		t.Errorf("its personal space's members = %+v, want only the account", got.Members)
+	defer rows.Close()
+	for rows.Next() {
+		var m string
+		if err := rows.Scan(&m); err != nil {
+			t.Fatal(err)
+		}
+		members = append(members, m)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	if len(members) != 1 || members[0] != id {
+		t.Errorf("an account made before the migration has personal space members %v after it, want only %s", members, id)
 	}
 }

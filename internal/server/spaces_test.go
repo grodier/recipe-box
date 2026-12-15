@@ -17,8 +17,11 @@ func TestSignUpCreatesPersonalSpace(t *testing.T) {
 	if name, _ := p.element(t, "space-name"); strings.TrimSpace(name) != "Personal" {
 		t.Errorf("space name = %q, want Personal", name)
 	}
-	if members, _ := p.element(t, "members"); strings.TrimSpace(members) != "Ada Lovelace" {
-		t.Errorf("members = %q, want only Ada Lovelace", members)
+	if note, _ := p.element(t, "space-note"); strings.TrimSpace(note) != "Only you can see this space." {
+		t.Errorf("space note = %q, want it to say only you can see it", note)
+	}
+	if strings.Contains(p.body, "Members") {
+		t.Errorf("Personal lists members, but only its owner can be in it:\n%s", p.body)
 	}
 	p.wantText(t, "<title>Personal - Recipe box</title>")
 

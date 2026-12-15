@@ -47,6 +47,13 @@ type SpaceStore interface {
 	Personal(ctx context.Context, accountID string) (space.Space, error)
 }
 
+// Stores are where the server reads and writes the app's data. Tests of pages
+// that need no data can leave them nil.
+type Stores struct {
+	Accounts AccountStore
+	Spaces   SpaceStore
+}
+
 type Server struct {
 	config       Config
 	signupEmails map[string]bool
@@ -65,7 +72,7 @@ type Server struct {
 
 // New panics if the embedded build or templates don't load: both are compiled
 // in, so that's a build error.
-func New(cfg Config, logger *slog.Logger, sessions *scs.SessionManager, accounts AccountStore, spaces SpaceStore) *Server {
+func New(cfg Config, logger *slog.Logger, sessions *scs.SessionManager, stores Stores) *Server {
 	static := assets.MustLoad(web.Dist)
 	funcs := template.FuncMap{"assets": static.Tags}
 	signupEmails := map[string]bool{}
@@ -79,8 +86,8 @@ func New(cfg Config, logger *slog.Logger, sessions *scs.SessionManager, accounts
 		signupEmails: signupEmails,
 		logger:       logger,
 		sessions:     sessions,
-		accounts:     accounts,
-		spaces:       spaces,
+		accounts:     stores.Accounts,
+		spaces:       stores.Spaces,
 		static:       static,
 		templates:    template.Must(template.New("").Funcs(funcs).ParseFS(ui.Templates, "templates/*.html")),
 

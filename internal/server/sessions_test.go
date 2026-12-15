@@ -16,7 +16,7 @@ func newSessionRouter(t *testing.T, env string) *chi.Mux {
 	t.Helper()
 	db := psqltest.NewDB(t)
 	sm := NewSessionManager(db, env)
-	r := New(Config{Env: env}, slog.New(slog.NewTextHandler(io.Discard, nil)), sm, nil, nil).Handler().(*chi.Mux)
+	r := New(Config{Env: env}, slog.New(slog.NewTextHandler(io.Discard, nil)), sm, Stores{}).Handler().(*chi.Mux)
 	r.Get("/test/put", func(w http.ResponseWriter, r *http.Request) {
 		sm.Put(r.Context(), "dish", "carbonara")
 	})

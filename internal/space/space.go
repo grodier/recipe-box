@@ -2,11 +2,7 @@
 // people and records that share one recipe box and calendar.
 package space
 
-import (
-	"errors"
-
-	"github.com/grodier/recipe-box/internal/account"
-)
+import "errors"
 
 type Kind string
 
@@ -24,10 +20,9 @@ const (
 
 // A Space's ID is internal: pages never show it.
 type Space struct {
-	ID      string
-	Kind    Kind
-	Name    string
-	Members []account.Account
+	ID   string
+	Kind Kind
+	Name string
 }
 
 var ErrNotFound = errors.New("space not found")

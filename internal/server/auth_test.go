@@ -50,7 +50,7 @@ func newBrowserWith(t *testing.T, cfg Config, opts browserOptions) *browser {
 	if logs == nil {
 		logs = io.Discard
 	}
-	r := New(cfg, slog.New(slog.NewTextHandler(logs, nil)), sm, accounts, &psql.SpaceStore{DB: db}).Handler().(*chi.Mux)
+	r := New(cfg, slog.New(slog.NewTextHandler(logs, nil)), sm, Stores{Accounts: accounts, Spaces: &psql.SpaceStore{DB: db}}).Handler().(*chi.Mux)
 	r.Get("/test/visit", func(w http.ResponseWriter, r *http.Request) { sm.Put(r.Context(), "visited", true) })
 	srv := httptest.NewServer(r)
 	t.Cleanup(srv.Close)
@@ -350,7 +350,7 @@ func TestSignUpRefused(t *testing.T) {
 				t.Errorf("POST /signup = %d at %s, want 403 at /signup", p.status, p.path)
 			}
 			text, links := p.element(t, "invite-only")
-			if want := "Recipe box is invite-only. Ask someone in a household for an invite link."; !strings.Contains(text, want) {
+			if want := "Recipe box is invite-only. To join, ask someone who already uses it to send you an invite link."; !strings.Contains(text, want) {
 				t.Errorf("page says %q, want %q", text, want)
 			}
 			if !slices.Contains(links, "/login") {

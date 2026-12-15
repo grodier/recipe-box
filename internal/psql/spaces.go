@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/grodier/recipe-box/internal/account"
 	"github.com/grodier/recipe-box/internal/space"
 )
 
@@ -31,8 +30,8 @@ func createPersonalSpace(ctx context.Context, tx *sql.Tx, accountID string) erro
 	return nil
 }
 
-// Personal returns the personal space of the account with accountID, with
-// its members, or space.ErrNotFound.
+// Personal returns the personal space of the account with accountID, or
+// space.ErrNotFound.
 func (s *SpaceStore) Personal(ctx context.Context, accountID string) (space.Space, error) {
 	sp := space.Space{Kind: space.Personal, Name: space.PersonalName}
 	err := s.DB.QueryRowContext(ctx,
@@ -41,25 +40,5 @@ func (s *SpaceStore) Personal(ctx context.Context, accountID string) (space.Spac
 	if errors.Is(err, sql.ErrNoRows) {
 		return space.Space{}, space.ErrNotFound
 	}
-	if err != nil {
-		return space.Space{}, err
-	}
-
-	rows, err := s.DB.QueryContext(ctx, `
-		SELECT a.id, a.name
-		FROM space_members m JOIN accounts a ON a.id = m.account_id
-		WHERE m.space_id = $1
-		ORDER BY m.created_at, a.name`, sp.ID)
-	if err != nil {
-		return space.Space{}, err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var a account.Account
-		if err := rows.Scan(&a.ID, &a.Name); err != nil {
-			return space.Space{}, err
-		}
-		sp.Members = append(sp.Members, a)
-	}
-	return sp, rows.Err()
+	return sp, err
 }
