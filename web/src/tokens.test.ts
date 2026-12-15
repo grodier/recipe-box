@@ -33,7 +33,7 @@ const COLOUR_FUNCTION = /(?<![-\w])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)
 const COLOUR_WORD = new RegExp(`(?<![-\\w])(?:${COLOUR_WORDS.join("|")})(?![-\\w])`, "i");
 // Colour words are only colours here; elsewhere "field" or "mark" can be a name.
 const TAKES_COLOUR =
-  /^(?:--.*|color|.*-color|background.*|border.*|outline.*|text-decoration.*|column-rule.*|fill|stroke|box-shadow|-webkit-box-shadow|text-shadow)$/;
+  /^(?:--.*|color|.*-color|background.*|border.*|outline.*|text-decoration.*|column-rule.*|mask.*|list-style.*|content|text-emphasis.*|-webkit-text-stroke.*|fill|stroke|box-shadow|-webkit-box-shadow|text-shadow)$/;
 const DARK_MODE = /prefers-color-scheme\s*:\s*dark/i;
 
 // Comments go; url() and quoted strings are emptied, so colours inside inline
@@ -204,6 +204,12 @@ describe("tokenViolations", () => {
 
   test.each(["z var(--tilt-1)", "var(--tilt-1) z", "0 0 1 var(--tilt-1)"])("allows rotate: %s", (value) => {
     expect(check(`.a { rotate: ${value}; }`)).toEqual([]);
+  });
+
+  test("rejects a colour word inside a gradient", () => {
+    expect(check(".a { mask-image: linear-gradient(black, transparent); }")).toEqual([
+      `page.css: "mask-image: linear-gradient(black, transparent)" writes a raw colour; use a colour token from tokens.css`,
+    ]);
   });
 
   test.each(["grid-area: field", "animation: highlight 1s", "view-transition-name: mark"])(
