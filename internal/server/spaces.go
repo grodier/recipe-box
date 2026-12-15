@@ -7,8 +7,6 @@ import (
 	"github.com/grodier/recipe-box/internal/space"
 )
 
-const personalSpacePath = "/spaces/" + space.PersonalKey
-
 type spacePage struct {
 	Account account.Account
 	Space   space.Space

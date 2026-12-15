@@ -30,7 +30,7 @@ func (s *Server) Handler() http.Handler {
 		r.Group(func(r chi.Router) {
 			r.Use(s.requireAccount, noStore)
 			r.Get("/", s.homeHandler)
-			r.Get(personalSpacePath, s.personalSpaceHandler)
+			r.Get("/spaces/self", s.personalSpaceHandler)
 		})
 	})
 	return r

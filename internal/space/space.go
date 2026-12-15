@@ -11,12 +11,8 @@ const (
 	Shared   Kind = "shared"
 )
 
-const (
-	// PersonalKey is the personal space's key in page addresses, as in atproto.
-	PersonalKey = "self"
-	// PersonalName is how the personal space is shown. It can't be renamed.
-	PersonalName = "Personal"
-)
+// PersonalName is how the personal space is shown. It can't be renamed.
+const PersonalName = "Personal"
 
 // A Space's ID is internal: pages never show it.
 type Space struct {
