@@ -8,7 +8,6 @@ variants = sys.argv[1:] or sorted(d for d in os.listdir(f"{ROOT}/variants") if o
 out = f"{ROOT}/out"
 os.makedirs(out, exist_ok=True)
 shutil.copytree(f"{ROOT}/img", f"{out}/img", dirs_exist_ok=True)
-topbar = open(f"{ROOT}/pages/_topbar.html").read()
 
 def proto_bar(v, page):
     vs = " ".join(f'<a href="../{x}/{page}.html" data-keep {"style=font-weight:700;text-decoration:underline" if x == v else ""}>{x.upper()}</a>' for x in variants)
@@ -26,10 +25,15 @@ for v in variants:
     d = f"{out}/{v}"
     os.makedirs(d, exist_ok=True)
     for f in os.listdir(f"{ROOT}/variants/{v}"):
+        if f in ("pages", "_topbar.html", "PRINCIPLES.md"):
+            continue
         src = f"{ROOT}/variants/{v}/{f}"
         (shutil.copytree(src, f"{d}/{f}", dirs_exist_ok=True) if os.path.isdir(src) else shutil.copy(src, d))
+    vt = f"{ROOT}/variants/{v}/_topbar.html"
+    topbar = open(vt).read() if os.path.isfile(vt) else open(f"{ROOT}/pages/_topbar.html").read()
     for p in PAGES:
-        html = open(f"{ROOT}/pages/{p}.html").read()
+        vp = f"{ROOT}/variants/{v}/pages/{p}.html"
+        html = open(vp if os.path.isfile(vp) else f"{ROOT}/pages/{p}.html").read()
         html = html.replace("<!--STYLE-->", '<link rel="stylesheet" href="style.css" />')
         def tb(m):
             which = m.group(1)
