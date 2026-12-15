@@ -31,9 +31,9 @@ windowframe windowtext`.split(/\s+/);
 const HEX = /#[0-9a-f]{3,8}\b/i;
 const COLOUR_FUNCTION = /(?<![-\w])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/i;
 const COLOUR_WORD = new RegExp(`(?<![-\\w])(?:${COLOUR_WORDS.join("|")})(?![-\\w])`, "i");
-// Colour words are only colours here; elsewhere "field" or "mark" can be a name.
+// Colour words are only colours here and in gradients; elsewhere "field" or "mark" can be a name.
 const TAKES_COLOUR =
-  /^(?:--.*|color|.*-color|background.*|border.*|outline.*|text-decoration.*|column-rule.*|mask.*|list-style.*|content|text-emphasis.*|-webkit-text-stroke.*|fill|stroke|box-shadow|-webkit-box-shadow|text-shadow)$/;
+  /^(?:--.*|color|.*-color|background.*|border.*|outline.*|text-decoration.*|column-rule.*|text-emphasis.*|-webkit-text-stroke.*|fill|stroke|box-shadow|-webkit-box-shadow|text-shadow)$/;
 const DARK_MODE = /prefers-color-scheme\s*:\s*dark/i;
 
 // Comments go; url() and quoted strings are emptied, so colours inside inline
@@ -79,7 +79,11 @@ function tokenViolations(files: Record<string, string>): string[] {
       if (/^--(?:shadow|tilt|lift)-/.test(property)) {
         problems.push(`${at} redefines a token; shadow, lift and tilt tokens live only in ${TOKENS_FILE}`);
       }
-      if (HEX.test(value) || COLOUR_FUNCTION.test(value) || (TAKES_COLOUR.test(property) && COLOUR_WORD.test(value))) {
+      if (
+        HEX.test(value) ||
+        COLOUR_FUNCTION.test(value) ||
+        ((TAKES_COLOUR.test(property) || /gradient\(/i.test(value)) && COLOUR_WORD.test(value))
+      ) {
         problems.push(`${at} writes a raw colour; use a colour token from ${TOKENS_FILE}`);
       }
       if (/^(?:-webkit-)?box-shadow$/.test(property) && value !== "none" && !isToken(value, shadows)) {
@@ -206,18 +210,24 @@ describe("tokenViolations", () => {
     expect(check(`.a { rotate: ${value}; }`)).toEqual([]);
   });
 
-  test("rejects a colour word inside a gradient", () => {
-    expect(check(".a { mask-image: linear-gradient(black, transparent); }")).toEqual([
-      `page.css: "mask-image: linear-gradient(black, transparent)" writes a raw colour; use a colour token from tokens.css`,
-    ]);
-  });
-
-  test.each(["grid-area: field", "animation: highlight 1s", "view-transition-name: mark"])(
-    "allows the colour word as a name in %s",
-    (decl) => {
-      expect(check(`.a { ${decl}; }`)).toEqual([]);
+  test.each(["mask-image", "list-style-image", "content", "border-image-source"])(
+    "rejects a colour word inside a gradient in %s",
+    (property) => {
+      expect(check(`.a { ${property}: linear-gradient(black, transparent); }`)).toEqual([
+        `page.css: "${property}: linear-gradient(black, transparent)" writes a raw colour; use a colour token from tokens.css`,
+      ]);
     },
   );
+
+  test.each([
+    "grid-area: field",
+    "animation: highlight 1s",
+    "view-transition-name: mark",
+    "content: counter(mark)",
+    "list-style: highlight inside",
+  ])("allows the colour word as a name in %s", (decl) => {
+    expect(check(`.a { ${decl}; }`)).toEqual([]);
+  });
 
   test.each(["Canvas", "LinkText", "AccentColor", "WindowText"])("rejects the system colour %s", (value) => {
     expect(check(`p { color: ${value}; }`)).toEqual([
