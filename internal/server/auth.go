@@ -94,7 +94,7 @@ type signupPage struct {
 
 func (s *Server) signupHandler(w http.ResponseWriter, r *http.Request) {
 	if _, ok := currentAccount(r); ok {
-		http.Redirect(w, r, personalSpacePath, http.StatusSeeOther)
+		http.Redirect(w, r, "/", http.StatusSeeOther)
 		return
 	}
 	s.render(w, r, http.StatusOK, "signup.html", signupPage{})
@@ -139,7 +139,7 @@ func (s *Server) signupFormHandler(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	http.Redirect(w, r, personalSpacePath, http.StatusSeeOther)
+	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
 type loginForm struct {
@@ -153,7 +153,7 @@ type loginPage struct {
 
 func (s *Server) loginHandler(w http.ResponseWriter, r *http.Request) {
 	if _, ok := currentAccount(r); ok {
-		http.Redirect(w, r, personalSpacePath, http.StatusSeeOther)
+		http.Redirect(w, r, "/", http.StatusSeeOther)
 		return
 	}
 	s.render(w, r, http.StatusOK, "login.html", loginPage{})
@@ -208,7 +208,7 @@ func (s *Server) loginFormHandler(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	http.Redirect(w, r, personalSpacePath, http.StatusSeeOther)
+	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
 func (s *Server) logoutHandler(w http.ResponseWriter, r *http.Request) {
