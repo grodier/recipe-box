@@ -66,10 +66,10 @@ function tokenViolations(files: Record<string, string>): string[] {
     if (file === TOKENS_FILE) continue;
 
     for (const { property, value } of declarations(css)) {
-      if (/^--(?:shadow|tilt|lift)-/.test(property)) {
-        problems.push(`"${property}" is defined in ${file}; shadow and tilt tokens live only in ${TOKENS_FILE}`);
-      }
       const at = `${file}: "${property}: ${value}"`;
+      if (/^--(?:shadow|tilt|lift)-/.test(property)) {
+        problems.push(`${at} redefines a token; shadow, lift and tilt tokens live only in ${TOKENS_FILE}`);
+      }
       if (HEX.test(value) || COLOUR_FUNCTION.test(value) || NAMED.test(value)) {
         problems.push(`${at} writes a raw colour; use a colour token from ${TOKENS_FILE}`);
       }
@@ -79,7 +79,9 @@ function tokenViolations(files: Record<string, string>): string[] {
       if (property === "rotate" && value !== "none" && !isToken(value, tilts)) {
         problems.push(`${at} isn't a tilt token; use var(--tilt-…) from ${TOKENS_FILE}`);
       }
-      for (const [, angle] of value.matchAll(/(?<![-\w])rotate(?:x|y|z|3d)?\(([^()]*(?:\([^()]*\)[^()]*)*)\)/gi)) {
+      for (const [, args] of value.matchAll(/(?<![-\w])rotate(?:x|y|z|3d)?\(([^()]*(?:\([^()]*\)[^()]*)*)\)/gi)) {
+        // rotate3d(x, y, z, angle): only the angle is a tilt.
+        const angle = args.split(",").at(-1)?.trim() ?? "";
         if (!isToken(angle, tilts)) {
           problems.push(`${at} rotates by "${angle}", which isn't a tilt token; use var(--tilt-…) from ${TOKENS_FILE}`);
         }
@@ -162,17 +164,26 @@ describe("tokenViolations", () => {
     ]);
   });
 
-  test("rejects a shadow or tilt token redefined outside the tokens file", () => {
-    expect(check(".card { --tilt-1: 5deg; }")).toEqual([
-      `"--tilt-1" is defined in page.css; shadow and tilt tokens live only in tokens.css`,
+  test.each(["--shadow-plate", "--lift-plate", "--tilt-1"])("rejects %s redefined outside the tokens file", (name) => {
+    expect(check(`.card { ${name}: 5px; }`)).toEqual([
+      `page.css: "${name}: 5px" redefines a token; shadow, lift and tilt tokens live only in tokens.css`,
     ]);
   });
 
-  test("rejects a prefixed shadow and every rotate function", () => {
-    expect(check(".a { -webkit-box-shadow: 1px 1px 0 var(--bg); transform: rotateX(10deg); }")).toEqual([
+  test("rejects a prefixed shadow", () => {
+    expect(check(".a { -webkit-box-shadow: 1px 1px 0 var(--bg); }")).toEqual([
       `page.css: "-webkit-box-shadow: 1px 1px 0 var(--bg)" isn't a shadow token; use var(--shadow-…) from tokens.css or none`,
-      `page.css: "transform: rotateX(10deg)" rotates by "10deg", which isn't a tilt token; use var(--tilt-…) from tokens.css`,
     ]);
+  });
+
+  test.each(["rotateX(10deg)", "rotateY(10deg)", "rotateZ(10deg)", "rotate3d(0, 0, 1, 10deg)"])("rejects %s", (fn) => {
+    expect(check(`.a { transform: ${fn}; }`)).toEqual([
+      `page.css: "transform: ${fn}" rotates by "10deg", which isn't a tilt token; use var(--tilt-…) from tokens.css`,
+    ]);
+  });
+
+  test("allows rotate3d by a tilt token", () => {
+    expect(check(".a { transform: rotate3d(0, 0, 1, var(--tilt-1)); }")).toEqual([]);
   });
 
   test("rejects a raw colour in a custom property outside the tokens file", () => {
