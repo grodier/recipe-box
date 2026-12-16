@@ -13,7 +13,11 @@ import (
 	"strings"
 )
 
-const Entry = "src/main.ts"
+// The build's two entries: every page links the stylesheet, then the script.
+const (
+	Stylesheet = "src/styles.css"
+	Script     = "src/main.ts"
+)
 
 const staticPrefix = "/static/"
 
@@ -45,9 +49,16 @@ func Load(fsys fs.FS) (*Assets, error) {
 	if err := json.Unmarshal(b, &manifest); err != nil {
 		return nil, fmt.Errorf("parse .vite/manifest.json: %w", err)
 	}
-	entry, ok := manifest[Entry]
+	stylesheet, ok := manifest[Stylesheet]
 	if !ok {
-		return nil, fmt.Errorf(".vite/manifest.json has no %s", Entry)
+		return nil, fmt.Errorf(".vite/manifest.json has no %s", Stylesheet)
+	}
+	script, ok := manifest[Script]
+	if !ok {
+		return nil, fmt.Errorf(".vite/manifest.json has no %s", Script)
+	}
+	if len(script.CSS) > 0 {
+		return nil, fmt.Errorf("%s imports CSS; stylesheets are an entry of their own, so @import it from %s instead", Script, Stylesheet)
 	}
 
 	a := &Assets{fsys: fsys, versions: map[string]string{}}
@@ -73,17 +84,13 @@ func Load(fsys fs.FS) (*Assets, error) {
 		return nil, err
 	}
 
-	var tags []string
-	for _, f := range append(entry.CSS, entry.File) {
-		if _, ok := a.versions[f]; !ok {
-			return nil, fmt.Errorf(".vite/manifest.json: %s names a missing file %q", Entry, f)
+	for _, src := range []string{Stylesheet, Script} {
+		if f := manifest[src].File; a.versions[f] == "" {
+			return nil, fmt.Errorf(".vite/manifest.json: %s names a missing file %q", src, f)
 		}
 	}
-	for _, css := range entry.CSS {
-		tags = append(tags, fmt.Sprintf(`<link rel="stylesheet" href="%s" />`, html.EscapeString(staticPrefix+css)))
-	}
-	tags = append(tags, fmt.Sprintf(`<script type="module" src="%s"></script>`, html.EscapeString(staticPrefix+entry.File)))
-	a.tags = template.HTML(strings.Join(tags, "\n  "))
+	a.tags = template.HTML(fmt.Sprintf(`<link rel="stylesheet" href="%s" />`+"\n  "+`<script type="module" src="%s"></script>`,
+		html.EscapeString(staticPrefix+stylesheet.File), html.EscapeString(staticPrefix+script.File)))
 	return a, nil
 }
 

@@ -10,10 +10,10 @@ import (
 
 func testBuild() fstest.MapFS {
 	return fstest.MapFS{
-		".vite/manifest.json": {Data: []byte(`{"src/main.ts":{"file":"assets/main-abc.js","css":["assets/main-def.css"]}}`)},
-		"assets/main-abc.js":  {Data: []byte("console.log(1)")},
-		"assets/main-def.css": {Data: []byte("body{}")},
-		"robots.txt":          {Data: []byte("User-agent: *")},
+		".vite/manifest.json":   {Data: []byte(`{"src/styles.css":{"file":"assets/styles-def.css"},"src/main.ts":{"file":"assets/main-abc.js"}}`)},
+		"assets/main-abc.js":    {Data: []byte("console.log(1)")},
+		"assets/styles-def.css": {Data: []byte("body{}")},
+		"robots.txt":            {Data: []byte("User-agent: *")},
 	}
 }
 
@@ -22,7 +22,7 @@ func TestTags(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `<link rel="stylesheet" href="/static/assets/main-def.css" />` + "\n  " +
+	want := `<link rel="stylesheet" href="/static/assets/styles-def.css" />` + "\n  " +
 		`<script type="module" src="/static/assets/main-abc.js"></script>`
 	if got := string(a.Tags()); got != want {
 		t.Errorf("Tags() =\n%s\nwant\n%s", got, want)
@@ -31,9 +31,18 @@ func TestTags(t *testing.T) {
 
 func TestLoadMissingFile(t *testing.T) {
 	build := testBuild()
-	delete(build, "assets/main-def.css")
-	if _, err := Load(build); err == nil || !strings.Contains(err.Error(), "assets/main-def.css") {
+	delete(build, "assets/styles-def.css")
+	if _, err := Load(build); err == nil || !strings.Contains(err.Error(), "assets/styles-def.css") {
 		t.Errorf("got %v; want an error naming the missing file", err)
+	}
+}
+
+func TestLoadScriptImportsCSS(t *testing.T) {
+	build := testBuild()
+	build[".vite/manifest.json"] = &fstest.MapFile{Data: []byte(
+		`{"src/styles.css":{"file":"assets/styles-def.css"},"src/main.ts":{"file":"assets/main-abc.js","css":["assets/main-xyz.css"]}}`)}
+	if _, err := Load(build); err == nil || !strings.Contains(err.Error(), "src/main.ts imports CSS") {
+		t.Errorf("got %v; want an error saying the script imports CSS", err)
 	}
 }
 
@@ -48,7 +57,7 @@ func TestServe(t *testing.T) {
 		cache     string
 		wantBytes string
 	}{
-		{"/static/assets/main-def.css", true, "public, max-age=31536000, immutable", "body{}"},
+		{"/static/assets/styles-def.css", true, "public, max-age=31536000, immutable", "body{}"},
 		{"/static/robots.txt", true, "no-cache", "User-agent: *"},
 		{"/static/.vite/manifest.json", false, "", ""},
 		{"/static/assets/", false, "", ""},

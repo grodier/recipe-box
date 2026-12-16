@@ -10,7 +10,8 @@ export default defineConfig({
     emptyOutDir: true,
     manifest: true,
     rolldownOptions: {
-      input: ["src/main.ts"],
+      // Stylesheets are entries of their own, never imported by scripts.
+      input: ["src/styles.css", "src/main.ts"],
     },
   },
   test: {
