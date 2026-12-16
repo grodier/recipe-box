@@ -14,6 +14,12 @@ const PAGES: { name: string; loggedIn: boolean; open: (page: Page) => Promise<un
     open: (page) => submit(page, "/login", { email: SAMPLE.email, password: "not-the-password" }),
   },
   { name: "signup", loggedIn: false, open: (page) => page.goto("/signup") },
+  // The invited email, so the reply is the form with its field errors, not invite-only.
+  {
+    name: "signup-error",
+    loggedIn: false,
+    open: (page) => submit(page, "/signup", { name: "", email: SAMPLE.email, password: "short" }),
+  },
   // Invite-only has no address: it's the reply to signing up with an email not on the list.
   { name: "invite-only", loggedIn: false, open: (page) => signUp(page, "outsider@example.com") },
   { name: "parts", loggedIn: false, open: (page) => page.goto("/dev/parts") },
