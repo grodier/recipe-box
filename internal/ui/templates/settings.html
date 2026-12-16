@@ -6,7 +6,6 @@
 <body>
   {{template "topbar" .Bar}}
   <main>
-    <a class="back" id="back" href="/spaces/self">{{.Bar.Space.Name}}</a>
     <h1>Settings</h1>
     {{template "account" .Bar.Account}}
     <form class="settings__logout" action="/logout" method="post">

@@ -83,9 +83,6 @@ func TestTopBarAndSettings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if back := find(doc, hasID("back")); back == nil || strings.TrimSpace(textOf(back)) != "Personal" || attr(back, "href") != "/spaces/self" {
-		t.Errorf("Settings has no back link saying Personal to /spaces/self:\n%s", settings.body)
-	}
 	form := find(doc, func(n *xhtml.Node) bool { return n.Data == "form" })
 	if form == nil || attr(form, "method") != "post" || strings.TrimSpace(textOf(form)) != "Log out" {
 		t.Fatalf("Settings has no post form saying Log out:\n%s", settings.body)

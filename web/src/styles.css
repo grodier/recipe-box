@@ -501,10 +501,6 @@ body:has(> .topbar) {
   margin-top: var(--space-xl);
 }
 
-.topbar + main > .back {
-  margin-bottom: var(--space-l);
-}
-
 .avatar {
   display: inline-grid;
   place-items: center;
