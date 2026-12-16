@@ -148,12 +148,13 @@ func (p page) element(t *testing.T, id string) (text string, links []string) {
 		t.Fatalf("%s has no element with id %q:\n%s", p.path, id, p.body)
 	}
 	for a := range n.Descendants() {
-		if a.Type == xhtml.ElementNode && a.Data == "a" {
-			links = append(links, attr(a, "href"))
+		if href := attr(a, "href"); a.Type == xhtml.ElementNode && a.Data == "a" && href != "" {
+			links = append(links, href)
 		}
 	}
 	return textOf(n), links
 }
+
 func find(n *xhtml.Node, match func(*xhtml.Node) bool) *xhtml.Node {
 	for d := range n.Descendants() {
 		if d.Type == xhtml.ElementNode && match(d) {

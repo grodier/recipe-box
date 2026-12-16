@@ -76,6 +76,11 @@ func TestTopBar(t *testing.T) {
 	if avatar := find(summary, func(*xhtml.Node) bool { return true }); avatar == nil || strings.TrimSpace(textOf(avatar)) != "A" {
 		t.Errorf("menu's summary has no avatar showing A:\n%s", p.body)
 	}
+	if attr(summary, "aria-label") != "" || find(summary, func(n *xhtml.Node) bool {
+		return attr(n, "aria-hidden") == "" && strings.TrimSpace(textOf(n)) == "ada Lovelace"
+	}) == nil {
+		t.Errorf("menu's summary isn't named for the account to screen readers:\n%s", p.body)
+	}
 	if name := find(menu, hasID("account-name")); name == nil || strings.TrimSpace(textOf(name)) != "ada Lovelace" {
 		t.Errorf("menu doesn't show the account's name:\n%s", p.body)
 	}
