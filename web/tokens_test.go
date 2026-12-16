@@ -41,7 +41,7 @@ var (
 	cssStrings     = regexp.MustCompile(`"[^"]*"|'[^']*'`)
 	cssDecls       = regexp.MustCompile(`([-\w]+)\s*:\s*([^;{}]+?)\s*[;}]`)
 	important      = regexp.MustCompile(`(?i)\s*!important$`)
-	rotateFunc     = regexp.MustCompile(`(?i)(?:^|[^-\w])rotate\(([^)]*\)?)\)`)
+	rotateFunc     = regexp.MustCompile(`(?i)([-\w]*)rotate\(([^)]*\)?)\)`)
 	singleTokenVar = regexp.MustCompile(`^var\((--[-\w]+)\)$`)
 )
 
@@ -95,7 +95,9 @@ func tokenViolations(byName map[string]string) []string {
 				angles = []string{value}
 			} else {
 				for _, r := range rotateFunc.FindAllStringSubmatch(value, -1) {
-					angles = append(angles, r[1])
+					if r[1] == "" { // a longer name ending in rotate, not rotate()
+						angles = append(angles, r[2])
+					}
 				}
 			}
 			for _, angle := range angles {
@@ -162,7 +164,7 @@ func TestTokenViolations(t *testing.T) {
 			`page.css: "box-shadow: ` + value + `" isn't a shadow token; use var(--shadow-…) from tokens.css or none`,
 		}})
 	}
-	for _, decl := range []string{"rotate: 2deg", "transform: translateY(1px) rotate(-3deg)"} {
+	for _, decl := range []string{"rotate: 2deg", "transform: translateY(1px) rotate(-3deg)", "transform: rotate(var(--tilt-1))rotate(5deg)"} {
 		tests = append(tests, testCase{"rejects " + decl, ".photo { " + decl + "; }", []string{
 			`page.css: "` + decl + `" isn't a tilt token; use var(--tilt-…) from tokens.css`,
 		}})

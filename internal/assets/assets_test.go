@@ -37,6 +37,19 @@ func TestLoadMissingFile(t *testing.T) {
 	}
 }
 
+func TestLoadMissingEntry(t *testing.T) {
+	for _, entry := range []string{"src/styles.css", "src/main.ts"} {
+		t.Run(entry, func(t *testing.T) {
+			build := testBuild()
+			build[".vite/manifest.json"] = &fstest.MapFile{Data: []byte(
+				strings.Replace(`{"src/styles.css":{"file":"assets/styles-def.css"},"src/main.ts":{"file":"assets/main-abc.js"}}`, entry, "src/other", 1))}
+			if _, err := Load(build); err == nil || !strings.Contains(err.Error(), "has no "+entry) {
+				t.Errorf("got %v; want an error naming %s", err, entry)
+			}
+		})
+	}
+}
+
 func TestLoadScriptImportsCSS(t *testing.T) {
 	build := testBuild()
 	build[".vite/manifest.json"] = &fstest.MapFile{Data: []byte(
