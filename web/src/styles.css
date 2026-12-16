@@ -431,7 +431,6 @@ body:has(> .topbar) {
   white-space: nowrap;
 }
 
-/* Box and Calendar links will sit between the space and the menu. */
 .topbar > .menu {
   margin-left: auto;
 }
@@ -507,9 +506,7 @@ body:has(> .topbar) {
   font-weight: 800;
 }
 
-/* On a computer the column is a strip of fridge cream with rims down its
-   sides, in a kitchen-tan room, painted on the body so it runs the page's
-   full height. */
+/* Painted on the body so the column runs the page's full height. */
 @media (min-width: 48rem) {
   body:has(> .topbar) {
     --column: calc(var(--measure) - 2 * var(--space-l) + 2 * var(--space-2xl));
