@@ -29,8 +29,6 @@ func newSessionRouter(t *testing.T, env string) *chi.Mux {
 func migrated(t *testing.T) {
 	t.Helper()
 	db := psqltest.NewDB(t)
-	// The shared database is migrated before the tests run (make check, CI);
-	// this fails with a clear message if it isn't.
 	var n int
 	if err := db.QueryRow(`SELECT count(*) FROM sessions`).Scan(&n); err != nil {
 		t.Fatalf("the sessions table is missing; run the migrations: %v", err)
@@ -64,9 +62,8 @@ func TestSessionSurvivesRequests(t *testing.T) {
 	if err := psqltest.NewDB(t).QueryRow(`SELECT expiry FROM sessions WHERE token = $1`, token).Scan(&expiry); err != nil {
 		t.Fatalf("the session row isn't in the sessions table: %v", err)
 	}
-	// The second request renewed the idle timeout.
 	if want := time.Now().Add(90 * 24 * time.Hour); expiry.Before(want.Add(-time.Minute)) || expiry.After(want.Add(time.Minute)) {
-		t.Errorf("session expires %v, want about 90 days from now (%v)", expiry, want)
+		t.Errorf("session expires %v, want about 90 days from now (%v), renewed by the second request", expiry, want)
 	}
 }
 

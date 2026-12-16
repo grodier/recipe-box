@@ -80,7 +80,6 @@ try {
 
 async function capture(page: Page, p: (typeof PAGES)[number], width: number) {
   await p.open(page);
-  await page.evaluate(() => document.fonts.ready);
   const file = join(outDir, `${p.name}-${width}.png`);
   await page.screenshot({ path: file, fullPage: true });
   console.log(`saved ${file.slice(root.length + 1)}`);

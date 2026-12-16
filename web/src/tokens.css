@@ -1,4 +1,4 @@
-/* The only file that writes raw colours, shadows and tilts; tokens.test.ts
+/* The only file that writes raw colours, shadows and tilts; web/tokens_test.go
    holds every other stylesheet to that. Tokens are named by job, so dark mode
    can later swap values without renaming. Light only for now. */
 

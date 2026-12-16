@@ -10,10 +10,14 @@ import (
 	"html/template"
 	"io/fs"
 	"net/http"
+	"path"
 	"strings"
 )
 
-const Entry = "src/main.ts"
+const (
+	stylesheetEntry = "src/styles.css"
+	scriptEntry     = "src/main.ts"
+)
 
 const staticPrefix = "/static/"
 
@@ -24,8 +28,9 @@ type Assets struct {
 }
 
 type manifestEntry struct {
-	File string   `json:"file"`
-	CSS  []string `json:"css"`
+	File   string   `json:"file"`
+	CSS    []string `json:"css"`
+	Assets []string `json:"assets"`
 }
 
 func MustLoad(fsys fs.FS) *Assets {
@@ -45,9 +50,16 @@ func Load(fsys fs.FS) (*Assets, error) {
 	if err := json.Unmarshal(b, &manifest); err != nil {
 		return nil, fmt.Errorf("parse .vite/manifest.json: %w", err)
 	}
-	entry, ok := manifest[Entry]
+	stylesheet, ok := manifest[stylesheetEntry]
 	if !ok {
-		return nil, fmt.Errorf(".vite/manifest.json has no %s", Entry)
+		return nil, fmt.Errorf(".vite/manifest.json has no %s", stylesheetEntry)
+	}
+	script, ok := manifest[scriptEntry]
+	if !ok {
+		return nil, fmt.Errorf(".vite/manifest.json has no %s", scriptEntry)
+	}
+	if len(script.CSS) > 0 {
+		return nil, fmt.Errorf("%s imports CSS; stylesheets are an entry of their own, so @import it from %s instead", scriptEntry, stylesheetEntry)
 	}
 
 	a := &Assets{fsys: fsys, versions: map[string]string{}}
@@ -73,16 +85,25 @@ func Load(fsys fs.FS) (*Assets, error) {
 		return nil, err
 	}
 
-	var tags []string
-	for _, f := range append(entry.CSS, entry.File) {
-		if _, ok := a.versions[f]; !ok {
-			return nil, fmt.Errorf(".vite/manifest.json: %s names a missing file %q", Entry, f)
+	for _, src := range []string{stylesheetEntry, scriptEntry} {
+		e := manifest[src]
+		for _, f := range append([]string{e.File}, e.Assets...) {
+			if a.versions[f] == "" {
+				return nil, fmt.Errorf(".vite/manifest.json: %s names a missing file %q", src, f)
+			}
 		}
 	}
-	for _, css := range entry.CSS {
-		tags = append(tags, fmt.Sprintf(`<link rel="stylesheet" href="%s" />`, html.EscapeString(staticPrefix+css)))
+
+	href := func(f string) string { return html.EscapeString(staticPrefix + f) }
+	tags := []string{fmt.Sprintf(`<link rel="stylesheet" href="%s" />`, href(stylesheet.File))}
+	// Why: a font preload needs crossorigin even from the same origin, or the
+	// browser downloads the font twice.
+	for _, f := range stylesheet.Assets {
+		if path.Ext(f) == ".woff2" {
+			tags = append(tags, fmt.Sprintf(`<link rel="preload" href="%s" as="font" type="font/woff2" crossorigin />`, href(f)))
+		}
 	}
-	tags = append(tags, fmt.Sprintf(`<script type="module" src="%s"></script>`, html.EscapeString(staticPrefix+entry.File)))
+	tags = append(tags, fmt.Sprintf(`<script type="module" src="%s"></script>`, href(script.File)))
 	a.tags = template.HTML(strings.Join(tags, "\n  "))
 	return a, nil
 }

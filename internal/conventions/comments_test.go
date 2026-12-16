@@ -23,7 +23,7 @@ func TestCommentsOnlyOnPublicAPI(t *testing.T) {
 		}
 		if d.IsDir() {
 			switch d.Name() {
-			case ".git", "node_modules", "testdata", "web":
+			case ".git", "node_modules", "testdata":
 				return filepath.SkipDir
 			}
 			return nil
@@ -38,7 +38,10 @@ func TestCommentsOnlyOnPublicAPI(t *testing.T) {
 		}
 		rel, _ := filepath.Rel(root, path)
 		for _, name := range unexportedWithComment(f) {
-			found = append(found, rel+":"+strconv.Itoa(fset.Position(name.Pos()).Line)+": "+name.Name)
+			found = append(found, rel+":"+strconv.Itoa(fset.Position(name.Pos()).Line)+": comment on "+name.Name)
+		}
+		for _, c := range bodyComments(f) {
+			found = append(found, rel+":"+strconv.Itoa(fset.Position(c.Pos()).Line)+": comment in a function body")
 		}
 		return nil
 	})
@@ -46,7 +49,7 @@ func TestCommentsOnlyOnPublicAPI(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(found) > 0 {
-		t.Errorf("comments on unexported names:\n\t%s\n\n"+
+		t.Errorf("comments that aren't public API:\n\t%s\n\n"+
 			"Comments go only on public API. Delete these, or start one with \"// Why:\"\n"+
 			"when it says something the code can't.", strings.Join(found, "\n\t"))
 	}
@@ -100,6 +103,70 @@ func bare() {}
 	if strings.Join(got, " ") != strings.Join(want, " ") {
 		t.Errorf("flagged %v, want %v", got, want)
 	}
+}
+
+func TestBodyComments(t *testing.T) {
+	src := `package p
+
+func f() {
+	// Says what the next line does.
+	x := 1 // trailing
+	// Why: the reason stays.
+	//nolint:errcheck
+	g := func() {
+		/* in a closure */
+	}
+	_, _ = x, g
+}
+
+var h = func() {
+	// in a top-level closure
+}
+`
+	fset := token.NewFileSet()
+	f, err := parser.ParseFile(fset, "p.go", src, parser.ParseComments)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, c := range bodyComments(f) {
+		got = append(got, strconv.Itoa(fset.Position(c.Pos()).Line))
+	}
+	want := []string{"4", "5", "9", "15"}
+	if strings.Join(got, " ") != strings.Join(want, " ") {
+		t.Errorf("flagged lines %v, want %v", got, want)
+	}
+}
+
+// Why: a comment inside a function can't be public API, so it must give a
+// reason; the comments of an unexported declaration are checked separately.
+func bodyComments(f *ast.File) []*ast.CommentGroup {
+	var bodies []*ast.BlockStmt
+	ast.Inspect(f, func(n ast.Node) bool {
+		switch fn := n.(type) {
+		case *ast.FuncDecl:
+			if fn.Body != nil {
+				bodies = append(bodies, fn.Body)
+			}
+			return false
+		case *ast.FuncLit:
+			bodies = append(bodies, fn.Body)
+			return false
+		}
+		return true
+	})
+	var out []*ast.CommentGroup
+	for _, c := range f.Comments {
+		for _, b := range bodies {
+			if c.Pos() > b.Lbrace && c.End() < b.Rbrace {
+				if !allowed(c) {
+					out = append(out, c)
+				}
+				break
+			}
+		}
+	}
+	return out
 }
 
 func unexportedWithComment(f *ast.File) []*ast.Ident {

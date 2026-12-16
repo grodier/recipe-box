@@ -6,7 +6,8 @@ import (
 )
 
 func TestStringChecks(t *testing.T) {
-	emoji30 := strings.Repeat("😀", 30) // 30 chars, 120 bytes
+	// Why: 30 characters but 120 bytes, so a check that counted bytes would fail.
+	emoji30 := strings.Repeat("😀", 30)
 
 	tests := []struct {
 		name string
@@ -86,8 +87,8 @@ func TestFirstError(t *testing.T) {
 		})
 	}
 
-	// Templates call it on forms stored by value in an interface, where only
-	// value-receiver methods are in the method set.
+	// Why: templates call it on forms stored by value in an interface, where
+	// only value-receiver methods are in the method set.
 	var form any = struct{ Validator }{v}
 	f, ok := form.(interface{ FirstError(...string) string })
 	if !ok {

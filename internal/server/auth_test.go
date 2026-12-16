@@ -204,13 +204,11 @@ func TestSignUpLogOutLogIn(t *testing.T) {
 	b.post("/logout", nil).wantAt(t, "/login")
 	b.get("/").wantAt(t, "/login")
 
-	// The old token no longer logs anyone in.
 	stale := newBrowser(t, "")
 	u, _ := url.Parse(stale.srv.URL)
 	stale.client.Jar.SetCookies(u, []*http.Cookie{{Name: "session", Value: loggedIn}})
 	stale.get("/").wantAt(t, "/login")
 
-	// Log in with the email in another letter case.
 	b.get("/test/visit")
 	loggedOut := b.sessionCookie()
 	home = b.post("/login", url.Values{"email": {" " + strings.ToUpper(email) + " "}, "password": {pw}})

@@ -1,3 +1,6 @@
+/* Vite inlines this @import, so pages still load one stylesheet. */
+@import "./tokens.css";
+
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;

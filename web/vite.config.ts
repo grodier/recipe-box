@@ -10,7 +10,7 @@ export default defineConfig({
     emptyOutDir: true,
     manifest: true,
     rolldownOptions: {
-      input: ["src/main.ts"],
+      input: ["src/styles.css", "src/main.ts"],
     },
   },
   test: {
