@@ -13,7 +13,7 @@ This repository is public: no Claude session links in commits, PR descriptions o
 - Conventions: follow grodier/rss (Paper Round) until this repo has its own
 - Tracker: GitHub issues (grodier/recipe-box)
 - Knowledge: docs/knowledge/ (GLOSSARY.md, adr/)
-- Screenshots: none yet
+- Screenshots: `make screenshots` (PNGs in screenshots/)
 - Tiers: `tier:auto`, `tier:glance`, `tier:review`
 
 ### Planning before building
