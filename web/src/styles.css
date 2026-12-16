@@ -85,10 +85,6 @@ a:hover {
   margin-top: var(--space-2xl);
 }
 
-.parts h2 + .plate--named {
-  margin-top: var(--space-2xl);
-}
-
 .lede {
   color: var(--muted);
   font-size: var(--text-md);
@@ -338,11 +334,16 @@ input[type="checkbox"]:checked {
   text-align: center;
 }
 
-/* The top padding includes --overlap to make room for .brand, which sits
-   across the plate's top edge. Change both together. */
+/* The top margin and padding make room for .brand, which sits across the
+   plate's top edge. Change them together. */
 .plate--named {
   position: relative;
+  margin-top: var(--space-2xl);
   padding-top: calc(var(--space-xl) + var(--overlap));
+}
+
+.plate--named > .brand + * {
+  margin-top: 0;
 }
 
 .page--narrow main {
