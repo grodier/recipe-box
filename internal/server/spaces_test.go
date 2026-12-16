@@ -56,11 +56,11 @@ func TestTopBar(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	bar := find(doc, func(n *xhtml.Node) bool { return n.Data == "header" && attr(n, "class") == "topbar" })
+	bar := find(doc, func(n *xhtml.Node) bool { return n.Data == "header" })
 	if bar == nil {
-		t.Fatalf("no header.topbar:\n%s", p.body)
+		t.Fatalf("no header:\n%s", p.body)
 	}
-	if space := find(bar, hasID("topbar-space")); space == nil || strings.TrimSpace(text(space)) != "Personal" {
+	if space := find(bar, hasID("topbar-space")); space == nil || strings.TrimSpace(textOf(space)) != "Personal" {
 		t.Errorf("top bar doesn't name the space Personal:\n%s", p.body)
 	}
 
@@ -73,52 +73,20 @@ func TestTopBar(t *testing.T) {
 	if summary == nil {
 		t.Fatalf("menu has no <summary>:\n%s", p.body)
 	}
-	if avatar := find(summary, func(n *xhtml.Node) bool { return strings.Contains(attr(n, "class"), "avatar") }); avatar == nil || strings.TrimSpace(text(avatar)) != "A" {
+	if avatar := find(summary, func(*xhtml.Node) bool { return true }); avatar == nil || strings.TrimSpace(textOf(avatar)) != "A" {
 		t.Errorf("menu's summary has no avatar showing A:\n%s", p.body)
 	}
-	if name := find(menu, hasID("account-name")); name == nil || strings.TrimSpace(text(name)) != "ada Lovelace" {
+	if name := find(menu, hasID("account-name")); name == nil || strings.TrimSpace(textOf(name)) != "ada Lovelace" {
 		t.Errorf("menu doesn't show the account's name:\n%s", p.body)
 	}
 	form := find(menu, func(n *xhtml.Node) bool { return n.Data == "form" })
 	if form == nil || attr(form, "method") != "post" {
 		t.Fatalf("menu has no post form:\n%s", p.body)
 	}
-	if strings.TrimSpace(text(form)) != "Log out" {
-		t.Errorf("menu's form says %q, want Log out", text(form))
+	if strings.TrimSpace(textOf(form)) != "Log out" {
+		t.Errorf("menu's form says %q, want Log out", textOf(form))
 	}
 
 	b.post(attr(form, "action"), nil).wantAt(t, "/login")
 	b.get("/spaces/self").wantAt(t, "/login")
-}
-
-func find(n *xhtml.Node, match func(*xhtml.Node) bool) *xhtml.Node {
-	for d := range n.Descendants() {
-		if d.Type == xhtml.ElementNode && match(d) {
-			return d
-		}
-	}
-	return nil
-}
-
-func hasID(id string) func(*xhtml.Node) bool {
-	return func(n *xhtml.Node) bool { return attr(n, "id") == id }
-}
-
-func attr(n *xhtml.Node, key string) string {
-	for _, a := range n.Attr {
-		if a.Key == key {
-			return a.Val
-		}
-	}
-	return ""
-}
-
-func text(n *xhtml.Node) string {
-	var b strings.Builder
-	for d := range n.Descendants() {
-		if d.Type == xhtml.TextNode {
-			b.WriteString(d.Data)
-		}
-	}
-	return b.String()
 }

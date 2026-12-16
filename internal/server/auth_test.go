@@ -143,26 +143,47 @@ func (p page) element(t *testing.T, id string) (text string, links []string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for n := range doc.Descendants() {
-		if n.Type == xhtml.ElementNode && slices.ContainsFunc(n.Attr, func(a xhtml.Attribute) bool { return a.Key == "id" && a.Val == id }) {
-			var b strings.Builder
-			for d := range n.Descendants() {
-				switch {
-				case d.Type == xhtml.TextNode:
-					b.WriteString(d.Data)
-				case d.Type == xhtml.ElementNode && d.Data == "a":
-					for _, a := range d.Attr {
-						if a.Key == "href" {
-							links = append(links, a.Val)
-						}
-					}
-				}
-			}
-			return b.String(), links
+	n := find(doc, hasID(id))
+	if n == nil {
+		t.Fatalf("%s has no element with id %q:\n%s", p.path, id, p.body)
+	}
+	for a := range n.Descendants() {
+		if a.Type == xhtml.ElementNode && a.Data == "a" {
+			links = append(links, attr(a, "href"))
 		}
 	}
-	t.Fatalf("%s has no element with id %q:\n%s", p.path, id, p.body)
-	return "", nil
+	return textOf(n), links
+}
+func find(n *xhtml.Node, match func(*xhtml.Node) bool) *xhtml.Node {
+	for d := range n.Descendants() {
+		if d.Type == xhtml.ElementNode && match(d) {
+			return d
+		}
+	}
+	return nil
+}
+
+func hasID(id string) func(*xhtml.Node) bool {
+	return func(n *xhtml.Node) bool { return attr(n, "id") == id }
+}
+
+func attr(n *xhtml.Node, key string) string {
+	for _, a := range n.Attr {
+		if a.Key == key {
+			return a.Val
+		}
+	}
+	return ""
+}
+
+func textOf(n *xhtml.Node) string {
+	var b strings.Builder
+	for d := range n.Descendants() {
+		if d.Type == xhtml.TextNode {
+			b.WriteString(d.Data)
+		}
+	}
+	return b.String()
 }
 
 func (p page) wantAt(t *testing.T, path string) {

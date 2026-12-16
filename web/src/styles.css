@@ -465,7 +465,12 @@ body:has(> .topbar) {
 
 @media (max-width: 30rem) {
   .topbar__name {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
@@ -524,7 +529,7 @@ body:has(> .topbar) {
     box-sizing: border-box;
     width: calc(var(--column) + 2 * var(--rim-width));
     margin: 0 auto;
-    padding: var(--space-s) var(--space-2xl);
+    padding: calc(env(safe-area-inset-top) + var(--space-s)) var(--space-2xl) var(--space-s);
     border-inline: var(--rim);
   }
 
