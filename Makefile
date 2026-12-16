@@ -64,6 +64,15 @@ web/node_modules/.checked: $(wildcard $(shell git ls-files -co --exclude-standar
 test/db: assets db/check
 	RECIPEBOX_TEST_DB_DSN=$${RECIPEBOX_DB_DSN} go test -count=1 ./...
 
+## screenshots: save a PNG of every page at 390px and 1280px wide into screenshots/, using the test database
+.PHONY: screenshots
+screenshots: screenshots/check-dsn build web/node_modules/.package-lock.json
+	node web/scripts/screenshots.ts
+
+.PHONY: screenshots/check-dsn
+screenshots/check-dsn:
+	@test -n "$$RECIPEBOX_TEST_DB_DSN" || { echo "Error: RECIPEBOX_TEST_DB_DSN is unset. Set it to a test database (see .env.example); screenshots sign up a sample account there."; exit 1; }
+
 ## test/web: run the frontend tests
 .PHONY: test/web
 test/web: web/node_modules/.package-lock.json
