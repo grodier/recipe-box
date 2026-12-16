@@ -18,6 +18,9 @@ func (s *Server) Handler() http.Handler {
 	r.Use(s.sessions.LoadAndSave)
 	r.Get("/healthcheck", s.healthcheckHandler)
 	r.Get("/static/*", s.staticHandler)
+	if s.config.Env == "development" {
+		r.Get("/dev/parts", s.partsHandler)
+	}
 
 	r.Group(func(r chi.Router) {
 		r.Use(s.authenticate)

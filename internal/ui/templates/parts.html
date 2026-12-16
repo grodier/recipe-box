@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  {{template "head" "The parts"}}
+</head>
+<body>
+  <main class="parts">
+    <h1>The parts</h1>
+    <p class="lede">Every piece a page is built from, in one place. Development only.</p>
+
+    <section>
+      <h2>Buttons</h2>
+      <div class="plate">
+        <p class="actions">
+          <button class="btn" type="button">Log a cook</button>
+          <button class="btn btn--secondary" type="button">Cancel</button>
+          <button class="btn btn--delete" type="button">Delete recipe</button>
+          <button class="btn" type="button" disabled>Saving…</button>
+          <a class="back" href="/dev/parts">Recipe box</a>
+        </p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Messages</h2>
+      <div class="plate stack">
+        <p class="alert alert--error" role="alert">That email and password don't match.</p>
+        <p class="alert alert--success" role="status">Cook saved.</p>
+        <p class="alert" role="status">Only you can see this space.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Form fields</h2>
+      <form class="plate form" novalidate>
+        <div class="field">
+          <label for="p-title">Title</label>
+          <input id="p-title" type="text" value="Chicken thighs with lemon" />
+        </div>
+        <div class="field">
+          <label for="p-link">Link</label>
+          <input id="p-link" type="url" value="not a link"
+            {{with .LinkError}}aria-invalid="true" aria-describedby="p-link-error"{{end}} />
+          {{with .LinkError}}<span class="error" id="p-link-error">{{.}}</span>{{end}}
+        </div>
+        <div class="field">
+          <label for="p-password">Password</label>
+          <input id="p-password" type="password" autocomplete="new-password" aria-describedby="p-password-hint" />
+          <span class="hint" id="p-password-hint">At least 8 characters.</span>
+        </div>
+        <div class="field">
+          <label for="p-sort">Sort by</label>
+          <select id="p-sort"><option>Last cooked</option><option>Stars</option></select>
+        </div>
+        <div class="field">
+          <label for="p-changes">What you changed</label>
+          <textarea id="p-changes" rows="3">Used thighs, doubled garlic.</textarea>
+        </div>
+        <fieldset class="field checks">
+          <legend>Who cooked</legend>
+          <label class="check"><input type="checkbox" checked /> Sam</label>
+          <label class="check"><input type="checkbox" /> Alex</label>
+        </fieldset>
+      </form>
+    </section>
+  </main>
+</body>
+</html>
