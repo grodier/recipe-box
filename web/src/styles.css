@@ -85,6 +85,11 @@ a:hover {
   margin-top: var(--space-2xl);
 }
 
+.parts .topbar {
+  position: relative;
+  border: var(--rim);
+}
+
 .lede {
   color: var(--muted);
   font-size: var(--text-md);
@@ -378,4 +383,156 @@ input[type="checkbox"]:checked {
   font-weight: 800;
   line-height: 1.2;
   transform: translateY(-100%);
+}
+
+/* Logged-in pages: the bar runs edge to edge, so the body drops its column
+   and main takes it. */
+body:has(> .topbar) {
+  max-width: none;
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+.topbar + main {
+  box-sizing: border-box;
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: var(--space-xl) var(--space-l) var(--space-3xl);
+}
+
+/* The top inset clears the iPhone notch when the app is full-screen. */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+  margin: 0 calc(-1 * env(safe-area-inset-right)) 0 calc(-1 * env(safe-area-inset-left));
+  padding: calc(env(safe-area-inset-top) + var(--space-s))
+    max(var(--space-m), env(safe-area-inset-right), calc((100% - var(--measure)) / 2 + var(--space-l))) var(--space-s)
+    max(var(--space-m), env(safe-area-inset-left), calc((100% - var(--measure)) / 2 + var(--space-l)));
+  background: var(--surface);
+  border-bottom: var(--rim);
+}
+
+.topbar__space {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 0 var(--space-xs);
+  overflow: hidden;
+  color: var(--text);
+  font-family: var(--font-round);
+  font-size: var(--text-md);
+  font-weight: 800;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Box and Calendar links will sit between the space and the menu. */
+.topbar > .menu {
+  margin-left: auto;
+}
+
+.menu {
+  position: relative;
+  flex: none;
+}
+
+.topbar__account {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-s);
+  min-width: var(--tap);
+  min-height: var(--tap);
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.topbar__account::-webkit-details-marker {
+  display: none;
+}
+
+.topbar__account .avatar {
+  width: 2.375rem;
+  height: 2.375rem;
+  font-size: var(--text-base);
+}
+
+@media (max-width: 30rem) {
+  .topbar__name {
+    display: none;
+  }
+}
+
+.menu__panel {
+  position: absolute;
+  top: calc(100% + var(--space-s));
+  right: 0;
+  width: max-content;
+  min-width: 12rem;
+  max-width: calc(100vw - 2 * var(--space-m));
+  box-sizing: border-box;
+  padding: var(--space-l);
+  background: var(--surface);
+  border: var(--rim);
+  border-radius: var(--radius-photo);
+  box-shadow: var(--shadow-plate);
+}
+
+.menu__name {
+  margin: 0 0 var(--space-m);
+  font-family: var(--font-round);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border: var(--rim);
+  border-radius: 50%;
+  background: var(--speckle), var(--accent);
+  color: var(--accent-text);
+  font-family: var(--font-round);
+  font-size: var(--text-sm);
+  font-weight: 800;
+}
+
+/* On a computer the column is a strip of fridge cream with rims down its
+   sides, in a kitchen-tan room, painted on the body so it runs the page's
+   full height. */
+@media (min-width: 48rem) {
+  body:has(> .topbar) {
+    --column: calc(var(--measure) - 2 * var(--space-l) + 2 * var(--space-2xl));
+    background: linear-gradient(
+      90deg,
+      var(--wall) calc(50% - var(--column) / 2 - var(--rim-width)),
+      var(--border) 0 calc(50% - var(--column) / 2),
+      var(--bg) 0 calc(50% + var(--column) / 2),
+      var(--border) 0 calc(50% + var(--column) / 2 + var(--rim-width)),
+      var(--wall) 0
+    );
+  }
+
+  body > .topbar {
+    box-sizing: border-box;
+    width: calc(var(--column) + 2 * var(--rim-width));
+    margin: 0 auto;
+    padding: var(--space-s) var(--space-2xl);
+    border-inline: var(--rim);
+  }
+
+  .topbar + main {
+    max-width: var(--column);
+    padding: var(--space-2xl) var(--space-2xl) var(--space-3xl);
+  }
 }

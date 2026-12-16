@@ -74,7 +74,7 @@ type Server struct {
 // in, so that's a build error.
 func New(cfg Config, logger *slog.Logger, sessions *scs.SessionManager, stores Stores) *Server {
 	static := assets.MustLoad(web.Dist)
-	funcs := template.FuncMap{"assets": static.Tags}
+	funcs := template.FuncMap{"assets": static.Tags, "initial": initial}
 	signupEmails := map[string]bool{}
 	for e := range strings.SplitSeq(cfg.SignupEmails, ",") {
 		if e := account.EmailSubject(e); e != "" {
@@ -131,4 +131,11 @@ func (s *Server) Serve(ctx context.Context) error {
 	}
 	s.logger.Info("server stopped gracefully")
 	return nil
+}
+
+func initial(name string) string {
+	for _, r := range strings.TrimSpace(name) {
+		return strings.ToUpper(string(r))
+	}
+	return ""
 }

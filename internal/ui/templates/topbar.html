@@ -1,0 +1,17 @@
+{{define "topbar"}}
+  <header class="topbar">
+    <a class="topbar__space" id="topbar-space" href="/">{{.Space.Name}}</a>
+    <details class="menu">
+      <summary class="topbar__account" aria-label="Account menu">
+        <span class="avatar" aria-hidden="true">{{initial .Account.Name}}</span>
+        <span class="topbar__name" aria-hidden="true">{{.Account.Name}}</span>
+      </summary>
+      <div class="menu__panel">
+        <p class="menu__name" id="account-name">{{.Account.Name}}</p>
+        <form action="/logout" method="post">
+          <button class="btn btn--secondary btn--block" type="submit">Log out</button>
+        </form>
+      </div>
+    </details>
+  </header>
+{{end}}

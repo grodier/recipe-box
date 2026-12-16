@@ -179,6 +179,13 @@ func (p page) wantText(t *testing.T, text string) {
 	}
 }
 
+func (p page) wantAccount(t *testing.T, name string) {
+	t.Helper()
+	if got, _ := p.element(t, "account-name"); strings.TrimSpace(got) != name {
+		t.Errorf("logged in as %q, want %q", strings.TrimSpace(got), name)
+	}
+}
+
 const pw = "correct horse battery"
 
 func TestSignUpLogOutLogIn(t *testing.T) {
@@ -193,9 +200,7 @@ func TestSignUpLogOutLogIn(t *testing.T) {
 
 	home := b.post("/signup", url.Values{"name": {"Ada Lovelace"}, "email": {email}, "password": {pw}})
 	home.wantAt(t, "/spaces/self")
-	home.wantText(t, "Logged in as Ada Lovelace")
-	home.wantText(t, `action="/logout"`)
-	home.wantText(t, "Log out")
+	home.wantAccount(t, "Ada Lovelace")
 	if after := b.sessionCookie(); after == "" || after == before {
 		t.Errorf("session token after sign-up = %q, want a new one (before: %q)", after, before)
 	}
@@ -213,7 +218,7 @@ func TestSignUpLogOutLogIn(t *testing.T) {
 	loggedOut := b.sessionCookie()
 	home = b.post("/login", url.Values{"email": {" " + strings.ToUpper(email) + " "}, "password": {pw}})
 	home.wantAt(t, "/spaces/self")
-	home.wantText(t, "Logged in as Ada Lovelace")
+	home.wantAccount(t, "Ada Lovelace")
 	if after := b.sessionCookie(); after == "" || after == loggedOut || after == loggedIn {
 		t.Errorf("session token after log-in = %q, want a new one (before: %q)", after, loggedOut)
 	}
@@ -331,7 +336,7 @@ func TestSignUpListIgnoresCaseAndSpaces(t *testing.T) {
 	b := newBrowser(t, "someone@example.com, "+strings.ToUpper(email)+" ,")
 	home := b.post("/signup", url.Values{"name": {"Ada"}, "email": {email}, "password": {pw}})
 	home.wantAt(t, "/spaces/self")
-	home.wantText(t, "Logged in as Ada")
+	home.wantAccount(t, "Ada")
 }
 
 func TestSignUpRefused(t *testing.T) {
