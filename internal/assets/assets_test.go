@@ -10,7 +10,10 @@ import (
 
 func testBuild() fstest.MapFS {
 	return fstest.MapFS{
-		".vite/manifest.json":   {Data: []byte(`{"src/styles.css":{"file":"assets/styles-def.css"},"src/main.ts":{"file":"assets/main-abc.js"}}`)},
+		".vite/manifest.json": {Data: []byte(`{"src/styles.css":{"file":"assets/styles-def.css",` +
+			`"assets":["assets/font-a1.woff2","assets/photo-b2.png"]},"src/main.ts":{"file":"assets/main-abc.js"}}`)},
+		"assets/font-a1.woff2":  {Data: []byte("wOF2")},
+		"assets/photo-b2.png":   {Data: []byte("PNG")},
 		"assets/main-abc.js":    {Data: []byte("console.log(1)")},
 		"assets/styles-def.css": {Data: []byte("body{}")},
 		"robots.txt":            {Data: []byte("User-agent: *")},
@@ -22,7 +25,9 @@ func TestTags(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// The font is preloaded; the image the stylesheet names isn't.
 	want := `<link rel="stylesheet" href="/static/assets/styles-def.css" />` + "\n  " +
+		`<link rel="preload" href="/static/assets/font-a1.woff2" as="font" type="font/woff2" crossorigin />` + "\n  " +
 		`<script type="module" src="/static/assets/main-abc.js"></script>`
 	if got := string(a.Tags()); got != want {
 		t.Errorf("Tags() =\n%s\nwant\n%s", got, want)
@@ -30,10 +35,14 @@ func TestTags(t *testing.T) {
 }
 
 func TestLoadMissingFile(t *testing.T) {
-	build := testBuild()
-	delete(build, "assets/styles-def.css")
-	if _, err := Load(build); err == nil || !strings.Contains(err.Error(), "assets/styles-def.css") {
-		t.Errorf("got %v; want an error naming the missing file", err)
+	for _, file := range []string{"assets/styles-def.css", "assets/font-a1.woff2"} {
+		t.Run(file, func(t *testing.T) {
+			build := testBuild()
+			delete(build, file)
+			if _, err := Load(build); err == nil || !strings.Contains(err.Error(), file) {
+				t.Errorf("got %v; want an error naming the missing file", err)
+			}
+		})
 	}
 }
 

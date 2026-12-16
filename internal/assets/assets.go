@@ -10,6 +10,7 @@ import (
 	"html/template"
 	"io/fs"
 	"net/http"
+	"path"
 	"strings"
 )
 
@@ -27,8 +28,9 @@ type Assets struct {
 }
 
 type manifestEntry struct {
-	File string   `json:"file"`
-	CSS  []string `json:"css"`
+	File   string   `json:"file"`
+	CSS    []string `json:"css"`
+	Assets []string `json:"assets"`
 }
 
 func MustLoad(fsys fs.FS) *Assets {
@@ -84,12 +86,26 @@ func Load(fsys fs.FS) (*Assets, error) {
 	}
 
 	for _, src := range []string{stylesheetEntry, scriptEntry} {
-		if f := manifest[src].File; a.versions[f] == "" {
-			return nil, fmt.Errorf(".vite/manifest.json: %s names a missing file %q", src, f)
+		e := manifest[src]
+		for _, f := range append([]string{e.File}, e.Assets...) {
+			if a.versions[f] == "" {
+				return nil, fmt.Errorf(".vite/manifest.json: %s names a missing file %q", src, f)
+			}
 		}
 	}
-	a.tags = template.HTML(fmt.Sprintf(`<link rel="stylesheet" href="%s" />`+"\n  "+`<script type="module" src="%s"></script>`,
-		html.EscapeString(staticPrefix+stylesheet.File), html.EscapeString(staticPrefix+script.File)))
+
+	href := func(f string) string { return html.EscapeString(staticPrefix + f) }
+	tags := []string{fmt.Sprintf(`<link rel="stylesheet" href="%s" />`, href(stylesheet.File))}
+	// Every page uses every font the stylesheet names, and without a preload
+	// the browser finds them only once the stylesheet has loaded. A font
+	// preload needs crossorigin even from the same origin, or it's fetched twice.
+	for _, f := range stylesheet.Assets {
+		if path.Ext(f) == ".woff2" {
+			tags = append(tags, fmt.Sprintf(`<link rel="preload" href="%s" as="font" type="font/woff2" crossorigin />`, href(f)))
+		}
+	}
+	tags = append(tags, fmt.Sprintf(`<script type="module" src="%s"></script>`, href(script.File)))
+	a.tags = template.HTML(strings.Join(tags, "\n  "))
 	return a, nil
 }
 
