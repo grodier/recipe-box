@@ -12,11 +12,16 @@
     "lint": "oxlint --deny-warnings"
   },
   "devDependencies": {
+    "@types/node": "^26.6.12",
     "happy-dom": "^21.0.4",
     "oxlint": "^1.96.0",
     "prettier": "^3.10.2",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@fontsource-variable/nunito": "^5.3.1",
+    "@fontsource-variable/nunito-sans": "^5.3.1"
   }
 }
