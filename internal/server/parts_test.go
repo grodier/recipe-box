@@ -27,8 +27,9 @@ func TestPartsPage(t *testing.T) {
 		}
 		page := rr.Body.String()
 		for _, part := range []string{
-			`class="btn"`, `btn--secondary`, `btn--delete`, `class="back"`, `type="password"`, `<select`,
-			`type="checkbox"`, `<textarea`, `alert--error`, `alert--success`, `alert--info`, `class="hint"`,
+			">Log a cook<", ">Cancel<", ">Delete recipe<", ">Recipe box<", `type="password"`, "<select",
+			`type="checkbox"`, "<textarea", "That email and password don", "Cook saved.",
+			"Only you can see this space.", "At least 8 characters.",
 		} {
 			if !strings.Contains(page, part) {
 				t.Errorf("parts page lacks %s", part)

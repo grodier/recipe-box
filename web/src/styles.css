@@ -95,7 +95,6 @@ section {
   font-weight: 600;
 }
 
-/* Buttons: pills with a rim and a hard shadow; tapped, they press into it. */
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -159,7 +158,6 @@ section {
   box-shadow: var(--shadow-button);
 }
 
-/* The link up to a main page, on pages below it. */
 .back {
   position: relative;
   display: inline-flex;
@@ -202,7 +200,6 @@ section {
   background: var(--accent-soft);
 }
 
-/* Messages */
 .alert {
   margin: 0;
   padding: var(--space-m) var(--space-l);
