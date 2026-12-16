@@ -1,8 +1,8 @@
 {{define "topbar"}}
   <header class="topbar">
     <a class="topbar__space" id="topbar-space" href="/">{{.Space.Name}}</a>
-    <a class="topbar__account" href="/settings"{{if eq .Current "settings"}} aria-current="page"{{end}}>
-      <span class="avatar" aria-hidden="true">{{initial .Account.Name}}</span>
+    <a class="topbar__account" href="/settings"{{if eq .CurrentLink "settings"}} aria-current="page"{{end}}>
+      <span class="avatar" aria-hidden="true">{{avatarLetter .Account.Name}}</span>
       <span class="topbar__name" id="account-name">{{.Account.Name}}</span><span class="visually-hidden">, Settings</span>
     </a>
   </header>

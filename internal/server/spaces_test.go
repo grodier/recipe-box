@@ -76,7 +76,7 @@ func TestTopBarAndSettings(t *testing.T) {
 	if link := find(topBar(t, settings), func(n *xhtml.Node) bool { return attr(n, "href") == "/settings" }); link == nil || attr(link, "aria-current") != "page" {
 		t.Errorf("settings link isn't marked as the current page on Settings:\n%s", settings.body)
 	}
-	if name, _ := settings.element(t, "settings-name"); strings.TrimSpace(name) != "ada Lovelace" {
+	if name, _ := settings.element(t, "account-plate-name"); strings.TrimSpace(name) != "ada Lovelace" {
 		t.Errorf("Settings shows the name %q, want ada Lovelace", strings.TrimSpace(name))
 	}
 	doc, err := xhtml.Parse(strings.NewReader(settings.raw))

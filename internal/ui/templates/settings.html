@@ -4,10 +4,10 @@
   {{template "head" "Settings"}}
 </head>
 <body>
-  {{template "topbar" .Bar}}
+  {{template "topbar" .}}
   <main>
     <h1>Settings</h1>
-    {{template "account" .Bar.Account}}
+    {{template "account" .Account}}
     <form class="settings__logout" action="/logout" method="post">
       <button class="btn btn--secondary" type="submit">Log out</button>
     </form>
