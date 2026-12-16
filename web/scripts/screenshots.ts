@@ -34,6 +34,7 @@ if (!dsn) {
   );
 }
 
+if (!existsSync(binary)) fail("bin/www is missing; run make screenshots, which builds it.");
 try {
   execFileSync(binary, ["migrate", "-db-dsn", dsn], { stdio: "inherit" });
 } catch {
