@@ -6,4 +6,4 @@ web/node_modules/
 web/dist/
 
 # make screenshots
-screenshots/
+/screenshots/

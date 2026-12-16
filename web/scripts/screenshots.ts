@@ -1,5 +1,4 @@
-// Starts the app against the test database and saves a PNG of every page at
-// iPhone and desktop widths. Run it with make screenshots, which builds the app first.
+// Run it with make screenshots: run directly, it uses whatever bin/www was last built.
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync } from "node:fs";
 import { createServer } from "node:net";
@@ -35,7 +34,11 @@ if (!dsn) {
   );
 }
 
-execFileSync(binary, ["migrate", "-db-dsn", dsn], { stdio: "inherit" });
+try {
+  execFileSync(binary, ["migrate", "-db-dsn", dsn], { stdio: "inherit" });
+} catch {
+  fail("couldn't migrate the test database; see the error above.");
+}
 
 const port = await freePort();
 const baseURL = `http://localhost:${port}`;
@@ -98,8 +101,7 @@ async function submit(page: Page, path: string, fields: Record<string, string>) 
   await page.waitForLoadState("load");
 }
 
-// Signs the sample account up through the form, or logs it in when an earlier
-// run already made it.
+// Logs in instead when the account already exists (an earlier width or run made it).
 async function logInSample(page: Page) {
   await signUp(page, SAMPLE.email);
   if (new URL(page.url()).pathname === "/signup") {
