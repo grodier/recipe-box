@@ -29,7 +29,7 @@ func TestPartsPage(t *testing.T) {
 		for _, part := range []string{
 			"Log a cook", "Cancel", "Delete recipe", "Saving…", ">Recipe box</a>", "That email and password don", "Cook saved.",
 			"Only you can see this space.", "Chicken thighs with lemon", "Password", "At least 8 characters.", "Sort by", "Last cooked",
-			"What you changed", "Who cooked", "Sam", "Alex", `href="/settings"`, `aria-current="page"`,
+			"What you changed", "Who cooked", "Sam", "Alex", `href="/settings"`, `aria-current="page"`, "Sam Cook",
 		} {
 			if !strings.Contains(page, part) {
 				t.Errorf("parts page lacks %s", part)

@@ -13,10 +13,12 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 	onSettings.Current = "settings"
 	s.render(w, r, http.StatusOK, "parts.html", struct {
 		Bar, BarOnSettings bar
+		Account            account.Account
 		LinkError          string
 	}{
 		Bar:           sam,
 		BarOnSettings: onSettings,
+		Account:       account.Account{Name: "Sam Cook"},
 		LinkError:     "Enter a link starting with http:// or https://",
 	})
 }
