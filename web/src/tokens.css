@@ -107,7 +107,7 @@
   --shadow-button: inset 0 2px 0 var(--gloss), var(--lift-button) var(--lift-button) 0 var(--sticker);
   --shadow-pressed: inset 0 2px 0 var(--gloss);
 
-  /* Speckle: flecks scattered over two odd-sized tiles, so no rows show */
+  /* Flecks scattered over two odd-sized tiles, so no rows show */
   --speckle:
     radial-gradient(circle at 7px 9px, var(--fleck-dark) 0 0.8px, transparent 1.4px) 0 0 / 61px 47px,
     radial-gradient(circle at 26px 33px, var(--fleck-light) 0 0.9px, transparent 1.5px) 0 0 / 61px 47px,
