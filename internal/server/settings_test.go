@@ -49,27 +49,3 @@ func TestTopBarAndSettings(t *testing.T) {
 	b.get("/settings").wantAt(t, "/login")
 	b.get("/spaces/self").wantAt(t, "/login")
 }
-
-func topBar(t *testing.T, p page) *xhtml.Node {
-	t.Helper()
-	bar := find(p.doc(t), func(n *xhtml.Node) bool { return n.Data == "header" })
-	if bar == nil {
-		t.Fatalf("%s has no header:\n%s", p.path, p.body)
-	}
-	return bar
-}
-
-func linkTo(href string) func(*xhtml.Node) bool {
-	return func(n *xhtml.Node) bool { return n.Data == "a" && attr(n, "href") == href }
-}
-
-func (p page) wantAccount(t *testing.T, name string) {
-	t.Helper()
-	link := find(topBar(t, p), linkTo("/settings"))
-	if link == nil {
-		t.Fatalf("%s's top bar has no link to /settings:\n%s", p.path, p.body)
-	}
-	if got, want := screenReaderText(link), name+", Settings"; got != want {
-		t.Errorf("top bar's settings link says %q, want %q", got, want)
-	}
-}
