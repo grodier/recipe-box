@@ -16,7 +16,6 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/grodier/recipe-box/internal/psql"
 	"github.com/grodier/recipe-box/internal/psql/psqltest"
-	xhtml "golang.org/x/net/html"
 )
 
 type browser struct {
@@ -137,34 +136,6 @@ func newEmail(t *testing.T) string {
 	return email
 }
 
-func (p page) element(t *testing.T, id string) (text string, links []string) {
-	t.Helper()
-	doc, err := xhtml.Parse(strings.NewReader(p.raw))
-	if err != nil {
-		t.Fatal(err)
-	}
-	for n := range doc.Descendants() {
-		if n.Type == xhtml.ElementNode && slices.ContainsFunc(n.Attr, func(a xhtml.Attribute) bool { return a.Key == "id" && a.Val == id }) {
-			var b strings.Builder
-			for d := range n.Descendants() {
-				switch {
-				case d.Type == xhtml.TextNode:
-					b.WriteString(d.Data)
-				case d.Type == xhtml.ElementNode && d.Data == "a":
-					for _, a := range d.Attr {
-						if a.Key == "href" {
-							links = append(links, a.Val)
-						}
-					}
-				}
-			}
-			return b.String(), links
-		}
-	}
-	t.Fatalf("%s has no element with id %q:\n%s", p.path, id, p.body)
-	return "", nil
-}
-
 func (p page) wantAt(t *testing.T, path string) {
 	t.Helper()
 	if p.status != http.StatusOK || p.path != path {
@@ -193,9 +164,7 @@ func TestSignUpLogOutLogIn(t *testing.T) {
 
 	home := b.post("/signup", url.Values{"name": {"Ada Lovelace"}, "email": {email}, "password": {pw}})
 	home.wantAt(t, "/spaces/self")
-	home.wantText(t, "Logged in as Ada Lovelace")
-	home.wantText(t, `action="/logout"`)
-	home.wantText(t, "Log out")
+	home.wantAccount(t, "Ada Lovelace")
 	if after := b.sessionCookie(); after == "" || after == before {
 		t.Errorf("session token after sign-up = %q, want a new one (before: %q)", after, before)
 	}
@@ -213,7 +182,7 @@ func TestSignUpLogOutLogIn(t *testing.T) {
 	loggedOut := b.sessionCookie()
 	home = b.post("/login", url.Values{"email": {" " + strings.ToUpper(email) + " "}, "password": {pw}})
 	home.wantAt(t, "/spaces/self")
-	home.wantText(t, "Logged in as Ada Lovelace")
+	home.wantAccount(t, "Ada Lovelace")
 	if after := b.sessionCookie(); after == "" || after == loggedOut || after == loggedIn {
 		t.Errorf("session token after log-in = %q, want a new one (before: %q)", after, loggedOut)
 	}
@@ -331,7 +300,7 @@ func TestSignUpListIgnoresCaseAndSpaces(t *testing.T) {
 	b := newBrowser(t, "someone@example.com, "+strings.ToUpper(email)+" ,")
 	home := b.post("/signup", url.Values{"name": {"Ada"}, "email": {email}, "password": {pw}})
 	home.wantAt(t, "/spaces/self")
-	home.wantText(t, "Logged in as Ada")
+	home.wantAccount(t, "Ada")
 }
 
 func TestSignUpRefused(t *testing.T) {

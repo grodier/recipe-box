@@ -7,13 +7,19 @@ html {
 }
 
 body {
-  max-width: var(--measure);
-  margin: 0 auto;
-  padding: var(--space-2xl) var(--space-l);
+  margin: 0;
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   background: var(--bg);
   color: var(--text);
   font: var(--text-base) / var(--leading) var(--font-body);
   -webkit-font-smoothing: antialiased;
+}
+
+main {
+  box-sizing: border-box;
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: var(--space-xl) var(--space-l) var(--space-3xl);
 }
 
 button,
@@ -83,6 +89,11 @@ a:hover {
 
 .parts section {
   margin-top: var(--space-2xl);
+}
+
+.parts .topbar {
+  position: relative;
+  border: var(--rim);
 }
 
 .lede {
@@ -347,8 +358,9 @@ input[type="checkbox"]:checked {
 }
 
 .page--narrow main {
+  width: calc(100% - 2 * var(--space-l));
   max-width: 25rem;
-  margin: var(--space-2xl) auto var(--space-3xl);
+  margin: calc(2 * var(--space-2xl)) auto var(--space-3xl);
 }
 
 .plate--named > :last-child {
@@ -378,4 +390,155 @@ input[type="checkbox"]:checked {
   font-weight: 800;
   line-height: 1.2;
   transform: translateY(-100%);
+}
+
+/* The top inset clears the iPhone notch when the app is full-screen. */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+  margin: 0 calc(-1 * env(safe-area-inset-right)) 0 calc(-1 * env(safe-area-inset-left));
+  padding: calc(env(safe-area-inset-top) + var(--space-s))
+    max(var(--space-m), env(safe-area-inset-right), calc((100% - var(--measure)) / 2 + var(--space-l))) var(--space-s)
+    max(var(--space-m), env(safe-area-inset-left), calc((100% - var(--measure)) / 2 + var(--space-l)));
+  background: var(--surface);
+  border-bottom: var(--rim);
+}
+
+.topbar__space {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 0 var(--space-xs);
+  overflow: hidden;
+  color: var(--text);
+  font-family: var(--font-round);
+  font-size: var(--text-md);
+  font-weight: 800;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topbar__account {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-s);
+  min-width: var(--tap);
+  min-height: var(--tap);
+  margin-left: auto;
+  border-radius: var(--radius-pill);
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.topbar__account:hover .topbar__name {
+  text-decoration: underline;
+}
+
+.topbar__account .avatar {
+  width: 2.375rem;
+  height: 2.375rem;
+  font-size: var(--text-base);
+}
+
+.topbar__account[aria-current="page"] .avatar {
+  outline: var(--rim-width) solid var(--success);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 30rem) {
+  .topbar__name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: var(--space-l);
+}
+
+.account__name {
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-round);
+  font-size: var(--text-lg);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.settings__logout {
+  margin-top: var(--space-xl);
+}
+
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border: var(--rim);
+  border-radius: 50%;
+  background: var(--speckle), var(--accent);
+  color: var(--accent-text);
+  font-family: var(--font-round);
+  font-size: var(--text-sm);
+  font-weight: 800;
+}
+
+.avatar--large {
+  width: 3.5rem;
+  height: 3.5rem;
+  font-size: var(--text-xl);
+}
+
+/* Painted on the body so the column runs the page's full height. */
+@media (min-width: 48rem) {
+  .page--app {
+    --column: calc(var(--measure) - 2 * var(--space-l) + 2 * var(--space-2xl));
+    background: linear-gradient(
+      90deg,
+      var(--wall) calc(50% - var(--column) / 2 - var(--rim-width)),
+      var(--border) 0 calc(50% - var(--column) / 2),
+      var(--bg) 0 calc(50% + var(--column) / 2),
+      var(--border) 0 calc(50% + var(--column) / 2 + var(--rim-width)),
+      var(--wall) 0
+    );
+  }
+
+  .page--app > .topbar {
+    box-sizing: border-box;
+    width: calc(var(--column) + 2 * var(--rim-width));
+    margin: 0 auto;
+    padding: calc(env(safe-area-inset-top) + var(--space-s)) var(--space-2xl) var(--space-s);
+    border-inline: var(--rim);
+  }
+
+  .page--app > main {
+    max-width: var(--column);
+    padding: var(--space-2xl) var(--space-2xl) var(--space-3xl);
+  }
 }

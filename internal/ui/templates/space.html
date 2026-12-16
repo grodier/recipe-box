@@ -3,11 +3,11 @@
 <head>
   {{template "head" .Space.Name}}
 </head>
-<body>
-  {{template "header" .Account}}
+<body class="page--app">
+  {{template "topbar" .}}
   <main>
     <h1 id="space-name">{{.Space.Name}}</h1>
-    <p id="space-note">Only you can see this space.</p>
+    <p class="alert" id="space-note">Only you can see this space.</p>
   </main>
 </body>
 </html>

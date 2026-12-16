@@ -9,6 +9,19 @@
     <p class="lede">Every piece a page is built from, in one place. Development only.</p>
 
     <section>
+      <h2>Top bar</h2>
+      <p class="hint">On every logged-in page. The avatar opens Settings.</p>
+      {{template "topbar" .SpacePage}}
+      <p class="hint">On Settings, a camp-green ring marks where you are.</p>
+      {{template "topbar" .SettingsPage}}
+    </section>
+
+    <section>
+      <h2>Account plate</h2>
+      {{template "account" .SettingsPage.Account}}
+    </section>
+
+    <section>
       <h2>Buttons</h2>
       <div class="plate">
         <p class="actions">
