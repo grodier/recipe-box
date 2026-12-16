@@ -78,7 +78,7 @@ a:hover {
   box-shadow: var(--shadow-plate);
 }
 
-section {
+.parts section {
   margin-top: var(--space-2xl);
 }
 
@@ -121,7 +121,7 @@ section {
     box-shadow 60ms ease-out;
 }
 
-.btn:hover {
+.btn:hover:not(:disabled) {
   background: var(--speckle), color-mix(in srgb, var(--accent) 85%, var(--border));
 }
 
@@ -131,7 +131,7 @@ section {
   color: var(--text);
 }
 
-.btn--secondary:hover {
+.btn--secondary:hover:not(:disabled) {
   background: var(--accent-soft);
 }
 
@@ -139,7 +139,7 @@ section {
   color: var(--danger);
 }
 
-.btn--delete:hover {
+.btn--delete:hover:not(:disabled) {
   background: var(--danger-soft);
 }
 
