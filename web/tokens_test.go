@@ -45,8 +45,8 @@ var (
 	singleTokenVar = regexp.MustCompile(`^var\((--[-\w]+)\)$`)
 )
 
-// stripCSS drops comments and empties url() and quoted strings, so colours
-// inside inline SVG icons and words in font names don't count.
+// Emptying url() and strings keeps colours in inline SVG icons and words in
+// font names from counting.
 func stripCSS(css string) string {
 	css = cssComments.ReplaceAllString(css, "")
 	css = cssURLs.ReplaceAllString(css, "url()")
@@ -66,17 +66,14 @@ func isToken(value string, names map[string]bool) bool {
 	return m != nil && names[m[1]]
 }
 
-// tokenViolations checks the stylesheets in files, by name, against the token
-// rules: only tokens.css writes raw colours, shadows and tilts, and nothing
-// has a dark-mode rule yet.
-func tokenViolations(files map[string]string) []string {
-	tokensCSS := stripCSS(files[tokensFile])
+func tokenViolations(byName map[string]string) []string {
+	tokensCSS := stripCSS(byName[tokensFile])
 	shadows := tokenNames(tokensCSS, "shadow")
 	tilts := tokenNames(tokensCSS, "tilt")
 	var problems []string
 
-	for _, file := range slices.Sorted(maps.Keys(files)) {
-		css := stripCSS(files[file])
+	for _, file := range slices.Sorted(maps.Keys(byName)) {
+		css := stripCSS(byName[file])
 		if darkMode.MatchString(css) {
 			problems = append(problems, file+": has a prefers-color-scheme: dark rule; the look is light only for now")
 		}

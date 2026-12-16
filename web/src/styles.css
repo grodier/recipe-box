@@ -1,4 +1,4 @@
-/* The stylesheet every page links (internal/assets). Vite inlines the import. */
+/* Vite inlines this @import, so pages still load one stylesheet. */
 @import "./tokens.css";
 
 html {

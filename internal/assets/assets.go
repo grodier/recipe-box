@@ -13,10 +13,9 @@ import (
 	"strings"
 )
 
-// The build's two entries: every page links the stylesheet, then the script.
 const (
-	Stylesheet = "src/styles.css"
-	Script     = "src/main.ts"
+	stylesheetEntry = "src/styles.css"
+	scriptEntry     = "src/main.ts"
 )
 
 const staticPrefix = "/static/"
@@ -49,16 +48,16 @@ func Load(fsys fs.FS) (*Assets, error) {
 	if err := json.Unmarshal(b, &manifest); err != nil {
 		return nil, fmt.Errorf("parse .vite/manifest.json: %w", err)
 	}
-	stylesheet, ok := manifest[Stylesheet]
+	stylesheet, ok := manifest[stylesheetEntry]
 	if !ok {
-		return nil, fmt.Errorf(".vite/manifest.json has no %s", Stylesheet)
+		return nil, fmt.Errorf(".vite/manifest.json has no %s", stylesheetEntry)
 	}
-	script, ok := manifest[Script]
+	script, ok := manifest[scriptEntry]
 	if !ok {
-		return nil, fmt.Errorf(".vite/manifest.json has no %s", Script)
+		return nil, fmt.Errorf(".vite/manifest.json has no %s", scriptEntry)
 	}
 	if len(script.CSS) > 0 {
-		return nil, fmt.Errorf("%s imports CSS; stylesheets are an entry of their own, so @import it from %s instead", Script, Stylesheet)
+		return nil, fmt.Errorf("%s imports CSS; stylesheets are an entry of their own, so @import it from %s instead", scriptEntry, stylesheetEntry)
 	}
 
 	a := &Assets{fsys: fsys, versions: map[string]string{}}
@@ -84,7 +83,7 @@ func Load(fsys fs.FS) (*Assets, error) {
 		return nil, err
 	}
 
-	for _, src := range []string{Stylesheet, Script} {
+	for _, src := range []string{stylesheetEntry, scriptEntry} {
 		if f := manifest[src].File; a.versions[f] == "" {
 			return nil, fmt.Errorf(".vite/manifest.json: %s names a missing file %q", src, f)
 		}
