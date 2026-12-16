@@ -517,7 +517,7 @@ input[type="checkbox"]:checked {
 
 /* Painted on the body so the column runs the page's full height. */
 @media (min-width: 48rem) {
-  body:has(> .topbar) {
+  .page--app {
     --column: calc(var(--measure) - 2 * var(--space-l) + 2 * var(--space-2xl));
     background: linear-gradient(
       90deg,
@@ -529,7 +529,7 @@ input[type="checkbox"]:checked {
     );
   }
 
-  body > .topbar {
+  .page--app > .topbar {
     box-sizing: border-box;
     width: calc(var(--column) + 2 * var(--rim-width));
     margin: 0 auto;
@@ -537,7 +537,7 @@ input[type="checkbox"]:checked {
     border-inline: var(--rim);
   }
 
-  .topbar + main {
+  .page--app > main {
     max-width: var(--column);
     padding: var(--space-2xl) var(--space-2xl) var(--space-3xl);
   }

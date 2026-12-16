@@ -11,14 +11,14 @@
     <section>
       <h2>Top bar</h2>
       <p class="hint">On every logged-in page. The avatar opens Settings.</p>
-      {{template "topbar" .OnSpace}}
+      {{template "topbar" .SpacePage}}
       <p class="hint">On Settings, a camp-green ring marks where you are.</p>
-      {{template "topbar" .OnSettings}}
+      {{template "topbar" .SettingsPage}}
     </section>
 
     <section>
       <h2>Account plate</h2>
-      {{template "account" .Account}}
+      {{template "account" .SettingsPage.Account}}
     </section>
 
     <section>

@@ -8,18 +8,19 @@ import (
 )
 
 type partsPage struct {
-	OnSpace, OnSettings loggedInPage
-	Account             account.Account
-	LinkError           string
+	SpacePage, SettingsPage loggedInPage
+	LinkError               string
 }
 
-var sampleAccount = account.Account{Name: "Sam"}
+var (
+	sampleAccount = account.Account{Name: "Sam Cook"}
+	sampleSpace   = space.Space{Name: "Home"}
+)
 
 var parts = partsPage{
-	OnSpace:    loggedInPage{Account: sampleAccount, Space: space.Space{Name: "Home"}},
-	OnSettings: loggedInPage{Account: sampleAccount, Space: space.Space{Name: "Home"}, CurrentLink: settingsLink},
-	Account:    sampleAccount,
-	LinkError:  "Enter a link starting with http:// or https://",
+	SpacePage:    loggedInPage{Account: sampleAccount, Space: sampleSpace},
+	SettingsPage: loggedInPage{Account: sampleAccount, Space: sampleSpace, CurrentLink: settingsLink},
+	LinkError:    "Enter a link starting with http:// or https://",
 }
 
 func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
