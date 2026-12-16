@@ -47,7 +47,6 @@ func TestLongMultibytePasswords(t *testing.T) {
 			if ok, err := Verify(pw, h); err != nil || !ok {
 				t.Errorf("round trip = %v, %v; want true, nil", ok, err)
 			}
-			// Changing only the last character must not match.
 			runes := []rune(pw)
 			runes[len(runes)-1] = 'x'
 			if ok, err := Verify(string(runes), h); err != nil || ok {

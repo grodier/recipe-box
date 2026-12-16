@@ -95,7 +95,8 @@ func tokenViolations(byName map[string]string) []string {
 				angles = []string{value}
 			} else {
 				for _, r := range rotateFunc.FindAllStringSubmatch(value, -1) {
-					if r[1] == "" { // a longer name ending in rotate, not rotate()
+					// Why: text before rotate( makes it a longer name, like myrotate(), not rotate().
+					if r[1] == "" {
 						angles = append(angles, r[2])
 					}
 				}

@@ -10,7 +10,7 @@ import (
 
 func TestRunWithUnreachableDatabase(t *testing.T) {
 	const password = "hunter2-s3cret"
-	// Port 1 refuses connections at once.
+	// Why: port 1 refuses connections at once, so the test needn't wait for a timeout.
 	dsn := "postgres://recipebox:" + password + "@127.0.0.1:1/recipebox?sslmode=disable"
 
 	var stdout, stderr bytes.Buffer

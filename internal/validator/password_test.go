@@ -22,7 +22,7 @@ func TestCheckNewPassword(t *testing.T) {
 	tests := []struct {
 		name     string
 		password string
-		want     string // empty means no error
+		want     string
 	}{
 		{"blank", "", required},
 		{"7 characters", "zq8!Lm2", tooShort},

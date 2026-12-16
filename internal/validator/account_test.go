@@ -11,7 +11,7 @@ func TestCheckNewAccount(t *testing.T) {
 	tests := []struct {
 		name                      string
 		inName, inEmail, inPasswd string
-		field, message            string // empty field means no errors
+		field, message            string
 	}{
 		{"valid", name, email, password, "", ""},
 		{"blank name", " ", email, password, "name", "Name is required"},
@@ -51,7 +51,7 @@ func TestCheckName(t *testing.T) {
 	tests := []struct {
 		name    string
 		in      string
-		message string // empty means valid
+		message string
 	}{
 		{"valid", "Ada", ""},
 		{"empty", "", "Name is required"},
