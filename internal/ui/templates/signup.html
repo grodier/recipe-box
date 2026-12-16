@@ -3,41 +3,42 @@
 <head>
   {{template "head" "Sign up"}}
 </head>
-<body>
-  <main>
+<body class="page--narrow">
+  <main class="plate">
+    <p class="brand">Recipe box</p>
     <h1>Sign up</h1>
     {{$focus := .Form.FirstError "name" "email" "password"}}
-    <form action="/signup" method="post" novalidate>
+    <form class="form" action="/signup" method="post" novalidate>
       {{range .Form.NonFieldErrors}}
-      <p class="error" role="alert">{{.}}</p>
+      <p class="alert alert--error" role="alert">{{.}}</p>
       {{end}}
-      <p>
-        <label for="name">Name</label><br />
+      <div class="field">
+        <label for="name">Name</label>
         <input type="text" id="name" name="name" value="{{.Form.Name}}" autocomplete="name" required maxlength="100"
           {{with .Form.FieldErrors.name}}aria-invalid="true" aria-describedby="name-error"{{end}}
           {{if eq $focus "name"}}autofocus{{end}} />
-        {{with .Form.FieldErrors.name}}<br /><span class="error" id="name-error">{{.}}</span>{{end}}
-      </p>
-      <p>
-        <label for="email">Email</label><br />
+        {{with .Form.FieldErrors.name}}<span class="error" id="name-error">{{.}}</span>{{end}}
+      </div>
+      <div class="field">
+        <label for="email">Email</label>
         <input type="email" id="email" name="email" value="{{.Form.Email}}"
           autocomplete="username" autocapitalize="none" spellcheck="false" required
           {{with .Form.FieldErrors.email}}aria-invalid="true" aria-describedby="email-error"{{end}}
           {{if eq $focus "email"}}autofocus{{end}} />
-        {{with .Form.FieldErrors.email}}<br /><span class="error" id="email-error">{{.}}{{if $.DuplicateEmail}} <a href="/login">Log in</a>{{end}}</span>{{end}}
-      </p>
-      <p>
-        <label for="password">Password</label><br />
+        {{with .Form.FieldErrors.email}}<span class="error" id="email-error">{{.}}{{if $.DuplicateEmail}} <a href="/login">Log in</a>{{end}}</span>{{end}}
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
         <input type="password" id="password" name="password" autocomplete="new-password" required minlength="8" maxlength="256"
           aria-describedby="password-hint{{with .Form.FieldErrors.password}} password-error{{end}}"
           {{with .Form.FieldErrors.password}}aria-invalid="true"{{end}}
           {{if eq $focus "password"}}autofocus{{end}} />
-        <br /><span id="password-hint">At least 8 characters.</span>
-        {{with .Form.FieldErrors.password}}<br /><span class="error" id="password-error">{{.}}</span>{{end}}
-      </p>
-      <p><button type="submit">Sign up</button></p>
+        <span class="hint" id="password-hint">At least 8 characters.</span>
+        {{with .Form.FieldErrors.password}}<span class="error" id="password-error">{{.}}</span>{{end}}
+      </div>
+      <p class="actions"><button class="btn btn--block" type="submit">Sign up</button></p>
     </form>
-    <p>Already have an account? <a href="/login">Log in</a></p>
+    <p class="center">Already have an account? <a href="/login">Log in</a></p>
   </main>
 </body>
 </html>
