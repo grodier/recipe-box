@@ -151,6 +151,10 @@ a:hover {
   box-shadow: var(--shadow-pressed);
 }
 
+.btn--block {
+  width: 100%;
+}
+
 .btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
@@ -220,6 +224,10 @@ a:hover {
 .form {
   display: grid;
   gap: var(--space-xl);
+}
+
+.form > .actions {
+  margin-top: var(--space-l);
 }
 
 .field {
@@ -320,4 +328,54 @@ input[type="checkbox"]:checked {
   background:
     var(--tick) center / 0.875rem no-repeat,
     var(--success);
+}
+
+.center {
+  text-align: center;
+}
+
+/* The top margin and padding make room for .brand, which sits across the
+   plate's top edge. Change them together. */
+.plate--named {
+  position: relative;
+  margin-top: var(--space-2xl);
+  padding-top: calc(var(--space-xl) + var(--overlap));
+}
+
+.plate--named > .brand + * {
+  margin-top: 0;
+}
+
+.page--narrow main {
+  max-width: 25rem;
+  margin: var(--space-2xl) auto var(--space-3xl);
+}
+
+.plate--named > :last-child {
+  margin-bottom: 0;
+}
+
+.page--narrow h1 {
+  margin-bottom: var(--space-l);
+}
+
+.page--narrow .center {
+  margin: var(--space-xl) 0 0;
+}
+
+.brand {
+  position: absolute;
+  top: calc(var(--overlap) - var(--rim-width));
+  left: var(--space-l);
+  margin: 0;
+  padding: 0.375rem 0.875rem 0.3125rem;
+  border: var(--rim);
+  border-radius: var(--radius-small);
+  background: var(--label);
+  color: var(--label-text);
+  font-family: var(--font-round);
+  font-size: var(--text-md);
+  font-weight: 800;
+  line-height: 1.2;
+  transform: translateY(-100%);
 }

@@ -8,6 +8,11 @@ import { chromium, type Browser, type Page } from "playwright";
 // Every page, in one place: a new page adds one line here.
 const PAGES: { name: string; loggedIn: boolean; open: (page: Page) => Promise<unknown> }[] = [
   { name: "login", loggedIn: false, open: (page) => page.goto("/login") },
+  {
+    name: "login-error",
+    loggedIn: false,
+    open: (page) => submit(page, "/login", { email: SAMPLE.email, password: "not-the-password" }),
+  },
   { name: "signup", loggedIn: false, open: (page) => page.goto("/signup") },
   // Invite-only has no address: it's the reply to signing up with an email not on the list.
   { name: "invite-only", loggedIn: false, open: (page) => signUp(page, "outsider@example.com") },
