@@ -61,6 +61,8 @@ a:hover {
 
 .error {
   color: var(--danger);
+  font-size: var(--text-sm);
+  font-weight: 600;
 }
 
 :focus-visible {
@@ -88,11 +90,6 @@ section {
 .hint {
   color: var(--muted);
   font-size: var(--text-sm);
-}
-
-.error {
-  font-size: var(--text-sm);
-  font-weight: 600;
 }
 
 .actions {
@@ -164,7 +161,7 @@ section {
   align-items: center;
   gap: var(--space-xs);
   min-height: 2.25rem;
-  margin: 0 0 var(--space-l);
+  margin: 0;
   padding: 0 var(--space-m) 0 var(--space-s);
   border: var(--rim);
   border-radius: var(--radius-pill);
@@ -192,10 +189,6 @@ section {
   background: var(--back-arrow) center / contain no-repeat;
 }
 
-.plate > .back {
-  margin: 0;
-}
-
 .back:hover {
   background: var(--accent-soft);
 }
@@ -216,13 +209,9 @@ section {
   background: var(--success-soft);
 }
 
-.alert--info {
-  background: var(--accent-soft);
-}
-
 .stack {
   display: grid;
-  gap: var(--space-m);
+  gap: var(--space-xl);
 }
 
 /* Fields: 16px text or more, so iPhone doesn't zoom in. */
@@ -278,28 +267,38 @@ select {
   font-weight: 600;
 }
 
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible {
-  border-radius: var(--radius-pill);
-}
-
-textarea:focus-visible {
-  border-radius: var(--radius-photo);
-}
-
 [aria-invalid="true"] {
   border-color: var(--danger);
   background-color: var(--danger-soft);
 }
 
-.check {
+.checks {
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-s);
+}
+
+.checks > legend {
+  width: 100%;
+  margin-bottom: var(--space-s);
+}
+
+.checks > .check {
+  display: inline-flex;
   align-items: center;
   gap: var(--space-s);
+  box-sizing: border-box;
   min-height: var(--tap);
+  padding: 0 var(--space-l) 0 var(--space-m);
+  border: var(--rim);
+  border-radius: var(--radius-pill);
+  background: var(--field);
   font-weight: 700;
   cursor: pointer;
+}
+
+.checks > .check:has(input:checked) {
+  background: var(--success-soft);
 }
 
 input[type="checkbox"] {
