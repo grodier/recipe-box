@@ -12,7 +12,7 @@ import (
 
 const tokensFile = "tokens.css"
 
-// transparent and currentColor are left out: they stay allowed.
+// Why: transparent and currentColor are left out, so they stay allowed.
 var namedColours = strings.Fields(`aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond
 blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson
 cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen
@@ -30,8 +30,8 @@ royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue 
 slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke
 yellow yellowgreen`)
 
-// Go's regexp has no lookbehind, so "not part of a longer name" is matched as
-// the start of the value or a character that can't be in a name.
+// Why: Go's regexp has no lookbehind, so "not part of a longer name" is
+// matched as the start of the value or a character that can't be in a name.
 var (
 	rawColour = regexp.MustCompile(`(?i)#[0-9a-f]{3,8}\b|(?:^|[^-\w])(?:rgba?|hsla?)\(|(?:^|[^-\w])(?:` +
 		strings.Join(namedColours, "|") + `)(?:[^-\w]|$)`)
@@ -45,8 +45,8 @@ var (
 	singleTokenVar = regexp.MustCompile(`^var\((--[-\w]+)\)$`)
 )
 
-// Emptying url() and strings keeps colours in inline SVG icons and words in
-// font names from counting.
+// Why: emptying url() and strings keeps colours in inline SVG icons and words
+// in font names from counting.
 func stripCSS(css string) string {
 	css = cssComments.ReplaceAllString(css, "")
 	css = cssURLs.ReplaceAllString(css, "url()")

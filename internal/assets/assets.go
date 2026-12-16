@@ -96,9 +96,8 @@ func Load(fsys fs.FS) (*Assets, error) {
 
 	href := func(f string) string { return html.EscapeString(staticPrefix + f) }
 	tags := []string{fmt.Sprintf(`<link rel="stylesheet" href="%s" />`, href(stylesheet.File))}
-	// Every page uses every font the stylesheet names, and without a preload
-	// the browser finds them only once the stylesheet has loaded. A font
-	// preload needs crossorigin even from the same origin, or it's fetched twice.
+	// Why: a font preload needs crossorigin even from the same origin, or the
+	// browser downloads the font twice.
 	for _, f := range stylesheet.Assets {
 		if path.Ext(f) == ".woff2" {
 			tags = append(tags, fmt.Sprintf(`<link rel="preload" href="%s" as="font" type="font/woff2" crossorigin />`, href(f)))

@@ -23,7 +23,7 @@ func TestCommentsOnlyOnPublicAPI(t *testing.T) {
 		}
 		if d.IsDir() {
 			switch d.Name() {
-			case ".git", "node_modules", "testdata", "web":
+			case ".git", "node_modules", "testdata":
 				return filepath.SkipDir
 			}
 			return nil

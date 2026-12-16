@@ -25,12 +25,21 @@ func TestTags(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// The font is preloaded; the image the stylesheet names isn't.
 	want := `<link rel="stylesheet" href="/static/assets/styles-def.css" />` + "\n  " +
 		`<link rel="preload" href="/static/assets/font-a1.woff2" as="font" type="font/woff2" crossorigin />` + "\n  " +
 		`<script type="module" src="/static/assets/main-abc.js"></script>`
 	if got := string(a.Tags()); got != want {
 		t.Errorf("Tags() =\n%s\nwant\n%s", got, want)
+	}
+}
+
+func TestTagsPreloadOnlyFonts(t *testing.T) {
+	a, err := Load(testBuild())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(a.Tags()), "photo-b2.png") {
+		t.Error("Tags() preloads an image the stylesheet uses; only fonts are preloaded, as every page uses them")
 	}
 }
 
