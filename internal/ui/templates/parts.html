@@ -12,14 +12,13 @@
       <h2>Top bar</h2>
       <p class="hint">On every logged-in page. The avatar opens Settings.</p>
       {{template "topbar" .Bar}}
+      <p class="hint">On Settings, a camp-green ring marks where you are.</p>
+      {{template "topbar" .BarOnSettings}}
     </section>
 
     <section>
       <h2>Account plate</h2>
-      <div class="plate account">
-        <span class="avatar avatar--large" aria-hidden="true">S</span>
-        <p class="account__name">Sam Cook</p>
-      </div>
+      {{template "account" .Bar.Account}}
     </section>
 
     <section>

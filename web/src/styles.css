@@ -457,7 +457,6 @@ body:has(> .topbar) {
   font-size: var(--text-base);
 }
 
-/* Camp green marks where you are. */
 .topbar__account[aria-current="page"] .avatar {
   outline: var(--rim-width) solid var(--success);
   outline-offset: 2px;

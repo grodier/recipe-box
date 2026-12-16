@@ -8,11 +8,15 @@ import (
 )
 
 func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
+	sam := bar{Account: account.Account{Name: "Sam"}, Space: space.Space{Name: "Home"}}
+	onSettings := sam
+	onSettings.Current = "settings"
 	s.render(w, r, http.StatusOK, "parts.html", struct {
-		Bar       bar
-		LinkError string
+		Bar, BarOnSettings bar
+		LinkError          string
 	}{
-		Bar:       bar{Account: account.Account{Name: "Sam"}, Space: space.Space{Name: "Home"}},
-		LinkError: "Enter a link starting with http:// or https://",
+		Bar:           sam,
+		BarOnSettings: onSettings,
+		LinkError:     "Enter a link starting with http:// or https://",
 	})
 }

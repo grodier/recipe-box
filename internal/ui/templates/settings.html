@@ -4,14 +4,11 @@
   {{template "head" "Settings"}}
 </head>
 <body>
-  {{template "topbar" .}}
+  {{template "topbar" .Bar}}
   <main>
-    <a class="back" id="back" href="/spaces/self">{{.Space.Name}}</a>
+    <a class="back" id="back" href="/spaces/self">{{.Bar.Space.Name}}</a>
     <h1>Settings</h1>
-    <div class="plate account">
-      <span class="avatar avatar--large" aria-hidden="true">{{initial .Account.Name}}</span>
-      <p class="account__name" id="settings-name">{{.Account.Name}}</p>
-    </div>
+    {{template "account" .Bar.Account}}
     <form class="settings__logout" action="/logout" method="post">
       <button class="btn btn--secondary" type="submit">Log out</button>
     </form>
