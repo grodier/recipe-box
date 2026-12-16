@@ -132,10 +132,3 @@ func (s *Server) Serve(ctx context.Context) error {
 	s.logger.Info("server stopped gracefully")
 	return nil
 }
-
-func avatarLetter(name string) string {
-	for _, r := range strings.TrimSpace(name) {
-		return strings.ToUpper(string(r))
-	}
-	return ""
-}

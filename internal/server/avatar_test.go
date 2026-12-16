@@ -7,6 +7,7 @@ func TestAvatarLetter(t *testing.T) {
 		"ada Lovelace": "A",
 		"  émile":      "É",
 		"李雷":           "李",
+		"(Bob)":        "B",
 		"":             "",
 	} {
 		if got := avatarLetter(name); got != want {

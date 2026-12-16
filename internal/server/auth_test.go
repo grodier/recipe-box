@@ -16,7 +16,6 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/grodier/recipe-box/internal/psql"
 	"github.com/grodier/recipe-box/internal/psql/psqltest"
-	xhtml "golang.org/x/net/html"
 )
 
 type browser struct {
@@ -137,56 +136,6 @@ func newEmail(t *testing.T) string {
 	return email
 }
 
-func (p page) element(t *testing.T, id string) (text string, links []string) {
-	t.Helper()
-	doc, err := xhtml.Parse(strings.NewReader(p.raw))
-	if err != nil {
-		t.Fatal(err)
-	}
-	n := find(doc, hasID(id))
-	if n == nil {
-		t.Fatalf("%s has no element with id %q:\n%s", p.path, id, p.body)
-	}
-	for a := range n.Descendants() {
-		if href := attr(a, "href"); a.Type == xhtml.ElementNode && a.Data == "a" && href != "" {
-			links = append(links, href)
-		}
-	}
-	return textOf(n), links
-}
-
-func find(n *xhtml.Node, match func(*xhtml.Node) bool) *xhtml.Node {
-	for d := range n.Descendants() {
-		if d.Type == xhtml.ElementNode && match(d) {
-			return d
-		}
-	}
-	return nil
-}
-
-func hasID(id string) func(*xhtml.Node) bool {
-	return func(n *xhtml.Node) bool { return attr(n, "id") == id }
-}
-
-func attr(n *xhtml.Node, key string) string {
-	for _, a := range n.Attr {
-		if a.Key == key {
-			return a.Val
-		}
-	}
-	return ""
-}
-
-func textOf(n *xhtml.Node) string {
-	var b strings.Builder
-	for d := range n.Descendants() {
-		if d.Type == xhtml.TextNode {
-			b.WriteString(d.Data)
-		}
-	}
-	return b.String()
-}
-
 func (p page) wantAt(t *testing.T, path string) {
 	t.Helper()
 	if p.status != http.StatusOK || p.path != path {
@@ -198,13 +147,6 @@ func (p page) wantText(t *testing.T, text string) {
 	t.Helper()
 	if !strings.Contains(p.body, text) {
 		t.Errorf("%s doesn't say %q:\n%s", p.path, text, p.body)
-	}
-}
-
-func (p page) wantAccount(t *testing.T, name string) {
-	t.Helper()
-	if got, _ := p.element(t, "account-name"); strings.TrimSpace(got) != name {
-		t.Errorf("logged in as %q, want %q", strings.TrimSpace(got), name)
 	}
 }
 

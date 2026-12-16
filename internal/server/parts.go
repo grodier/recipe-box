@@ -7,22 +7,15 @@ import (
 	"github.com/grodier/recipe-box/internal/space"
 )
 
-type partsPage struct {
-	SpacePage, SettingsPage loggedInPage
-	LinkError               string
-}
-
-var (
-	sampleAccount = account.Account{Name: "Sam Cook"}
-	sampleSpace   = space.Space{Name: "Home"}
-)
-
-var parts = partsPage{
-	SpacePage:    loggedInPage{Account: sampleAccount, Space: sampleSpace},
-	SettingsPage: loggedInPage{Account: sampleAccount, Space: sampleSpace, CurrentLink: settingsLink},
-	LinkError:    "Enter a link starting with http:// or https://",
-}
-
 func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
-	s.render(w, r, http.StatusOK, "parts.html", parts)
+	sam := account.Account{Name: "Sam Cook"}
+	home := space.Space{Name: "Home"}
+	s.render(w, r, http.StatusOK, "parts.html", struct {
+		SpacePage, SettingsPage loggedInPage
+		LinkError               string
+	}{
+		SpacePage:    loggedInPage{Account: sam, Space: home},
+		SettingsPage: loggedInPage{Account: sam, Space: home, Section: "settings"},
+		LinkError:    "Enter a link starting with http:// or https://",
+	})
 }
