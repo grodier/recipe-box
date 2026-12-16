@@ -67,3 +67,258 @@ a:hover {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
+
+.plate {
+  padding: var(--space-xl) var(--space-l);
+  background: var(--surface);
+  border: var(--rim);
+  border-radius: var(--radius-plate);
+  box-shadow: var(--shadow-plate);
+}
+
+section {
+  margin-top: var(--space-2xl);
+}
+
+.lede {
+  color: var(--muted);
+  font-size: var(--text-md);
+}
+
+.hint {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.error {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+/* Buttons: pills with a rim and a hard shadow; tapped, they press into it. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-m);
+  margin: 0;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap);
+  padding: 0 var(--space-xl);
+  border: var(--rim);
+  border-radius: var(--radius-pill);
+  background: var(--speckle), var(--accent);
+  color: var(--accent-text);
+  box-shadow: var(--shadow-button);
+  font-size: var(--text-base);
+  font-weight: 800;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform 60ms ease-out,
+    box-shadow 60ms ease-out;
+}
+
+.btn:hover {
+  background: var(--speckle), color-mix(in srgb, var(--accent) 85%, var(--border));
+}
+
+.btn--secondary,
+.btn--delete {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.btn--secondary:hover {
+  background: var(--accent-soft);
+}
+
+.btn--delete {
+  color: var(--danger);
+}
+
+.btn--delete:hover {
+  background: var(--danger-soft);
+}
+
+:is(.btn, .back):active {
+  transform: translate(var(--lift-button), var(--lift-button));
+  box-shadow: var(--shadow-pressed);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: var(--shadow-button);
+}
+
+/* The link up to a main page, on pages below it. */
+.back {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 2.25rem;
+  margin: 0 0 var(--space-l);
+  padding: 0 var(--space-m) 0 var(--space-s);
+  border: var(--rim);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  box-shadow: var(--shadow-button);
+  color: var(--text);
+  font-family: var(--font-round);
+  font-size: var(--text-sm);
+  font-weight: 800;
+  text-decoration: none;
+}
+
+/* Grows the tap area to 44px. */
+.back::after {
+  content: "";
+  position: absolute;
+  inset: -6px -2px;
+}
+
+.back::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.75rem;
+  margin: 0 0.125rem 0 0.25rem;
+  background: var(--back-arrow) center / contain no-repeat;
+}
+
+.plate > .back {
+  margin: 0;
+}
+
+.back:hover {
+  background: var(--accent-soft);
+}
+
+/* Messages */
+.alert {
+  margin: 0;
+  padding: var(--space-m) var(--space-l);
+  background: var(--surface);
+  border: var(--rim);
+  border-radius: var(--radius-photo);
+}
+
+.alert--error {
+  background: var(--danger-soft);
+}
+
+.alert--success {
+  background: var(--success-soft);
+}
+
+.alert--info {
+  background: var(--accent-soft);
+}
+
+.stack {
+  display: grid;
+  gap: var(--space-m);
+}
+
+/* Fields: 16px text or more, so iPhone doesn't zoom in. */
+.form {
+  display: grid;
+  gap: var(--space-xl);
+}
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-s);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.field > label,
+.field > legend {
+  padding: 0;
+  font-family: var(--font-round);
+  font-weight: 800;
+}
+
+input:where(:not([type="checkbox"], [type="radio"])),
+select,
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--tap);
+  padding: var(--space-s) var(--space-l);
+  border: var(--rim);
+  border-radius: var(--radius-pill);
+  background-color: var(--field);
+  color: var(--text);
+  font-size: var(--text-base);
+  line-height: 1.4;
+  appearance: none;
+}
+
+textarea {
+  min-height: 6rem;
+  border-radius: var(--radius-photo);
+  resize: vertical;
+}
+
+select {
+  padding-right: 2.5rem;
+  background-image: var(--chevron);
+  background-repeat: no-repeat;
+  background-position: right 1rem center;
+  font-weight: 600;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  border-radius: var(--radius-pill);
+}
+
+textarea:focus-visible {
+  border-radius: var(--radius-photo);
+}
+
+[aria-invalid="true"] {
+  border-color: var(--danger);
+  background-color: var(--danger-soft);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+  min-height: var(--tap);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+input[type="checkbox"] {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  border: var(--rim);
+  border-radius: var(--radius-tiny);
+  background: var(--field);
+  appearance: none;
+  cursor: pointer;
+}
+
+input[type="checkbox"]:checked {
+  background:
+    var(--tick) center / 0.875rem no-repeat,
+    var(--success);
+}

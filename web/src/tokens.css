@@ -55,6 +55,11 @@
   --tab-text: #fbf6ea;
   --focus: #1f63c4;
   --gloss: rgb(255 255 255 / 0.5); /* glaze highlight inside the rim */
+  --fleck-dark: rgb(31 39 49 / 0.3);
+  --fleck-light: rgb(255 255 255 / 0.85);
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%231f2731' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --back-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='12' viewBox='0 0 8 12'%3E%3Cpath d='M6.5 1.5l-5 4.5 5 4.5' fill='none' stroke='%231f2731' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='12' viewBox='0 0 14 12'%3E%3Cpath d='M1.5 6.5l3.5 3.5 7.5-8' fill='none' stroke='%23fbf6ea' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 
   --font-round: "Nunito Variable", ui-rounded, system-ui, sans-serif;
   --font-body: "Nunito Sans Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -101,4 +106,14 @@
   --shadow-plate: inset 0 2px 0 var(--gloss), var(--lift-plate) var(--lift-plate) 0 var(--sticker);
   --shadow-button: inset 0 2px 0 var(--gloss), var(--lift-button) var(--lift-button) 0 var(--sticker);
   --shadow-pressed: inset 0 2px 0 var(--gloss);
+
+  /* Speckle: flecks scattered over two odd-sized tiles, so no rows show */
+  --speckle:
+    radial-gradient(circle at 7px 9px, var(--fleck-dark) 0 0.8px, transparent 1.4px) 0 0 / 61px 47px,
+    radial-gradient(circle at 26px 33px, var(--fleck-light) 0 0.9px, transparent 1.5px) 0 0 / 61px 47px,
+    radial-gradient(circle at 44px 15px, var(--fleck-dark) 0 0.6px, transparent 1.2px) 0 0 / 61px 47px,
+    radial-gradient(circle at 55px 40px, var(--fleck-dark) 0 1px, transparent 1.6px) 0 0 / 61px 47px,
+    radial-gradient(circle at 15px 22px, var(--fleck-light) 0 0.8px, transparent 1.4px) 0 0 / 43px 53px,
+    radial-gradient(circle at 34px 46px, var(--fleck-dark) 0 0.7px, transparent 1.3px) 0 0 / 43px 53px,
+    radial-gradient(circle at 37px 6px, var(--fleck-light) 0 0.6px, transparent 1.2px) 0 0 / 43px 53px;
 }
