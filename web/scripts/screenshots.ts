@@ -24,14 +24,7 @@ const PAGES: { name: string; loggedIn: boolean; open: (page: Page) => Promise<un
   { name: "invite-only", loggedIn: false, open: (page) => signUp(page, "outsider@example.com") },
   { name: "parts", loggedIn: false, open: (page) => page.goto("/dev/parts") },
   { name: "space", loggedIn: true, open: (page) => page.goto("/spaces/self") },
-  {
-    name: "space-menu",
-    loggedIn: true,
-    open: async (page) => {
-      await page.goto("/spaces/self");
-      await page.locator(".topbar summary").click();
-    },
-  },
+  { name: "settings", loggedIn: true, open: (page) => page.goto("/settings") },
 ];
 
 const WIDTHS = [390, 1280];

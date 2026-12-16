@@ -9,12 +9,10 @@ import (
 
 func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 	s.render(w, r, http.StatusOK, "parts.html", struct {
-		Account   account.Account
-		Space     space.Space
+		Bar       bar
 		LinkError string
 	}{
-		Account:   account.Account{Name: "Sam"},
-		Space:     space.Space{Name: "Home"},
+		Bar:       bar{Account: account.Account{Name: "Sam"}, Space: space.Space{Name: "Home"}},
 		LinkError: "Enter a link starting with http:// or https://",
 	})
 }

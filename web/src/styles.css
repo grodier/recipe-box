@@ -431,36 +431,45 @@ body:has(> .topbar) {
   white-space: nowrap;
 }
 
-.topbar > .menu {
-  margin-left: auto;
-}
-
-.menu {
-  position: relative;
-  flex: none;
-}
-
 .topbar__account {
+  position: relative;
   display: inline-flex;
+  flex: none;
   align-items: center;
   justify-content: center;
   gap: var(--space-s);
   min-width: var(--tap);
   min-height: var(--tap);
+  margin-left: auto;
   border-radius: var(--radius-pill);
+  color: var(--text);
   font-weight: 600;
-  list-style: none;
-  cursor: pointer;
+  text-decoration: none;
 }
 
-.topbar__account::-webkit-details-marker {
-  display: none;
+.topbar__account:hover .topbar__name {
+  text-decoration: underline;
 }
 
 .topbar__account .avatar {
   width: 2.375rem;
   height: 2.375rem;
   font-size: var(--text-base);
+}
+
+/* Camp green marks where you are. */
+.topbar__account[aria-current="page"] .avatar {
+  outline: var(--rim-width) solid var(--success);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 @media (max-width: 30rem) {
@@ -474,26 +483,27 @@ body:has(> .topbar) {
   }
 }
 
-.menu__panel {
-  position: absolute;
-  top: calc(100% + var(--space-s));
-  right: 0;
-  width: max-content;
-  min-width: 12rem;
-  max-width: calc(100vw - 2 * var(--space-m));
-  box-sizing: border-box;
-  padding: var(--space-l);
-  background: var(--surface);
-  border: var(--rim);
-  border-radius: var(--radius-photo);
-  box-shadow: var(--shadow-plate);
+.account {
+  display: flex;
+  align-items: center;
+  gap: var(--space-l);
 }
 
-.menu__name {
-  margin: 0 0 var(--space-m);
+.account__name {
+  min-width: 0;
+  margin: 0;
   font-family: var(--font-round);
+  font-size: var(--text-lg);
   font-weight: 800;
   overflow-wrap: anywhere;
+}
+
+.settings__logout {
+  margin-top: var(--space-xl);
+}
+
+.topbar + main > .back {
+  margin-bottom: var(--space-l);
 }
 
 .avatar {
@@ -509,6 +519,12 @@ body:has(> .topbar) {
   font-family: var(--font-round);
   font-size: var(--text-sm);
   font-weight: 800;
+}
+
+.avatar--large {
+  width: 3.5rem;
+  height: 3.5rem;
+  font-size: var(--text-xl);
 }
 
 /* Painted on the body so the column runs the page's full height. */

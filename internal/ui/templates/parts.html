@@ -10,8 +10,16 @@
 
     <section>
       <h2>Top bar</h2>
-      <p class="hint">On every logged-in page. Tap the avatar for the menu.</p>
-      {{template "topbar" .}}
+      <p class="hint">On every logged-in page. The avatar opens Settings.</p>
+      {{template "topbar" .Bar}}
+    </section>
+
+    <section>
+      <h2>Account plate</h2>
+      <div class="plate account">
+        <span class="avatar avatar--large" aria-hidden="true">S</span>
+        <p class="account__name">Sam Cook</p>
+      </div>
     </section>
 
     <section>

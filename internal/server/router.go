@@ -34,6 +34,7 @@ func (s *Server) Handler() http.Handler {
 			r.Use(s.requireAccount, noStore)
 			r.Get("/", s.homeHandler)
 			r.Get("/spaces/self", s.personalSpaceHandler)
+			r.Get("/settings", s.settingsHandler)
 		})
 	})
 	return r
