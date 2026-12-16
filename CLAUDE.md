@@ -10,9 +10,9 @@ This repository is public: no Claude session links in commits, PR descriptions o
 
 - Skills: `/plan`, `/build`, `/review`, `/explain`, `/retro` from grodier/agent-skills
 - Check: `make check`
-- Conventions: follow grodier/rss (Paper Round) until this repo has its own
+- Conventions: docs/knowledge/CONVENTIONS.md (code), docs/knowledge/STYLE.md (look); where they are silent, follow grodier/rss (Paper Round)
 - Tracker: GitHub issues (grodier/recipe-box)
-- Knowledge: docs/knowledge/ (GLOSSARY.md, adr/)
+- Knowledge: docs/knowledge/ (GLOSSARY.md, CONVENTIONS.md, STYLE.md, adr/)
 - Screenshots: `make screenshots` (PNGs in screenshots/)
 - Tiers: `tier:auto`, `tier:glance`, `tier:review`
 
