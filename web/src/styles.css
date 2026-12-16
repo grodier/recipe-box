@@ -85,6 +85,10 @@ a:hover {
   margin-top: var(--space-2xl);
 }
 
+.parts h2 + .plate--named {
+  margin-top: var(--space-2xl);
+}
+
 .lede {
   color: var(--muted);
   font-size: var(--text-md);
@@ -226,6 +230,10 @@ a:hover {
   gap: var(--space-xl);
 }
 
+.form > .actions {
+  margin-top: var(--space-l);
+}
+
 .field {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -330,21 +338,20 @@ input[type="checkbox"]:checked {
   text-align: center;
 }
 
-/* Log in, sign up and invite-only: one plate on the cream ground, with the
-   name as a label crossing its top edge by --overlap. */
-.page--narrow main {
+/* The top padding includes --overlap to make room for .brand, which sits
+   across the plate's top edge. Change both together. */
+.plate--named {
   position: relative;
+  padding-top: calc(var(--space-xl) + var(--overlap));
+}
+
+.page--narrow main {
   max-width: 25rem;
   margin: var(--space-2xl) auto var(--space-3xl);
-  padding: calc(var(--space-xl) + var(--overlap)) var(--space-l) var(--space-xl);
 }
 
-.page--narrow main > :last-child {
+.plate--named > :last-child {
   margin-bottom: 0;
-}
-
-.form > .actions {
-  margin-top: var(--space-l);
 }
 
 .page--narrow h1 {
