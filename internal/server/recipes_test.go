@@ -11,7 +11,6 @@ import (
 	"github.com/grodier/recipe-box/internal/psql/psqltest"
 	"github.com/grodier/recipe-box/internal/recipe"
 	"github.com/grodier/recipe-box/internal/tid"
-	xhtml "golang.org/x/net/html"
 )
 
 func signedUp(t *testing.T, name string) *browser {
@@ -36,22 +35,21 @@ func (b *browser) openAddRecipe(t *testing.T) page {
 
 func byline(t *testing.T, p page) string {
 	t.Helper()
-	h1 := find(p.doc(t), tag("h1"))
-	if h1 == nil {
-		t.Fatalf("%s has no heading:\n%s", p.path, p.body)
+	added := find(p.doc(t), tag("time"))
+	if added == nil {
+		t.Fatalf("%s doesn't say when the recipe was added:\n%s", p.path, p.body)
 	}
-	for n := h1.NextSibling; n != nil; n = n.NextSibling {
-		if n.Type == xhtml.ElementNode {
-			return strings.Join(strings.Fields(textOf(n)), " ")
-		}
-	}
-	t.Fatalf("%s has nothing under its heading:\n%s", p.path, p.body)
-	return ""
+	return strings.Join(strings.Fields(textOf(added.Parent)), " ")
 }
 
 func TestAddRecipeWithAndWithoutALink(t *testing.T) {
 	b := signedUp(t, "George")
 	today := time.Now().UTC().Format("2 January")
+	defer func() {
+		if time.Now().UTC().Format("2 January") != today {
+			t.Skip("the date changed during the test")
+		}
+	}()
 
 	form := b.openAddRecipe(t)
 	id := form.formValue(t, "tid")

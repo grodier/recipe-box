@@ -70,13 +70,13 @@ func (s *Server) newRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
 		Link:  strings.TrimSpace(r.PostForm.Get("link")),
 	}
 	form.CheckField(validator.NotBlank(form.Title), "title", "Give the recipe a title.")
-	form.CheckField(validator.MaxChars(form.Title, recipe.MaxTitle), "title", "Make the title 200 characters or fewer.")
+	form.CheckField(validator.MaxChars(form.Title, 200), "title", "Make the title 200 characters or fewer.")
 	link := ""
 	if form.Link != "" {
 		var ok bool
 		link, ok = recipe.ParseLink(form.Link)
 		form.CheckField(ok, "link", "That isn't a web address. Paste the link to the recipe.")
-		form.CheckField(validator.MaxChars(link, recipe.MaxLink), "link", "That link is too long. Paste a link of 2,000 characters or fewer.")
+		form.CheckField(validator.MaxChars(form.Link, 2000), "link", "That link is too long. Paste a link of 2,000 characters or fewer.")
 	}
 	if !form.Valid() {
 		s.render(w, r, http.StatusUnprocessableEntity, "recipe_new.html", newRecipePage{loggedInPage: page, Form: form})

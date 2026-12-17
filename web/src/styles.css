@@ -68,7 +68,6 @@ a:hover {
   text-decoration-thickness: 2.5px;
 }
 
-/* A page's heading with its one main button beside it. */
 .page-head {
   display: flex;
   flex-wrap: wrap;
@@ -82,7 +81,6 @@ a:hover {
   margin: 0;
 }
 
-/* Where a record came from and who added it, under its title. */
 .byline {
   color: var(--muted);
 }

@@ -10,6 +10,7 @@ func TestParseLink(t *testing.T) {
 		"www.instagram.com/p/abc":                         "https://www.instagram.com/p/abc",
 		"HTTPS://Example.com/Dal":                         "HTTPS://Example.com/Dal",
 		"example.com:8080/dal":                            "https://example.com:8080/dal",
+		"bonappetit.com/dal?ref=https://x.com":            "https://bonappetit.com/dal?ref=https://x.com",
 	} {
 		got, ok := ParseLink(in)
 		if !ok || got != want {

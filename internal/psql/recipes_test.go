@@ -15,7 +15,7 @@ import (
 	"github.com/lib/pq/pqerror"
 )
 
-func newCook(t *testing.T, name string) (accountID string, personal space.Space) {
+func newMember(t *testing.T, name string) (accountID string, personal space.Space) {
 	t.Helper()
 	ctx := context.Background()
 	db := psqltest.NewDB(t)
@@ -35,7 +35,7 @@ func TestRecipeStoreCreateAndGet(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	store := &RecipeStore{DB: psqltest.NewDB(t)}
-	george, personal := newCook(t, "George")
+	george, personal := newMember(t, "George")
 
 	withLink := recipe.Recipe{SpaceID: personal.ID, TID: tid.New(), AuthorID: george,
 		Title: "Chicken thighs with lemon", Link: "https://www.bonappetit.com/recipe/lemon-chicken"}
@@ -61,7 +61,7 @@ func TestRecipeStoreCreateAndGet(t *testing.T) {
 	if _, err := store.Get(ctx, personal.ID, tid.New()); !errors.Is(err, recipe.ErrNotFound) {
 		t.Errorf("Get() of an unknown TID error = %v, want ErrNotFound", err)
 	}
-	_, otherSpace := newCook(t, "Alex")
+	_, otherSpace := newMember(t, "Alex")
 	if _, err := store.Get(ctx, otherSpace.ID, withLink.TID); !errors.Is(err, recipe.ErrNotFound) {
 		t.Errorf("Get() from another space error = %v, want ErrNotFound", err)
 	}
@@ -72,8 +72,8 @@ func TestRecipeStoreRefusesASecondRecipeWithTheSameTIDInASpace(t *testing.T) {
 	ctx := context.Background()
 	db := psqltest.NewDB(t)
 	store := &RecipeStore{DB: db}
-	sam, samSpace := newCook(t, "Sam")
-	alex, alexSpace := newCook(t, "Alex")
+	sam, samSpace := newMember(t, "Sam")
+	alex, alexSpace := newMember(t, "Alex")
 
 	first := recipe.Recipe{SpaceID: samSpace.ID, TID: tid.New(), AuthorID: sam, Title: "Miso butter noodles"}
 	if err := store.Create(ctx, first); err != nil {
@@ -104,8 +104,8 @@ func TestRecipeStoreRefusesASecondRecipeWithTheSameTIDInASpace(t *testing.T) {
 func TestRecipeRules(t *testing.T) {
 	t.Parallel()
 	db := psqltest.NewDB(t)
-	sam, samSpace := newCook(t, "Sam")
-	alex, _ := newCook(t, "Alex")
+	sam, samSpace := newMember(t, "Sam")
+	alex, _ := newMember(t, "Alex")
 	insert := func(author, tid, title string, link any) error {
 		_, err := db.Exec(`INSERT INTO recipes (space_id, tid, author_id, title, link) VALUES ($1, $2, $3, $4, $5)`,
 			samSpace.ID, tid, author, title, link)

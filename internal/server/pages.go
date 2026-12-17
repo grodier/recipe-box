@@ -11,8 +11,8 @@ import (
 type loggedInPage struct {
 	Account account.Account
 	Space   space.Space
-	// SpaceKey is the space as the address names it, such as "self", for
-	// links to its pages.
+	// Why: a key like "self" names a space only for one reader, so it's the
+	// address's, not the space's.
 	SpaceKey string
 	Section  string
 }

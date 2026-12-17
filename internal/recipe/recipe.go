@@ -5,15 +5,11 @@ package recipe
 import (
 	"errors"
 	"net/url"
+	"regexp"
 	"strings"
 	"time"
 
 	"github.com/grodier/recipe-box/internal/tid"
-)
-
-const (
-	MaxTitle = 200
-	MaxLink  = 2000
 )
 
 // A Recipe is identified by its space and TID. It holds a link, never a copy
@@ -29,6 +25,8 @@ type Recipe struct {
 	CreatedAt time.Time
 }
 
+var hasScheme = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9+.-]*://`)
+
 var (
 	ErrNotFound = errors.New("recipe not found")
 	// ErrDuplicateTID means the space already has a recipe with that TID.
@@ -39,7 +37,7 @@ var (
 // isn't a web address. A link with no scheme gets https://; any scheme but
 // http or https is refused. Callers trim it first.
 func ParseLink(s string) (string, bool) {
-	if !strings.Contains(s, "://") {
+	if !hasScheme.MatchString(s) {
 		s = "https://" + s
 	}
 	u, err := url.Parse(s)
