@@ -82,15 +82,15 @@ func unhiddenText(n *xhtml.Node) string {
 
 func topBar(t *testing.T, p page) *xhtml.Node {
 	t.Helper()
-	bar := find(p.doc(t), func(n *xhtml.Node) bool { return n.Data == "header" })
+	bar := find(p.doc(t), tag("header"))
 	if bar == nil {
 		t.Fatalf("%s has no header:\n%s", p.path, p.body)
 	}
 	return bar
 }
 
-func element(name string) func(*xhtml.Node) bool {
-	return func(n *xhtml.Node) bool { return n.Type == xhtml.ElementNode && n.Data == name }
+func tag(name string) func(*xhtml.Node) bool {
+	return func(n *xhtml.Node) bool { return n.Data == name }
 }
 
 func linkTo(href string) func(*xhtml.Node) bool {

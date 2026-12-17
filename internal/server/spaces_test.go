@@ -72,7 +72,7 @@ func TestRecipesPageWhileEmpty(t *testing.T) {
 	p := b.get("/spaces/self/recipes")
 	p.wantAt(t, "/spaces/self/recipes")
 	p.wantText(t, "<title>Recipes - Recipe box</title>")
-	if h1 := find(p.doc(t), element("h1")); h1 == nil || strings.TrimSpace(textOf(h1)) != "Recipes" {
+	if h1 := find(p.doc(t), tag("h1")); h1 == nil || strings.TrimSpace(textOf(h1)) != "Recipes" {
 		t.Errorf("page heading isn't Recipes:\n%s", p.body)
 	}
 	p.wantText(t, "Only you can see this space.")
