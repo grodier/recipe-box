@@ -79,7 +79,6 @@ a:hover {
   outline-offset: 2px;
 }
 
-/* Plates: notepaper on a rim and the plate shadow. Always straight. */
 .plate,
 .list,
 .card,
@@ -370,10 +369,6 @@ input[type="checkbox"]:checked {
   margin: calc(2 * var(--space-2xl)) auto var(--space-3xl);
 }
 
-.plate--named > :last-child {
-  margin-bottom: 0;
-}
-
 .page--narrow h1 {
   margin-bottom: var(--space-l);
 }
@@ -640,10 +635,6 @@ input[type="checkbox"]:checked {
   line-height: 1;
 }
 
-.stamp .stars__count {
-  font-size: var(--text-sm);
-}
-
 .avatar--2 {
   background: var(--avatar-2);
 }
@@ -660,8 +651,6 @@ input[type="checkbox"]:checked {
   font-weight: 700;
 }
 
-/* Photo: a print with a white edge and a rim. Flat; it leans by its place in
-   a list or tray: 1st, 5th… --tilt-1, then 2nd, 3rd and 4th. */
 .photo {
   display: block;
   box-sizing: border-box;
@@ -693,7 +682,6 @@ input[type="checkbox"]:checked {
   height: 3.25rem;
 }
 
-/* No photo yet: an empty enamel plate on blue, inside the same white edge. */
 .photo--none::before {
   content: "";
   display: block;
@@ -736,8 +724,6 @@ input[type="checkbox"]:checked {
   }
 }
 
-/* List: one plate, rows split by dashed lines. Stars sit in a right-hand
-   column on the title's line, so they line up down the list. */
 .list {
   margin: 0;
   padding: 0;
@@ -762,7 +748,8 @@ input[type="checkbox"]:checked {
   text-decoration: none;
 }
 
-.list__link:hover {
+.list__link:hover,
+.list__link:active {
   background: var(--accent-soft);
 }
 
@@ -827,16 +814,10 @@ input[type="checkbox"]:checked {
   font-weight: 600;
 }
 
-/* Card: a cook, with a powder-blue band for its date. Cards stack apart and
-   never overlap. */
 .card {
   margin: 0;
   padding: 0 var(--space-l) var(--space-m);
   overflow: hidden;
-}
-
-.card + .card {
-  margin-top: var(--space-l);
 }
 
 .card__date {

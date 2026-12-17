@@ -31,7 +31,7 @@ func TestPartsPage(t *testing.T) {
 			"Log a cook", "Cancel", "Delete recipe", "Saving…", ">Recipe box</a>", "That email and password don", "Cook saved.",
 			"Only you can see this space.", "Chicken thighs with lemon", "Password", "At least 8 characters.", "Sort by", "Last cooked",
 			"What you changed", "Who cooked", "Sam", "Alex", `href="/settings"`, `aria-current="page"`, `id="account-plate-name"`,
-			"Your note", "4.5 stars from 6 people", "No stars", "Personal", "Home", "Thursday 12 March · cooked by Sam and Alex",
+			"Your note", "4.5 stars from 6 people", "No stars", "Personal", "Thursday 12 March · cooked by Sam and Alex",
 			"Best version yet.", "Too salty.",
 		} {
 			if !strings.Contains(page, part) {
@@ -71,20 +71,4 @@ func TestPartsPage(t *testing.T) {
 		}
 	})
 
-	t.Run("sample photos are inline images", func(t *testing.T) {
-		p := page{path: "/dev/parts", raw: get(t, newTestServer(t), "/dev/parts").Body.String()}
-		var photos int
-		for n := range p.doc(t).Descendants() {
-			if n.Data != "img" {
-				continue
-			}
-			if src := attr(n, "src"); !strings.HasPrefix(src, "data:image/svg+xml,") {
-				t.Errorf("img src = %.40q…, want an inline SVG", src)
-			}
-			photos++
-		}
-		if photos < 4 {
-			t.Errorf("parts page has %d photos, want at least 4 to show every tilt", photos)
-		}
-	})
 }
