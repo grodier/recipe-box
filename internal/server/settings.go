@@ -7,10 +7,11 @@ import (
 )
 
 func (s *Server) settingsHandler(w http.ResponseWriter, r *http.Request) {
-	page, err := s.newLoggedInPage(r, space.PersonalKey, "settings")
+	sp, err := s.spaceByKey(r, space.PersonalKey)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
-	s.render(w, r, http.StatusOK, "settings.html", page)
+	a, _ := currentAccount(r)
+	s.render(w, r, http.StatusOK, "settings.html", appPage{Account: a, Space: sp, Section: "settings"})
 }

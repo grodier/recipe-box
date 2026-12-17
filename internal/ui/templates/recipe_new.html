@@ -6,10 +6,10 @@
 <body class="page--app">
   {{template "topbar" .}}
   <main>
-    <p><a class="back" href="/spaces/{{.Space.Key}}/recipes">Recipes</a></p>
+    <p><a class="back" href="{{recipesPath .Space.Key}}">Recipes</a></p>
     <h1>Add recipe</h1>
     {{$focus := .Form.FirstError "title" "link"}}
-    <form class="plate form" action="/spaces/{{.Space.Key}}/recipes/new" method="post" novalidate>
+    <form class="plate form" action="{{addRecipePath .Space.Key}}" method="post" novalidate>
       {{range .Form.NonFieldErrors}}
       <p class="alert alert--error" role="alert">{{.}}</p>
       {{end}}

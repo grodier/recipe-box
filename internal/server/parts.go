@@ -12,12 +12,12 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 	sam := account.Account{Name: "Sam Cook"}
 	home := space.Space{Name: "Home"}
 	s.render(w, r, http.StatusOK, "parts.html", struct {
-		SpacePage, SettingsPage loggedInPage
+		SpacePage, SettingsPage appPage
 		LinkError               string
 		Photos                  []template.URL
 	}{
-		SpacePage:    loggedInPage{Account: sam, Space: home},
-		SettingsPage: loggedInPage{Account: sam, Space: home, Section: "settings"},
+		SpacePage:    appPage{Account: sam, Space: home},
+		SettingsPage: appPage{Account: sam, Space: home, Section: "settings"},
 		LinkError:    "That isn't a web address. Paste the link to the recipe.",
 		// Why: drawn inline, so no sample image ships with the app.
 		Photos: []template.URL{

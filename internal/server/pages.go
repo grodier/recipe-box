@@ -8,19 +8,17 @@ import (
 	"github.com/grodier/recipe-box/internal/space"
 )
 
-type loggedInPage struct {
+type appPage struct {
 	Account account.Account
 	Space   space.Space
 	Section string
 }
 
-func (s *Server) newLoggedInPage(r *http.Request, spaceKey, section string) (loggedInPage, error) {
+// Why: only for pages under /spaces/{key}, where loadSpace has already
+// resolved the space.
+func newAppPage(r *http.Request, section string) appPage {
 	a, _ := currentAccount(r)
-	sp, err := s.spaceByKey(r, spaceKey)
-	if err != nil {
-		return loggedInPage{}, err
-	}
-	return loggedInPage{Account: a, Space: sp, Section: section}, nil
+	return appPage{Account: a, Space: currentSpace(r), Section: section}
 }
 
 func avatarLetter(name string) string {

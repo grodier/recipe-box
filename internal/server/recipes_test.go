@@ -33,15 +33,6 @@ func (b *browser) openAddRecipe(t *testing.T) page {
 	return form
 }
 
-func byline(t *testing.T, p page) string {
-	t.Helper()
-	added := find(p.doc(t), tag("time"))
-	if added == nil {
-		t.Fatalf("%s doesn't say when the recipe was added:\n%s", p.path, p.body)
-	}
-	return strings.Join(strings.Fields(textOf(added.Parent)), " ")
-}
-
 func TestAddRecipeWithAndWithoutALink(t *testing.T) {
 	b := signedUp(t, "George")
 	start := time.Now().UTC()
@@ -217,12 +208,12 @@ func TestOnlyTheSpacesMembersSeeItsRecipes(t *testing.T) {
 	}
 }
 
-func TestDayMonth(t *testing.T) {
+func TestShownDate(t *testing.T) {
 	saved := time.Date(2026, time.December, 17, 3, 30, 0, 0, time.UTC)
-	if got := dayMonth(saved, time.Date(2026, time.December, 20, 0, 0, 0, 0, time.UTC)); got != "17 December" {
+	if got := shownDate(saved, time.Date(2026, time.December, 20, 0, 0, 0, 0, time.UTC)); got != "17 December" {
 		t.Errorf("this year: %q, want 17 December", got)
 	}
-	if got := dayMonth(saved, time.Date(2027, time.January, 2, 0, 0, 0, 0, time.UTC)); got != "17 December 2026" {
+	if got := shownDate(saved, time.Date(2027, time.January, 2, 0, 0, 0, 0, time.UTC)); got != "17 December 2026" {
 		t.Errorf("last year: %q, want 17 December 2026", got)
 	}
 }

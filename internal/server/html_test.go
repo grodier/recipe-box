@@ -135,3 +135,12 @@ func (p page) fieldError(t *testing.T, name string) string {
 	}
 	return strings.Join(text, " ")
 }
+
+func byline(t *testing.T, p page) string {
+	t.Helper()
+	added := find(p.doc(t), tag("time"))
+	if added == nil {
+		t.Fatalf("%s doesn't say when the recipe was added:\n%s", p.path, p.body)
+	}
+	return strings.Join(strings.Fields(textOf(added.Parent)), " ")
+}

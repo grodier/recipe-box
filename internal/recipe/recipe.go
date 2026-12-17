@@ -28,8 +28,7 @@ type Recipe struct {
 var hasScheme = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9+.-]*://`)
 
 var (
-	ErrNotFound = errors.New("recipe not found")
-	// ErrDuplicateTID means the space already has a recipe with that TID.
+	ErrNotFound     = errors.New("recipe not found")
 	ErrDuplicateTID = errors.New("duplicate recipe TID")
 )
 

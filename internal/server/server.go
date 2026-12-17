@@ -84,7 +84,12 @@ type Server struct {
 // in, so that's a build error.
 func New(cfg Config, logger *slog.Logger, sessions *scs.SessionManager, stores Stores) *Server {
 	static := assets.MustLoad(web.Dist)
-	funcs := template.FuncMap{"assets": static.Tags, "avatarLetter": avatarLetter}
+	funcs := template.FuncMap{
+		"assets":        static.Tags,
+		"avatarLetter":  avatarLetter,
+		"recipesPath":   recipesPath,
+		"addRecipePath": addRecipePath,
+	}
 	signupEmails := map[string]bool{}
 	for e := range strings.SplitSeq(cfg.SignupEmails, ",") {
 		if e := account.EmailSubject(e); e != "" {

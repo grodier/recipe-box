@@ -9,14 +9,9 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/grodier/recipe-box/internal/recipe"
-	"github.com/grodier/recipe-box/internal/space"
 	"github.com/grodier/recipe-box/internal/tid"
 	"github.com/grodier/recipe-box/internal/validator"
 )
-
-func recipePath(key string, id tid.TID) string {
-	return recipesPath(key) + "/" + string(id)
-}
 
 type recipeForm struct {
 	// Why: made when the form first loads, so saving it twice makes one
@@ -26,34 +21,18 @@ type recipeForm struct {
 	validator.Validator
 }
 
-type newRecipePage struct {
-	loggedInPage
+type addRecipePage struct {
+	appPage
 	Form recipeForm
 }
 
 func (s *Server) newRecipeHandler(w http.ResponseWriter, r *http.Request) {
-	page, err := s.newLoggedInPage(r, chi.URLParam(r, "key"), "recipes")
-	if errors.Is(err, space.ErrNotFound) {
-		http.NotFound(w, r)
-		return
-	}
-	if err != nil {
-		s.serverError(w, r, err)
-		return
-	}
-	s.render(w, r, http.StatusOK, "recipe_new.html", newRecipePage{loggedInPage: page, Form: recipeForm{TID: tid.New()}})
+	page := newAppPage(r, "recipes")
+	s.render(w, r, http.StatusOK, "recipe_new.html", addRecipePage{appPage: page, Form: recipeForm{TID: tid.New()}})
 }
 
 func (s *Server) newRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
-	page, err := s.newLoggedInPage(r, chi.URLParam(r, "key"), "recipes")
-	if errors.Is(err, space.ErrNotFound) {
-		http.NotFound(w, r)
-		return
-	}
-	if err != nil {
-		s.serverError(w, r, err)
-		return
-	}
+	page := newAppPage(r, "recipes")
 	if err := parseForm(w, r); err != nil {
 		formError(w, err)
 		return
@@ -78,7 +57,7 @@ func (s *Server) newRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
 		form.CheckField(validator.MaxChars(form.Link, 2000), "link", "That link is too long. Paste a link of 2,000 characters or fewer.")
 	}
 	if !form.Valid() {
-		s.render(w, r, http.StatusUnprocessableEntity, "recipe_new.html", newRecipePage{loggedInPage: page, Form: form})
+		s.render(w, r, http.StatusUnprocessableEntity, "recipe_new.html", addRecipePage{appPage: page, Form: form})
 		return
 	}
 
@@ -99,7 +78,7 @@ func (s *Server) newRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		form.TID = tid.New()
 		form.AddNonFieldError("That didn't save. Please save again.")
-		s.render(w, r, http.StatusConflict, "recipe_new.html", newRecipePage{loggedInPage: page, Form: form})
+		s.render(w, r, http.StatusConflict, "recipe_new.html", addRecipePage{appPage: page, Form: form})
 		return
 	}
 	if err != nil {
@@ -110,24 +89,14 @@ func (s *Server) newRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 type recipePage struct {
-	loggedInPage
-	Recipe recipe.Recipe
-	Site   string
-	// Why: the page script shows AddedAt in the reader's time zone; without
-	// the script, AddedOn, its UTC date, shows.
-	AddedAt, AddedOn string
+	appPage
+	Recipe    recipe.Recipe
+	Site      string
+	AddedDate string
 }
 
 func (s *Server) recipeHandler(w http.ResponseWriter, r *http.Request) {
-	page, err := s.newLoggedInPage(r, chi.URLParam(r, "key"), "recipes")
-	if errors.Is(err, space.ErrNotFound) {
-		http.NotFound(w, r)
-		return
-	}
-	if err != nil {
-		s.serverError(w, r, err)
-		return
-	}
+	page := newAppPage(r, "recipes")
 	id, err := tid.Parse(chi.URLParam(r, "tid"))
 	if err != nil {
 		http.NotFound(w, r)
@@ -142,13 +111,11 @@ func (s *Server) recipeHandler(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	added := rec.CreatedAt.UTC()
 	s.render(w, r, http.StatusOK, "recipe.html", recipePage{
-		loggedInPage: page,
-		Recipe:       rec,
-		Site:         site(rec.Link),
-		AddedAt:      added.Format(time.RFC3339),
-		AddedOn:      dayMonth(added, time.Now().UTC()),
+		appPage:   page,
+		Recipe:    rec,
+		Site:      site(rec.Link),
+		AddedDate: shownDate(rec.CreatedAt.UTC(), time.Now().UTC()),
 	})
 }
 
@@ -160,7 +127,9 @@ func site(link string) string {
 	return strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.")
 }
 
-func dayMonth(t, now time.Time) string {
+// Why: the date shown when the page script doesn't run; the script replaces
+// it with the date in the reader's time zone.
+func shownDate(t, now time.Time) string {
 	if t.Year() == now.Year() {
 		return t.Format("2 January")
 	}
