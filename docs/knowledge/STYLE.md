@@ -14,7 +14,7 @@ The look is prototype K, "Picnic on the fridge door". It is a starting point and
 
 ## What bends the grid
 
-- Only photos and star stamps lean, using the four `--tilt-` tokens by position: 1st, 5th… `--tilt-1`, 2nd `--tilt-2`, 3rd `--tilt-3`, 4th `--tilt-4`. A stamp leans the opposite way to its photo.
+- Only photos and star stamps lean, using the four `--tilt-` tokens by position: 1st, 5th… `--tilt-1`, 2nd `--tilt-2`, 3rd `--tilt-3`, 4th `--tilt-4`. A stamp leans the opposite way to its photo: `--tilt-1` and `--tilt-4` are opposites, as are `--tilt-2` and `--tilt-3`.
 - A section label, a title plate or a stamp crosses the edge under it by `--overlap` (16px). Nothing overlaps text or a tap target.
 - Plates stand on a 3px hard shadow and buttons on a 2px one, down and right. A tapped button moves into its shadow and the shadow goes. Fields, messages, labels, stamps and photos have none.
 
