@@ -2,6 +2,8 @@
 
 Status: accepted (2026-12-14). Partly supersedes 0001's consequences.
 
+Amended (2026-12-17, #86): log-in and sign-up now send you straight to your default space's Recipes page, `/spaces/<key>/recipes`, not to `/`. The same function decides it for `/`, so one place still decides where you land.
+
 ## Context
 #1 gave each person one household. Two people who signed up before inviting each other had no clean way to join, and nobody could be in a household and a recipe club at once. atproto's Spaces proposal (bluesky-social/proposals 0016) now defines personal spaces and member spaces. Each record lives in its author's own storage, in exactly one space, and only its author can change it.
 

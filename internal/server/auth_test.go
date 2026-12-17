@@ -113,6 +113,25 @@ func (b *browser) postFrom(ip, path string, form url.Values) page {
 	return b.do(req)
 }
 
+func (b *browser) unfollowed(method, path string, form url.Values) (status int, location string) {
+	b.t.Helper()
+	req, err := http.NewRequest(method, b.srv.URL+path, strings.NewReader(form.Encode()))
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	if form != nil {
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	}
+	client := *b.client
+	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	resp, err := client.Do(req)
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	resp.Body.Close()
+	return resp.StatusCode, resp.Header.Get("Location")
+}
+
 func (b *browser) sessionCookie() string {
 	u, _ := url.Parse(b.srv.URL)
 	for _, c := range b.client.Jar.Cookies(u) {
@@ -163,7 +182,7 @@ func TestSignUpLogOutLogIn(t *testing.T) {
 	}
 
 	home := b.post("/signup", url.Values{"name": {"Ada Lovelace"}, "email": {email}, "password": {pw}})
-	home.wantAt(t, "/spaces/self")
+	home.wantAt(t, "/spaces/self/recipes")
 	home.wantAccount(t, "Ada Lovelace")
 	if after := b.sessionCookie(); after == "" || after == before {
 		t.Errorf("session token after sign-up = %q, want a new one (before: %q)", after, before)
@@ -181,7 +200,7 @@ func TestSignUpLogOutLogIn(t *testing.T) {
 	b.get("/test/visit")
 	loggedOut := b.sessionCookie()
 	home = b.post("/login", url.Values{"email": {" " + strings.ToUpper(email) + " "}, "password": {pw}})
-	home.wantAt(t, "/spaces/self")
+	home.wantAt(t, "/spaces/self/recipes")
 	home.wantAccount(t, "Ada Lovelace")
 	if after := b.sessionCookie(); after == "" || after == loggedOut || after == loggedIn {
 		t.Errorf("session token after log-in = %q, want a new one (before: %q)", after, loggedOut)
@@ -191,7 +210,7 @@ func TestSignUpLogOutLogIn(t *testing.T) {
 func TestLogInWrong(t *testing.T) {
 	email := newEmail(t)
 	b := newBrowser(t, email)
-	b.post("/signup", url.Values{"name": {"Ada"}, "email": {email}, "password": {pw}}).wantAt(t, "/spaces/self")
+	b.post("/signup", url.Values{"name": {"Ada"}, "email": {email}, "password": {pw}}).wantAt(t, "/spaces/self/recipes")
 	b.post("/logout", nil).wantAt(t, "/login")
 
 	for name, form := range map[string]url.Values{
@@ -213,7 +232,7 @@ func TestLogInWrong(t *testing.T) {
 func TestSignUpDuplicateEmail(t *testing.T) {
 	email := newEmail(t)
 	b := newBrowser(t, email)
-	b.post("/signup", url.Values{"name": {"Ada"}, "email": {email}, "password": {pw}}).wantAt(t, "/spaces/self")
+	b.post("/signup", url.Values{"name": {"Ada"}, "email": {email}, "password": {pw}}).wantAt(t, "/spaces/self/recipes")
 
 	other := newBrowser(t, email)
 	p := other.post("/signup", url.Values{"name": {"Grace"}, "email": {strings.ToUpper(email)}, "password": {"another horse battery"}})
@@ -260,7 +279,7 @@ func TestDeletedAccountLogsOut(t *testing.T) {
 	email := newEmail(t)
 	b := newBrowser(t, email)
 	home := b.post("/signup", url.Values{"name": {"Ada"}, "email": {email}, "password": {pw}})
-	home.wantAt(t, "/spaces/self")
+	home.wantAt(t, "/spaces/self/recipes")
 	if cc := home.cacheControl; cc != "no-store" {
 		t.Errorf("home Cache-Control = %q, want no-store", cc)
 	}
@@ -275,9 +294,9 @@ func TestDeletedAccountLogsOut(t *testing.T) {
 func TestLoggedInSkipsLogInAndSignUp(t *testing.T) {
 	email := newEmail(t)
 	b := newBrowser(t, email)
-	b.post("/signup", url.Values{"name": {"Ada"}, "email": {email}, "password": {pw}}).wantAt(t, "/spaces/self")
-	b.get("/login").wantAt(t, "/spaces/self")
-	b.get("/signup").wantAt(t, "/spaces/self")
+	b.post("/signup", url.Values{"name": {"Ada"}, "email": {email}, "password": {pw}}).wantAt(t, "/spaces/self/recipes")
+	b.get("/login").wantAt(t, "/spaces/self/recipes")
+	b.get("/signup").wantAt(t, "/spaces/self/recipes")
 }
 
 func TestCrossSiteFormRefused(t *testing.T) {
@@ -299,7 +318,7 @@ func TestSignUpListIgnoresCaseAndSpaces(t *testing.T) {
 	email := newEmail(t)
 	b := newBrowser(t, "someone@example.com, "+strings.ToUpper(email)+" ,")
 	home := b.post("/signup", url.Values{"name": {"Ada"}, "email": {email}, "password": {pw}})
-	home.wantAt(t, "/spaces/self")
+	home.wantAt(t, "/spaces/self/recipes")
 	home.wantAccount(t, "Ada")
 }
 

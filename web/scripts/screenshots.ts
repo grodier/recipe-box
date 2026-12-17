@@ -23,7 +23,7 @@ const PAGES: { name: string; loggedIn: boolean; open: (page: Page) => Promise<un
   // Invite-only has no address: it's the reply to signing up with an email not on the list.
   { name: "invite-only", loggedIn: false, open: (page) => signUp(page, "outsider@example.com") },
   { name: "parts", loggedIn: false, open: (page) => page.goto("/dev/parts") },
-  { name: "space", loggedIn: true, open: (page) => page.goto("/spaces/self") },
+  { name: "recipes", loggedIn: true, open: (page) => page.goto("/spaces/self/recipes") },
   { name: "settings", loggedIn: true, open: (page) => page.goto("/settings") },
 ];
 

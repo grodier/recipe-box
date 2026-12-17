@@ -1,5 +1,5 @@
 // Package space holds what the stores and the server share about spaces: the
-// people and records that share one recipe box and calendar.
+// people and records that share one set of recipes and one calendar.
 package space
 
 import "errors"
