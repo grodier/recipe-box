@@ -608,43 +608,6 @@ input[type="checkbox"]:checked {
   letter-spacing: 0;
 }
 
-/* Stamp: a round sticker holding a recipe's stars. Flat, and it leans the
-   opposite way to its photo: the recipe photo takes --tilt-3, so this takes
-   --tilt-2. */
-.stamp {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-content: center;
-  justify-content: center;
-  box-sizing: border-box;
-  width: 4.5rem;
-  height: 4.5rem;
-  border: var(--rim);
-  border-radius: 50%;
-  background: var(--surface);
-  color: var(--star);
-  font-size: var(--text-base);
-  line-height: 1.1;
-  rotate: var(--tilt-2);
-}
-
-/* As flex items, the star and count sit a fixed gap apart, whatever
-   spaces the markup has between them. */
-.stamp__face {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: center;
-  column-gap: 0.15em;
-}
-
-.stamp .stars__value {
-  flex-basis: 100%;
-  font-size: var(--text-xl);
-  line-height: 1;
-  text-align: center;
-}
-
 .avatar--2 {
   background: var(--avatar-2);
 }
