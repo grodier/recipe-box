@@ -11,12 +11,19 @@ const (
 	Shared   Kind = "shared"
 )
 
-// PersonalName is how the personal space is shown. It can't be renamed.
-const PersonalName = "Personal"
+const (
+	// PersonalName is how the personal space is shown. It can't be renamed.
+	PersonalName = "Personal"
+	// PersonalKey names the personal space in addresses. Only its owner sees
+	// it, so "self" always means the reader's own.
+	PersonalKey = "self"
+)
 
 // A Space's ID is internal: pages never show it.
 type Space struct {
-	ID   string
+	ID string
+	// Key names the space in its pages' addresses, /spaces/<Key>.
+	Key  string
 	Kind Kind
 	Name string
 }

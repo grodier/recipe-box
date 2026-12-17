@@ -45,8 +45,7 @@ func (s *Server) newRecipeHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) newRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
-	key := chi.URLParam(r, "key")
-	page, err := s.newLoggedInPage(r, key, "recipes")
+	page, err := s.newLoggedInPage(r, chi.URLParam(r, "key"), "recipes")
 	if errors.Is(err, space.ErrNotFound) {
 		http.NotFound(w, r)
 		return
@@ -95,7 +94,7 @@ func (s *Server) newRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
 		// Why: the same person saving the same form again, after a double
 		// tap or a retry, gets the recipe they already saved.
 		if saved.AuthorID == page.Account.ID {
-			http.Redirect(w, r, recipePath(key, id), http.StatusSeeOther)
+			http.Redirect(w, r, recipePath(page.Space.Key, id), http.StatusSeeOther)
 			return
 		}
 		form.TID = tid.New()
@@ -107,7 +106,7 @@ func (s *Server) newRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	http.Redirect(w, r, recipePath(key, id), http.StatusSeeOther)
+	http.Redirect(w, r, recipePath(page.Space.Key, id), http.StatusSeeOther)
 }
 
 type recipePage struct {

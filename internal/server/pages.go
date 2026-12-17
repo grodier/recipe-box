@@ -11,10 +11,7 @@ import (
 type loggedInPage struct {
 	Account account.Account
 	Space   space.Space
-	// Why: "self" names a different space for each reader, so the key
-	// belongs to the address, not to space.Space.
-	SpaceKey string
-	Section  string
+	Section string
 }
 
 func (s *Server) newLoggedInPage(r *http.Request, spaceKey, section string) (loggedInPage, error) {
@@ -23,7 +20,7 @@ func (s *Server) newLoggedInPage(r *http.Request, spaceKey, section string) (log
 	if err != nil {
 		return loggedInPage{}, err
 	}
-	return loggedInPage{Account: a, Space: sp, SpaceKey: spaceKey, Section: section}, nil
+	return loggedInPage{Account: a, Space: sp, Section: section}, nil
 }
 
 func avatarLetter(name string) string {

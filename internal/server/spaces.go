@@ -8,12 +8,10 @@ import (
 	"github.com/grodier/recipe-box/internal/space"
 )
 
-const personalKey = "self"
-
 // Why: one function decides where you land: your default space's Recipes
 // page. Until #56 adds the default space, that is always Personal.
 func landingPath() string {
-	return recipesPath(personalKey)
+	return recipesPath(space.PersonalKey)
 }
 
 func recipesPath(key string) string {
@@ -21,7 +19,7 @@ func recipesPath(key string) string {
 }
 
 func (s *Server) spaceByKey(r *http.Request, key string) (space.Space, error) {
-	if key != personalKey {
+	if key != space.PersonalKey {
 		return space.Space{}, space.ErrNotFound
 	}
 	a, _ := currentAccount(r)

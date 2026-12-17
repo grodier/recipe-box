@@ -33,7 +33,7 @@ func createPersonalSpace(ctx context.Context, tx *sql.Tx, accountID string) erro
 // Personal returns the personal space of the account with accountID, or
 // space.ErrNotFound.
 func (s *SpaceStore) Personal(ctx context.Context, accountID string) (space.Space, error) {
-	sp := space.Space{Kind: space.Personal, Name: space.PersonalName}
+	sp := space.Space{Key: space.PersonalKey, Kind: space.Personal, Name: space.PersonalName}
 	err := s.DB.QueryRowContext(ctx,
 		`SELECT id FROM spaces WHERE kind = $1 AND owner_id = $2`,
 		space.Personal, accountID).Scan(&sp.ID)

@@ -13,7 +13,7 @@ How this repo's Go and templates are written. Review checks them, since no linte
 
 3. **A handler decides the response; helpers return a value and an error.** A helper that loads data never calls `s.serverError` or writes to `w`. The handler does:
    ```go
-   page, err := s.newLoggedInPage(r, personalKey, "settings")
+   page, err := s.newLoggedInPage(r, space.PersonalKey, "settings")
    if err != nil {
    	s.serverError(w, r, err)
    	return
