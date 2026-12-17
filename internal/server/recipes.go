@@ -14,8 +14,6 @@ import (
 )
 
 type recipeForm struct {
-	// Why: made when the form first loads, so saving it twice makes one
-	// recipe.
 	TID         tid.TID
 	Title, Link string
 	validator.Validator

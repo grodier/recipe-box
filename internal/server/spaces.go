@@ -10,10 +10,15 @@ import (
 	"github.com/grodier/recipe-box/internal/tid"
 )
 
-// Why: one function decides where you land: your default space's Recipes
-// page. Until #56 adds the default space, that is always Personal.
+// Why: one function decides your default space, where you land and what a
+// page whose address names no space, like Settings, shows. Until #56 adds
+// the default space, that is always Personal.
+func defaultSpaceKey() string {
+	return space.PersonalKey
+}
+
 func landingPath() string {
-	return recipesPath(space.PersonalKey)
+	return recipesPath(defaultSpaceKey())
 }
 
 func recipesPath(key string) string {
@@ -45,7 +50,11 @@ func (s *Server) spaceByKey(r *http.Request, key string) (space.Space, error) {
 
 func (s *Server) loadSpace(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		sp, err := s.spaceByKey(r, chi.URLParam(r, "key"))
+		key := chi.URLParam(r, "key")
+		if key == "" {
+			key = defaultSpaceKey()
+		}
+		sp, err := s.spaceByKey(r, key)
 		if errors.Is(err, space.ErrNotFound) {
 			http.NotFound(w, r)
 			return

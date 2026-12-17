@@ -33,15 +33,17 @@ func (s *Server) Handler() http.Handler {
 		r.Group(func(r chi.Router) {
 			r.Use(s.requireAccount, noStore)
 			r.Get("/", s.homeHandler)
-			r.Route("/spaces/{key}", func(r chi.Router) {
+			r.Group(func(r chi.Router) {
 				r.Use(s.loadSpace)
-				r.Get("/", s.spaceRedirectHandler)
-				r.Get("/recipes", s.recipesHandler)
-				r.Get("/recipes/new", s.addRecipeHandler)
-				r.Post("/recipes/new", s.addRecipeFormHandler)
-				r.Get("/recipes/{tid}", s.recipeHandler)
+				r.Route("/spaces/{key}", func(r chi.Router) {
+					r.Get("/", s.spaceRedirectHandler)
+					r.Get("/recipes", s.recipesHandler)
+					r.Get("/recipes/new", s.addRecipeHandler)
+					r.Post("/recipes/new", s.addRecipeFormHandler)
+					r.Get("/recipes/{tid}", s.recipeHandler)
+				})
+				r.Get("/settings", s.settingsHandler)
 			})
-			r.Get("/settings", s.settingsHandler)
 		})
 	})
 	return r

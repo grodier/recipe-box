@@ -14,8 +14,6 @@ type appPage struct {
 	Section string
 }
 
-// Why: only for pages under /spaces/{key}, where loadSpace has already
-// resolved the space.
 func newAppPage(r *http.Request, section string) appPage {
 	a, _ := currentAccount(r)
 	return appPage{Account: a, Space: currentSpace(r), Section: section}
