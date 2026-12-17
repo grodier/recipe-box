@@ -11,7 +11,10 @@ import (
 type loggedInPage struct {
 	Account account.Account
 	Space   space.Space
-	Section string
+	// SpaceKey is the space as the address names it, such as "self", for
+	// links to its pages.
+	SpaceKey string
+	Section  string
 }
 
 func (s *Server) newLoggedInPage(r *http.Request, spaceKey, section string) (loggedInPage, error) {
@@ -20,7 +23,7 @@ func (s *Server) newLoggedInPage(r *http.Request, spaceKey, section string) (log
 	if err != nil {
 		return loggedInPage{}, err
 	}
-	return loggedInPage{Account: a, Space: sp, Section: section}, nil
+	return loggedInPage{Account: a, Space: sp, SpaceKey: spaceKey, Section: section}, nil
 }
 
 func avatarLetter(name string) string {

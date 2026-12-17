@@ -7,7 +7,7 @@
 - **Member**: a person in a space. All members of a shared space are equal. The `space_members` table.
 - **Recipes**: a space's recipes, newest first, at `/spaces/<key>/recipes`. A view, not a record. Where you land. Not "box" or "recipe box", which is the app's name.
 - **All recipes**: every recipe in every space you're in, labelled by space, with recipes sharing a link shown as one. A view at `/recipes`. Not in code yet.
-- **Recipe**: a dish in a space's Recipes: a title and an optional link to where it came from, in one space. The same dish in two spaces is two recipes. Holds a link, not a copy of the recipe. Not in code yet.
+- **Recipe**: a dish in a space's Recipes: a title and an optional link to where it came from, in one space. The same dish in two spaces is two recipes. Holds a link, not a copy of the recipe. Its page is `/spaces/<key>/recipes/<TID>`. `recipe.Recipe`, the `recipes` table; the database refuses two with the same TID in one space.
 - **Cook**: one time a space made a recipe: date, who cooked, changes. The calendar shows cooks. Not a "meal" or "entry". Not in code yet.
 - **Changes**: what you did differently from the recipe that time ("used thighs, doubled garlic"). Belongs to a cook. Not in code yet.
 - **Recipe note**: one member's standing note on a recipe ("always double the garlic"). Only its author changes it. Not a reaction, which is about one cook. Not in code yet.
@@ -15,7 +15,7 @@
 - **Photo**: a picture attached to a cook by a member. A recipe's gallery is its cooks' photos. Not in code yet.
 - **Calendar**: a space's cooks shown by date. A view, not a record. Not in code yet.
 - **Invite**: a single-use link, valid 7 days, that joins a person to a shared space. It lets them sign up even if their email isn't on the sign-up list. Not in code yet.
-- **Author**: the member who created a record. Every record has one, and only its author edits or deletes it. Not in code yet.
+- **Author**: the member who created a record. Every record has one, and only its author edits or deletes it. Shown as "added by". `recipe.Recipe.AuthorID`; the database requires the author to be a member of the record's space.
 - **TID**: atproto timestamp ID, 13 characters, made by the client when a record is created. Identifies a record together with its author and record type, never alone. Not a DID. `tid.TID`.
 - **DID**: atproto account ID, linked to an account when atproto sign-in arrives. Not a TID. Not in code yet.
 - **Account**: one person's login: a name and one or more sign-in methods. Its ID is internal, never shown. A member is an account in a space. Not a "user" or "profile". `account.Account`, the `accounts` table.

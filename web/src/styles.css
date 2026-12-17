@@ -68,6 +68,29 @@ a:hover {
   text-decoration-thickness: 2.5px;
 }
 
+/* A page's heading with its one main button beside it. */
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-m);
+  margin-bottom: var(--space-l);
+}
+
+.page-head > h1 {
+  margin: 0;
+}
+
+/* Where a record came from and who added it, under its title. */
+.byline {
+  color: var(--muted);
+}
+
+.byline time {
+  white-space: nowrap;
+}
+
 .error {
   color: var(--danger);
   font-size: var(--text-sm);

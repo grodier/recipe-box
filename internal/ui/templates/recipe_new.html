@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  {{template "head" "Add recipe"}}
+</head>
+<body class="page--app">
+  {{template "topbar" .}}
+  <main>
+    <p><a class="back" href="/spaces/{{.SpaceKey}}/recipes">Recipes</a></p>
+    <h1>Add recipe</h1>
+    {{$focus := .Form.FirstError "title" "link"}}
+    <form class="plate form" action="/spaces/{{.SpaceKey}}/recipes/new" method="post" novalidate>
+      {{range .Form.NonFieldErrors}}
+      <p class="alert alert--error" role="alert">{{.}}</p>
+      {{end}}
+      <input type="hidden" name="tid" value="{{.Form.TID}}" />
+      <div class="field">
+        <label for="title">Title</label>
+        <input type="text" id="title" name="title" value="{{.Form.Title}}" required maxlength="200"
+          {{with .Form.FieldErrors.title}}aria-invalid="true" aria-describedby="title-error"{{end}}
+          {{if eq $focus "title"}}autofocus{{end}} />
+        {{with .Form.FieldErrors.title}}<span class="error" id="title-error">{{.}}</span>{{end}}
+      </div>
+      <div class="field">
+        <label for="link">Link <span class="hint">(optional)</span></label>
+        <input type="url" id="link" name="link" value="{{.Form.Link}}" maxlength="2000"
+          inputmode="url" autocapitalize="none" spellcheck="false"
+          {{with .Form.FieldErrors.link}}aria-invalid="true" aria-describedby="link-error"{{end}}
+          {{if eq $focus "link"}}autofocus{{end}} />
+        {{with .Form.FieldErrors.link}}<span class="error" id="link-error">{{.}}</span>{{end}}
+      </div>
+      <p class="actions"><button class="btn" type="submit">Save</button></p>
+    </form>
+  </main>
+</body>
+</html>

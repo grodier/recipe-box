@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+  {{template "head" .Recipe.Title}}
+</head>
+<body class="page--app">
+  {{template "topbar" .}}
+  <main>
+    <p><a class="back" href="/spaces/{{.SpaceKey}}/recipes">Recipes</a></p>
+    <h1>{{.Recipe.Title}}</h1>
+    <p class="byline">
+      {{- with .Recipe.Link}}<a href="{{.}}">{{$.Site}}</a> · {{end -}}
+      added by {{.Recipe.AuthorName}}, <time datetime="{{.AddedAt}}" data-local-date>{{.AddedOn}}</time>
+    </p>
+  </main>
+</body>
+</html>

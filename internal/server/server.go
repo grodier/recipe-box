@@ -16,7 +16,9 @@ import (
 	"github.com/grodier/recipe-box/internal/account"
 	"github.com/grodier/recipe-box/internal/assets"
 	"github.com/grodier/recipe-box/internal/ratelimit"
+	"github.com/grodier/recipe-box/internal/recipe"
 	"github.com/grodier/recipe-box/internal/space"
+	"github.com/grodier/recipe-box/internal/tid"
 	"github.com/grodier/recipe-box/internal/ui"
 	"github.com/grodier/recipe-box/web"
 )
@@ -47,11 +49,18 @@ type SpaceStore interface {
 	Personal(ctx context.Context, accountID string) (space.Space, error)
 }
 
+// RecipeStore is what the server needs of psql.RecipeStore.
+type RecipeStore interface {
+	Create(ctx context.Context, r recipe.Recipe) error
+	Get(ctx context.Context, spaceID string, id tid.TID) (recipe.Recipe, error)
+}
+
 // Stores are where the server reads and writes the app's data. Tests of pages
 // that need no data can leave them nil.
 type Stores struct {
 	Accounts AccountStore
 	Spaces   SpaceStore
+	Recipes  RecipeStore
 }
 
 type Server struct {
@@ -61,6 +70,7 @@ type Server struct {
 	sessions     *scs.SessionManager
 	accounts     AccountStore
 	spaces       SpaceStore
+	recipes      RecipeStore
 	static       *assets.Assets
 	templates    *template.Template
 
@@ -88,6 +98,7 @@ func New(cfg Config, logger *slog.Logger, sessions *scs.SessionManager, stores S
 		sessions:     sessions,
 		accounts:     stores.Accounts,
 		spaces:       stores.Spaces,
+		recipes:      stores.Recipes,
 		static:       static,
 		templates:    template.Must(template.New("").Funcs(funcs).ParseFS(ui.Templates, "templates/*.html")),
 
