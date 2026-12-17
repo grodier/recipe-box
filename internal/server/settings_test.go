@@ -33,6 +33,9 @@ func TestTopBarAndSettings(t *testing.T) {
 	settings := b.get(attr(link, "href"))
 	settings.wantAt(t, "/settings")
 	settings.wantText(t, "<title>Settings - Recipe box</title>")
+	if space := find(topBar(t, settings), linkTo("/")); space == nil || strings.TrimSpace(textOf(space)) != "Personal" {
+		t.Errorf("Settings' top bar doesn't name the space Personal:\n%s", settings.body)
+	}
 	if link := find(topBar(t, settings), linkTo("/settings")); link == nil || attr(link, "aria-current") != "page" {
 		t.Errorf("settings link isn't marked as the current page on Settings:\n%s", settings.body)
 	}

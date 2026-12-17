@@ -1,0 +1,129 @@
+package psql
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/grodier/recipe-box/internal/psql/psqltest"
+	"github.com/grodier/recipe-box/internal/recipe"
+	"github.com/grodier/recipe-box/internal/space"
+	"github.com/grodier/recipe-box/internal/tid"
+	"github.com/lib/pq"
+	"github.com/lib/pq/pqerror"
+)
+
+func newMember(t *testing.T, name string) (accountID string, personal space.Space) {
+	t.Helper()
+	ctx := context.Background()
+	db := psqltest.NewDB(t)
+	id, err := (&AccountStore{DB: db}).CreateWithPassword(ctx, name, uniqueEmail(), "correct horse battery")
+	if err != nil {
+		t.Fatal(err)
+	}
+	deleteAccount(t, db, id)
+	sp, err := (&SpaceStore{DB: db}).Personal(ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return id, sp
+}
+
+func TestRecipeStoreCreateAndGet(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	store := &RecipeStore{DB: psqltest.NewDB(t)}
+	george, personal := newMember(t, "George")
+
+	withLink := recipe.Recipe{SpaceID: personal.ID, TID: tid.New(), AuthorID: george,
+		Title: "Chicken thighs with lemon", Link: "https://www.bonappetit.com/recipe/lemon-chicken"}
+	noLink := recipe.Recipe{SpaceID: personal.ID, TID: tid.New(), AuthorID: george, Title: "Grandma's dal"}
+	before := time.Now().Add(-time.Minute)
+	for _, want := range []recipe.Recipe{withLink, noLink} {
+		if err := store.Create(ctx, want); err != nil {
+			t.Fatalf("Create(%q) error = %v", want.Title, err)
+		}
+		got, err := store.Get(ctx, personal.ID, want.TID)
+		if err != nil {
+			t.Fatalf("Get(%q) error = %v", want.Title, err)
+		}
+		if got.CreatedAt.Before(before) || got.CreatedAt.After(time.Now().Add(time.Minute)) {
+			t.Errorf("Get(%q).CreatedAt = %v, want about now", want.Title, got.CreatedAt)
+		}
+		want.AuthorName, want.CreatedAt = "George", got.CreatedAt
+		if got != want {
+			t.Errorf("Get() = %+v, want %+v", got, want)
+		}
+	}
+
+	if _, err := store.Get(ctx, personal.ID, tid.New()); !errors.Is(err, recipe.ErrNotFound) {
+		t.Errorf("Get() of an unknown TID error = %v, want ErrNotFound", err)
+	}
+	_, otherSpace := newMember(t, "Alex")
+	if _, err := store.Get(ctx, otherSpace.ID, withLink.TID); !errors.Is(err, recipe.ErrNotFound) {
+		t.Errorf("Get() from another space error = %v, want ErrNotFound", err)
+	}
+}
+
+func TestRecipeStoreRefusesASecondRecipeWithTheSameTIDInASpace(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	db := psqltest.NewDB(t)
+	store := &RecipeStore{DB: db}
+	sam, samSpace := newMember(t, "Sam")
+	alex, alexSpace := newMember(t, "Alex")
+
+	first := recipe.Recipe{SpaceID: samSpace.ID, TID: tid.New(), AuthorID: sam, Title: "Miso butter noodles"}
+	if err := store.Create(ctx, first); err != nil {
+		t.Fatal(err)
+	}
+
+	again := first
+	again.Title = "Miso noodles"
+	if err := store.Create(ctx, again); !errors.Is(err, recipe.ErrDuplicateTID) {
+		t.Errorf("Create() with a TID already in the space error = %v, want ErrDuplicateTID", err)
+	}
+	if got, _ := store.Get(ctx, samSpace.ID, first.TID); got.Title != first.Title {
+		t.Errorf("the second save changed the title to %q, want %q kept", got.Title, first.Title)
+	}
+
+	_, err := db.Exec(`INSERT INTO recipes (space_id, tid, author_id, title) VALUES ($1, $2, $3, 'Copy')`,
+		samSpace.ID, first.TID, sam)
+	if e := pq.As(err, pqerror.UniqueViolation); e == nil || e.Constraint != "one_recipe_per_tid_in_a_space" {
+		t.Errorf("a raw insert with a TID already in the space got %v, want a unique violation of one_recipe_per_tid_in_a_space", err)
+	}
+
+	sameTIDElsewhere := recipe.Recipe{SpaceID: alexSpace.ID, TID: first.TID, AuthorID: alex, Title: "Miso butter noodles"}
+	if err := store.Create(ctx, sameTIDElsewhere); err != nil {
+		t.Errorf("Create() with the same TID in another space error = %v, want it saved", err)
+	}
+}
+
+func TestRecipeRules(t *testing.T) {
+	t.Parallel()
+	db := psqltest.NewDB(t)
+	sam, samSpace := newMember(t, "Sam")
+	alex, _ := newMember(t, "Alex")
+	insert := func(author, tid, title string, link any) error {
+		_, err := db.Exec(`INSERT INTO recipes (space_id, tid, author_id, title, link) VALUES ($1, $2, $3, $4, $5)`,
+			samSpace.ID, tid, author, title, link)
+		return err
+	}
+
+	for name, tt := range map[string]struct {
+		err  error
+		code pqerror.Code
+	}{
+		"author not a member of the space": {insert(alex, string(tid.New()), "Dal", nil), pqerror.ForeignKeyViolation},
+		"blank title":                      {insert(sam, string(tid.New()), "  ", nil), pqerror.CheckViolation},
+		"title over 200 characters":        {insert(sam, string(tid.New()), strings.Repeat("a", 201), nil), pqerror.CheckViolation},
+		"link over 2,008 characters":       {insert(sam, string(tid.New()), "Dal", "https://example.com/"+strings.Repeat("a", 1989)), pqerror.CheckViolation},
+		"TID that isn't one":               {insert(sam, "not-a-tid-at1", "Dal", nil), pqerror.CheckViolation},
+	} {
+		if pq.As(tt.err, tt.code) == nil {
+			t.Errorf("%s: got %v, want %s", name, tt.err, tt.code.Name())
+		}
+	}
+}

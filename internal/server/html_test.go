@@ -107,3 +107,40 @@ func (p page) wantAccount(t *testing.T, name string) {
 		t.Errorf("top bar's settings link says %q, want %q", got, want)
 	}
 }
+
+func (p page) formValue(t *testing.T, name string) string {
+	t.Helper()
+	in := find(p.doc(t), func(n *xhtml.Node) bool { return n.Data == "input" && attr(n, "name") == name })
+	if in == nil {
+		t.Fatalf("%s has no input named %q:\n%s", p.path, name, p.body)
+	}
+	return attr(in, "value")
+}
+
+func (p page) fieldError(t *testing.T, name string) string {
+	t.Helper()
+	doc := p.doc(t)
+	in := find(doc, func(n *xhtml.Node) bool { return attr(n, "name") == name })
+	if in == nil {
+		t.Fatalf("%s has no field named %q:\n%s", p.path, name, p.body)
+	}
+	if attr(in, "aria-invalid") != "true" {
+		return ""
+	}
+	var text []string
+	for id := range strings.FieldsSeq(attr(in, "aria-describedby")) {
+		if n := find(doc, hasID(id)); n != nil {
+			text = append(text, screenReaderText(n))
+		}
+	}
+	return strings.Join(text, " ")
+}
+
+func byline(t *testing.T, p page) string {
+	t.Helper()
+	added := find(p.doc(t), tag("time"))
+	if added == nil {
+		t.Fatalf("%s doesn't say when the recipe was added:\n%s", p.path, p.body)
+	}
+	return strings.Join(strings.Fields(textOf(added.Parent)), " ")
+}

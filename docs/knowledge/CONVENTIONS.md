@@ -4,7 +4,7 @@ How this repo's Go and templates are written. Review checks them, since no linte
 
 ## Pages
 
-1. **Every logged-in page's data is a `loggedInPage`**, built by `newLoggedInPage(r, spaceKey, section)`. It holds the account, the space the address names and the top bar's current section. The bar and the page body both read it as `.Account` and `.Space`. A page with more data embeds it in its own struct, such as the Recipes page (#10) adding its recipes, so templates read those fields the same way everywhere.
+1. **Every logged-in page's data is an `appPage`**. Each page builds it with `newAppPage(r, section)`. It holds the account, the space the `loadSpace` middleware found (the one the address names, or your default space on Settings, whose address names none) and the top bar's current section. The bar and the page body both read it as `.Account` and `.Space`. A page with more data embeds it in its own struct, such as the recipe page adding its recipe, so templates read those fields the same way everywhere.
    *Why:* the space and account belong to the page, not to the bar that also shows them. *Source:* PR #81, "Is space belonging to bar the right choice?"
 2. **The bar's current link is one `Section` string, compared in the template:** `{{if eq .Section "settings"}}`. Recipes and Calendar each add a value, not a method or a field.
    *Why:* one method per link grows the type with every page. *Source:* PR #81, review pass; it replaced a `SettingsIsCurrent` method.
@@ -13,7 +13,7 @@ How this repo's Go and templates are written. Review checks them, since no linte
 
 3. **A handler decides the response; helpers return a value and an error.** A helper that loads data never calls `s.serverError` or writes to `w`. The handler does:
    ```go
-   page, err := s.newLoggedInPage(r, personalKey, "settings")
+   rec, err := s.recipes.Get(r.Context(), page.Space.ID, id)
    if err != nil {
    	s.serverError(w, r, err)
    	return

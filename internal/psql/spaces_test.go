@@ -29,8 +29,8 @@ func TestSpaceStorePersonal(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Personal() error = %v", err)
 	}
-	if got.ID == "" || got.Kind != space.Personal || got.Name != "Personal" {
-		t.Errorf("Personal() = %+v, want a personal space named Personal", got)
+	if got.ID == "" || got.Key != "self" || got.Kind != space.Personal || got.Name != "Personal" {
+		t.Errorf("Personal() = %+v, want a personal space named Personal with key self", got)
 	}
 
 	if _, err := (&SpaceStore{DB: db}).Personal(ctx, "00000000-0000-0000-0000-000000000000"); !errors.Is(err, space.ErrNotFound) {
