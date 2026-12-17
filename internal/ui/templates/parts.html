@@ -84,6 +84,122 @@
         </fieldset>
       </form>
     </section>
+
+    <section>
+      <h2>Section label</h2>
+      <p class="hint">A tomato label across the top edge of its plate. The plate's top grows to make room, so the label covers nothing.</p>
+      <h3 class="section-label">Your note</h3>
+      <div class="plate">
+        <p>Always double the garlic. Thighs, never breasts.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Stars</h2>
+      <div class="plate specimens">
+        <span class="stars">
+          <span aria-hidden="true"><span class="stars__value">4.5</span> ★ <span class="stars__count">(6)</span></span>
+          <span class="visually-hidden">4.5 stars from 6 people</span>
+        </span>
+        <span class="stars stars--none">No stars</span>
+        <span class="stars">
+          <span aria-hidden="true">★★★★☆</span>
+          <span class="visually-hidden">4 stars</span>
+        </span>
+      </div>
+    </section>
+
+    <section>
+      <h2>Avatars and chips</h2>
+      <div class="plate specimens">
+        <span class="avatar" aria-hidden="true">S</span>
+        <span class="avatar avatar--2" aria-hidden="true">A</span>
+        <span class="chip">Personal</span>
+        <span class="chip">Home</span>
+      </div>
+    </section>
+
+    <section>
+      <h2>Photos</h2>
+      <p class="hint">Prints on a tray. Each leans by its place: 1st, 5th… then 2nd, 3rd, 4th.</p>
+      <ul class="photo-tray">
+        {{range .Photos}}<li><img class="photo" src="{{.}}" alt="" /></li>{{end}}
+      </ul>
+    </section>
+
+    <section>
+      <h2>List</h2>
+      <p class="hint">The whole row is the link. A recipe with no photo shows an empty plate.</p>
+      <ul class="list">
+        <li><a class="list__link" href="/dev/parts">
+          <img class="photo photo--thumb" src="{{index .Photos 0}}" alt="" />
+          <span class="list__title">Chicken thighs with lemon</span>
+          <span class="list__stars stars">
+            <span aria-hidden="true"><span class="stars__value">4.5</span> ★</span>
+            <span class="visually-hidden">4.5 stars</span>
+          </span>
+          <span class="list__meta">
+            <span class="list__source">bonappetit.com</span>
+            <span class="list__cooks"><span class="list__count">cooked 3 times</span> · last 12 March</span>
+          </span>
+        </a></li>
+        <li><a class="list__link" href="/dev/parts">
+          <img class="photo photo--thumb" src="{{index .Photos 1}}" alt="" />
+          <span class="list__title">Miso butter noodles</span>
+          <span class="list__stars stars">
+            <span aria-hidden="true"><span class="stars__value">3</span> ★</span>
+            <span class="visually-hidden">3 stars</span>
+          </span>
+          <span class="list__meta">
+            <span class="list__source">instagram.com</span>
+            <span class="list__cooks"><span class="list__count">cooked once</span> · 2 March</span>
+          </span>
+        </a></li>
+        <li><a class="list__link" href="/dev/parts">
+          <img class="photo photo--thumb" src="{{index .Photos 2}}" alt="" />
+          <span class="list__title">Sheet-pan gnocchi with peppers and a very long title that wraps</span>
+          <span class="list__stars stars">
+            <span aria-hidden="true"><span class="stars__value">5</span> ★</span>
+            <span class="visually-hidden">5 stars</span>
+          </span>
+          <span class="list__meta">
+            <span class="list__source">smittenkitchen.com</span>
+            <span class="list__cooks"><span class="list__count">cooked twice</span> · 24 February</span>
+          </span>
+        </a></li>
+        <li><a class="list__link" href="/dev/parts">
+          <span class="photo photo--thumb photo--none" aria-hidden="true"></span>
+          <span class="list__title">Crispy tofu tacos</span>
+          <span class="list__stars stars stars--none">No stars</span>
+          <span class="list__meta">
+            <span class="list__source">nytimes.com</span>
+            <span class="list__cooks"><span class="list__count">not cooked yet</span></span>
+          </span>
+        </a></li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Card</h2>
+      <article class="card">
+        <p class="card__date">Thursday 12 March · cooked by Sam and Alex</p>
+        <p><strong>Changes:</strong> used thighs, doubled garlic.</p>
+        <ul class="reactions">
+          <li>
+            <span class="avatar" aria-hidden="true">S</span>
+            <span class="visually-hidden">Sam:</span>
+            <span class="stars"><span aria-hidden="true">★★★★★</span><span class="visually-hidden">5 stars</span></span>
+            <span>Best version yet.</span>
+          </li>
+          <li>
+            <span class="avatar avatar--2" aria-hidden="true">A</span>
+            <span class="visually-hidden">Alex:</span>
+            <span class="stars"><span aria-hidden="true">★★★★☆</span><span class="visually-hidden">4 stars</span></span>
+            <span>Too salty.</span>
+          </li>
+        </ul>
+      </article>
+    </section>
   </main>
 </body>
 </html>
