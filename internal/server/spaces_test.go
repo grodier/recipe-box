@@ -84,7 +84,7 @@ func TestOnlySelfIsASpaceKey(t *testing.T) {
 	b := newBrowser(t, email)
 	b.post("/signup", url.Values{"name": {"Ada"}, "email": {email}, "password": {pw}})
 
-	for _, path := range []string{"/spaces/someone/recipes", "/spaces/someone", "/spaces/Self/recipes"} {
+	for _, path := range []string{"/spaces/someone/recipes", "/spaces/someone", "/spaces/Self/recipes", "/spaces//recipes"} {
 		if status, _ := b.unfollowed(http.MethodGet, path, nil); status != http.StatusNotFound {
 			t.Errorf("%s answers %d, want 404", path, status)
 		}

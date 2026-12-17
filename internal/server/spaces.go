@@ -10,15 +10,18 @@ import (
 	"github.com/grodier/recipe-box/internal/tid"
 )
 
-// Why: one function decides your default space, where you land and what a
-// page whose address names no space, like Settings, shows. Until #56 adds
-// the default space, that is always Personal.
-func defaultSpaceKey() string {
+// Why: a function, not the constant, so #56 can return the space you chose
+// as your default.
+func defaultSpaceKey(*http.Request) string {
 	return space.PersonalKey
 }
 
-func landingPath() string {
-	return recipesPath(defaultSpaceKey())
+func keyInAddress(r *http.Request) string {
+	return chi.URLParam(r, "key")
+}
+
+func landingPath(r *http.Request) string {
+	return recipesPath(defaultSpaceKey(r))
 }
 
 func recipesPath(key string) string {
@@ -48,27 +51,25 @@ func (s *Server) spaceByKey(r *http.Request, key string) (space.Space, error) {
 	return s.spaces.Personal(r.Context(), a.ID)
 }
 
-func (s *Server) loadSpace(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		key := chi.URLParam(r, "key")
-		if key == "" {
-			key = defaultSpaceKey()
-		}
-		sp, err := s.spaceByKey(r, key)
-		if errors.Is(err, space.ErrNotFound) {
-			http.NotFound(w, r)
-			return
-		}
-		if err != nil {
-			s.serverError(w, r, err)
-			return
-		}
-		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), spaceContextKey, sp)))
-	})
+func (s *Server) loadSpace(key func(*http.Request) string) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			sp, err := s.spaceByKey(r, key(r))
+			if errors.Is(err, space.ErrNotFound) {
+				http.NotFound(w, r)
+				return
+			}
+			if err != nil {
+				s.serverError(w, r, err)
+				return
+			}
+			next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), spaceContextKey, sp)))
+		})
+	}
 }
 
 func (s *Server) homeHandler(w http.ResponseWriter, r *http.Request) {
-	http.Redirect(w, r, landingPath(), http.StatusSeeOther)
+	http.Redirect(w, r, landingPath(r), http.StatusSeeOther)
 }
 
 func (s *Server) spaceRedirectHandler(w http.ResponseWriter, r *http.Request) {
