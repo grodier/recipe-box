@@ -623,16 +623,26 @@ input[type="checkbox"]:checked {
   border-radius: 50%;
   background: var(--surface);
   color: var(--star);
-  font-size: var(--text-md);
+  font-size: var(--text-base);
   line-height: 1.1;
-  text-align: center;
   rotate: var(--tilt-2);
 }
 
+/* As flex items, the star and count sit a fixed gap apart, whatever
+   spaces the markup has between them. */
+.stamp > [aria-hidden="true"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  column-gap: 0.15em;
+}
+
 .stamp .stars__value {
-  display: block;
+  flex-basis: 100%;
   font-size: var(--text-xl);
   line-height: 1;
+  text-align: center;
 }
 
 .avatar--2 {
