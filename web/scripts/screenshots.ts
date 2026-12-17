@@ -24,9 +24,9 @@ const PAGES: { name: string; loggedIn: boolean; open: (page: Page) => Promise<un
   { name: "invite-only", loggedIn: false, open: (page) => signUp(page, "outsider@example.com") },
   { name: "parts", loggedIn: false, open: (page) => page.goto("/dev/parts") },
   { name: "recipes", loggedIn: true, open: (page) => page.goto("/spaces/self/recipes") },
-  { name: "recipe-new", loggedIn: true, open: (page) => page.goto("/spaces/self/recipes/new") },
+  { name: "add-recipe", loggedIn: true, open: (page) => page.goto("/spaces/self/recipes/new") },
   {
-    name: "recipe-new-error",
+    name: "add-recipe-error",
     loggedIn: true,
     open: (page) => submit(page, "/spaces/self/recipes/new", { title: "", link: "Grandma's dal" }),
   },

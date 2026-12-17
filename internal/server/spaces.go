@@ -43,8 +43,6 @@ func (s *Server) spaceByKey(r *http.Request, key string) (space.Space, error) {
 	return s.spaces.Personal(r.Context(), a.ID)
 }
 
-// Why: every page under /spaces/{key} needs the space the address names, and
-// answers 404 when the reader isn't in it.
 func (s *Server) loadSpace(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		sp, err := s.spaceByKey(r, chi.URLParam(r, "key"))

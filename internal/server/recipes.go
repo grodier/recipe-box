@@ -26,12 +26,12 @@ type addRecipePage struct {
 	Form recipeForm
 }
 
-func (s *Server) newRecipeHandler(w http.ResponseWriter, r *http.Request) {
+func (s *Server) addRecipeHandler(w http.ResponseWriter, r *http.Request) {
 	page := newAppPage(r, "recipes")
-	s.render(w, r, http.StatusOK, "recipe_new.html", addRecipePage{appPage: page, Form: recipeForm{TID: tid.New()}})
+	s.render(w, r, http.StatusOK, "add_recipe.html", addRecipePage{appPage: page, Form: recipeForm{TID: tid.New()}})
 }
 
-func (s *Server) newRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
+func (s *Server) addRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
 	page := newAppPage(r, "recipes")
 	if err := parseForm(w, r); err != nil {
 		formError(w, err)
@@ -57,7 +57,7 @@ func (s *Server) newRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
 		form.CheckField(validator.MaxChars(form.Link, 2000), "link", "That link is too long. Paste a link of 2,000 characters or fewer.")
 	}
 	if !form.Valid() {
-		s.render(w, r, http.StatusUnprocessableEntity, "recipe_new.html", addRecipePage{appPage: page, Form: form})
+		s.render(w, r, http.StatusUnprocessableEntity, "add_recipe.html", addRecipePage{appPage: page, Form: form})
 		return
 	}
 
@@ -78,7 +78,7 @@ func (s *Server) newRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		form.TID = tid.New()
 		form.AddNonFieldError("That didn't save. Please save again.")
-		s.render(w, r, http.StatusConflict, "recipe_new.html", addRecipePage{appPage: page, Form: form})
+		s.render(w, r, http.StatusConflict, "add_recipe.html", addRecipePage{appPage: page, Form: form})
 		return
 	}
 	if err != nil {
