@@ -44,12 +44,17 @@ func byline(t *testing.T, p page) string {
 
 func TestAddRecipeWithAndWithoutALink(t *testing.T) {
 	b := signedUp(t, "George")
-	today := time.Now().UTC().Format("2 January")
-	defer func() {
-		if time.Now().UTC().Format("2 January") != today {
-			t.Skip("the date changed during the test")
+	start := time.Now().UTC()
+	wantAdded := func(t *testing.T, p page, before string) {
+		t.Helper()
+		got := byline(t, p)
+		for _, day := range []time.Time{start, time.Now().UTC()} {
+			if got == before+"added by George, "+day.Format("2 January") {
+				return
+			}
 		}
-	}()
+		t.Errorf("under the title: %q, want %q", got, before+"added by George, "+start.Format("2 January"))
+	}
 
 	form := b.openAddRecipe(t)
 	id := form.formValue(t, "tid")
@@ -69,9 +74,7 @@ func TestAddRecipeWithAndWithoutALink(t *testing.T) {
 	if back := find(p.doc(t), linkTo("/spaces/self/recipes")); back == nil || strings.TrimSpace(textOf(back)) != "Recipes" {
 		t.Errorf("the recipe page has no back link to Recipes:\n%s", p.body)
 	}
-	if got, want := byline(t, p), "bonappetit.com · added by George, "+today; got != want {
-		t.Errorf("under the title: %q, want %q", got, want)
-	}
+	wantAdded(t, p, "bonappetit.com · ")
 	if site := find(p.doc(t), linkTo("https://www.bonappetit.com/recipe/lemon-chicken")); site == nil || textOf(site) != "bonappetit.com" {
 		t.Errorf("the site doesn't link to https://www.bonappetit.com/recipe/lemon-chicken:\n%s", p.body)
 	}
@@ -84,9 +87,12 @@ func TestAddRecipeWithAndWithoutALink(t *testing.T) {
 	id = form.formValue(t, "tid")
 	p = b.post("/spaces/self/recipes/new", url.Values{"tid": {id}, "title": {"Grandma's dal"}, "link": {""}})
 	p.wantAt(t, "/spaces/self/recipes/"+id)
-	if got, want := byline(t, p), "added by George, "+today; got != want {
-		t.Errorf("under the title: %q, want %q", got, want)
-	}
+	wantAdded(t, p, "")
+
+	form = b.openAddRecipe(t)
+	id = form.formValue(t, "tid")
+	longest := "example.com/" + strings.Repeat("a", 2000-len("example.com/"))
+	b.post("/spaces/self/recipes/new", url.Values{"tid": {id}, "title": {"Dal"}, "link": {longest}}).wantAt(t, "/spaces/self/recipes/"+id)
 }
 
 func TestAddRecipeFieldErrors(t *testing.T) {

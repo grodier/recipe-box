@@ -119,7 +119,7 @@ func TestRecipeRules(t *testing.T) {
 		"author not a member of the space": {insert(alex, string(tid.New()), "Dal", nil), pqerror.ForeignKeyViolation},
 		"blank title":                      {insert(sam, string(tid.New()), "  ", nil), pqerror.CheckViolation},
 		"title over 200 characters":        {insert(sam, string(tid.New()), strings.Repeat("a", 201), nil), pqerror.CheckViolation},
-		"link over 2,000 characters":       {insert(sam, string(tid.New()), "Dal", "https://example.com/"+strings.Repeat("a", 1981)), pqerror.CheckViolation},
+		"link over 2,008 characters":       {insert(sam, string(tid.New()), "Dal", "https://example.com/"+strings.Repeat("a", 1989)), pqerror.CheckViolation},
 		"TID that isn't one":               {insert(sam, "not-a-tid-at1", "Dal", nil), pqerror.CheckViolation},
 	} {
 		if pq.As(tt.err, tt.code) == nil {

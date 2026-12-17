@@ -11,8 +11,8 @@ import (
 type loggedInPage struct {
 	Account account.Account
 	Space   space.Space
-	// Why: a key like "self" names a space only for one reader, so it's the
-	// address's, not the space's.
+	// Why: "self" names a different space for each reader, so the key
+	// belongs to the address, not to space.Space.
 	SpaceKey string
 	Section  string
 }

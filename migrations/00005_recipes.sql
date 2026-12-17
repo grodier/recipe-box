@@ -1,4 +1,3 @@
--- Keyed like an atproto record by author, type and TID.
 -- +goose Up
 CREATE TABLE recipes (
     space_id   UUID NOT NULL REFERENCES spaces (id) ON DELETE CASCADE,
@@ -6,7 +5,8 @@ CREATE TABLE recipes (
     tid        TEXT NOT NULL CHECK (tid ~ '^[234567a-j][234567a-z]{12}$'),
     author_id  UUID NOT NULL,
     title      TEXT NOT NULL CHECK (btrim(title) <> '' AND char_length(title) <= 200),
-    link       TEXT CHECK (char_length(link) <= 2000),
+    -- 2,000 characters as typed, plus the https:// added to a link without one.
+    link       TEXT CHECK (char_length(link) <= 2008),
     -- Recipes sort by this, never by TID: a client's clock can be wrong.
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     CONSTRAINT one_recipe_per_tid_in_a_space PRIMARY KEY (space_id, tid),
