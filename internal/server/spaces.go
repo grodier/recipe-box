@@ -32,7 +32,7 @@ func (s *Server) homeHandler(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, landingPath(), http.StatusSeeOther)
 }
 
-func (s *Server) spaceHandler(w http.ResponseWriter, r *http.Request) {
+func (s *Server) spaceRedirectHandler(w http.ResponseWriter, r *http.Request) {
 	key := chi.URLParam(r, "key")
 	_, err := s.spaceByKey(r, key)
 	if errors.Is(err, space.ErrNotFound) {

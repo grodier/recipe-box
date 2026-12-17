@@ -89,6 +89,10 @@ func topBar(t *testing.T, p page) *xhtml.Node {
 	return bar
 }
 
+func element(name string) func(*xhtml.Node) bool {
+	return func(n *xhtml.Node) bool { return n.Type == xhtml.ElementNode && n.Data == name }
+}
+
 func linkTo(href string) func(*xhtml.Node) bool {
 	return func(n *xhtml.Node) bool { return n.Data == "a" && attr(n, "href") == href }
 }

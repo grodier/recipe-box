@@ -113,9 +113,7 @@ func (b *browser) postFrom(ip, path string, form url.Values) page {
 	return b.do(req)
 }
 
-// Why: get and post follow redirects, so they can't tell one redirect from a
-// chain. step sends one request and returns its answer unfollowed.
-func (b *browser) step(method, path string, form url.Values) (status int, location string) {
+func (b *browser) unfollowed(method, path string, form url.Values) (status int, location string) {
 	b.t.Helper()
 	req, err := http.NewRequest(method, b.srv.URL+path, strings.NewReader(form.Encode()))
 	if err != nil {

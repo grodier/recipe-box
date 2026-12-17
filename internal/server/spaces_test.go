@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/grodier/recipe-box/internal/psql/psqltest"
-	xhtml "golang.org/x/net/html"
 )
 
 func TestSignUpCreatesPersonalSpace(t *testing.T) {
@@ -46,12 +45,12 @@ func TestEveryWayInLandsOnRecipesInOneRedirect(t *testing.T) {
 	b := newBrowser(t, email)
 	landsInOneRedirect := func(name, method, path string, form url.Values) {
 		t.Helper()
-		status, to := b.step(method, path, form)
+		status, to := b.unfollowed(method, path, form)
 		if status != http.StatusSeeOther || to != "/spaces/self/recipes" {
 			t.Errorf("%s answers %d to %q, want 303 to /spaces/self/recipes", name, status, to)
 			return
 		}
-		if status, again := b.step(http.MethodGet, to, nil); status != http.StatusOK {
+		if status, again := b.unfollowed(http.MethodGet, to, nil); status != http.StatusOK {
 			t.Errorf("after %s, %s answers %d to %q, want 200", name, to, status, again)
 		}
 	}
@@ -73,7 +72,7 @@ func TestRecipesPageWhileEmpty(t *testing.T) {
 	p := b.get("/spaces/self/recipes")
 	p.wantAt(t, "/spaces/self/recipes")
 	p.wantText(t, "<title>Recipes - Recipe box</title>")
-	if h1 := find(p.doc(t), func(n *xhtml.Node) bool { return n.Data == "h1" }); h1 == nil || strings.TrimSpace(textOf(h1)) != "Recipes" {
+	if h1 := find(p.doc(t), element("h1")); h1 == nil || strings.TrimSpace(textOf(h1)) != "Recipes" {
 		t.Errorf("page heading isn't Recipes:\n%s", p.body)
 	}
 	p.wantText(t, "Only you can see this space.")
@@ -86,7 +85,7 @@ func TestOnlySelfIsASpaceKey(t *testing.T) {
 	b.post("/signup", url.Values{"name": {"Ada"}, "email": {email}, "password": {pw}})
 
 	for _, path := range []string{"/spaces/someone/recipes", "/spaces/someone", "/spaces/Self/recipes"} {
-		if status, _ := b.step(http.MethodGet, path, nil); status != http.StatusNotFound {
+		if status, _ := b.unfollowed(http.MethodGet, path, nil); status != http.StatusNotFound {
 			t.Errorf("%s answers %d, want 404", path, status)
 		}
 	}

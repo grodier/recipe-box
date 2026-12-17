@@ -55,7 +55,7 @@ func TestFailedLogInLimitPerEmail(t *testing.T) {
 
 	for i := range 11 {
 		if p := b.postFrom(ip(100+i), "/login", url.Values{"email": {email}, "password": {pw}}); p.status != http.StatusOK || p.path != "/spaces/self/recipes" {
-			t.Fatalf("successful log-in %d = %d at %s, want 200 at /spaces/self", i+1, p.status, p.path)
+			t.Fatalf("successful log-in %d = %d at %s, want 200 at /spaces/self/recipes", i+1, p.status, p.path)
 		}
 		b.post("/logout", nil).wantAt(t, "/login")
 	}
