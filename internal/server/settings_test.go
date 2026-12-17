@@ -12,7 +12,7 @@ func TestTopBarAndSettings(t *testing.T) {
 	email := newEmail(t)
 	b := newBrowser(t, email)
 	p := b.post("/signup", url.Values{"name": {"ada Lovelace"}, "email": {email}, "password": {pw}})
-	p.wantAt(t, "/spaces/self")
+	p.wantAt(t, "/spaces/self/recipes")
 
 	bar := topBar(t, p)
 	if space := find(bar, linkTo("/")); space == nil || strings.TrimSpace(textOf(space)) != "Personal" {

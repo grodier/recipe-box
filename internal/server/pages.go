@@ -14,9 +14,9 @@ type loggedInPage struct {
 	Section string
 }
 
-func (s *Server) newLoggedInPage(r *http.Request, section string) (loggedInPage, error) {
+func (s *Server) newLoggedInPage(r *http.Request, spaceKey, section string) (loggedInPage, error) {
 	a, _ := currentAccount(r)
-	sp, err := s.spaces.Personal(r.Context(), a.ID)
+	sp, err := s.spaceByKey(r, spaceKey)
 	if err != nil {
 		return loggedInPage{}, err
 	}

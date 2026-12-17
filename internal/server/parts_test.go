@@ -28,7 +28,7 @@ func TestPartsPage(t *testing.T) {
 		}
 		page := rr.Body.String()
 		for _, part := range []string{
-			"Log a cook", "Cancel", "Delete recipe", "Saving…", ">Recipe box</a>", "That email and password don", "Cook saved.",
+			"Log a cook", "Cancel", "Delete recipe", "Saving…", ">Recipes</a>", "That email and password don", "Cook saved.",
 			"Only you can see this space.", "Chicken thighs with lemon", "Password", "At least 8 characters.", "Sort by", "Last cooked",
 			"What you changed", "Who cooked", "Sam", "Alex", `href="/settings"`, `aria-current="page"`, `id="account-plate-name"`,
 			"Your note", "4.5 stars from 6 people", "No stars", "Personal", "Thursday 12 March · cooked by Sam and Alex",
