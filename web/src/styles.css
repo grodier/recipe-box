@@ -630,7 +630,7 @@ input[type="checkbox"]:checked {
 
 /* As flex items, the star and count sit a fixed gap apart, whatever
    spaces the markup has between them. */
-.stamp > [aria-hidden="true"] {
+.stamp__face {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
