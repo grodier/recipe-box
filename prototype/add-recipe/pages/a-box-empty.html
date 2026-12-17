@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Recipe box - Recipe box</title><link rel="stylesheet" href="/static/assets/styles-DviQRs4s.css" />
+<style>
+  .topbar__nav { display:flex; gap: var(--space-xs); margin-right:auto; }
+  .topbar__nav a { padding: .35rem .8rem; border-radius: var(--radius-pill); color: var(--text); text-decoration:none; font-family: var(--font-round); font-weight:700; }
+  .topbar__nav a[aria-current="page"] { background: var(--success); color: var(--surface); }
+  .page-head { display:flex; align-items:center; justify-content:space-between; gap: var(--space-s); margin-bottom: var(--space-m); }
+  .page-head h1 { margin:0; }
+  main.stack > .back { align-self: flex-start; }
+  .proto-tag { position:fixed; bottom:8px; right:8px; background:#1f2731; color:#fffcf5; font: 12px/1.2 sans-serif; padding:4px 8px; border-radius:6px; z-index:99; }
+  details.add > summary { list-style:none; cursor:pointer; display:inline-flex; }
+  details.add > summary::-webkit-details-marker { display:none; }
+  details.add[open] > summary { display:none; }
+</style></head><body class="page--app">
+<header class="topbar">
+  <a class="topbar__space" href="/">Personal</a>
+  <nav class="topbar__nav" aria-label="Space">
+    <a href="#" aria-current="page">Box</a>
+  </nav>
+  <a class="topbar__account" href="#"><span class="avatar" aria-hidden="true">G</span><span class="topbar__name">George</span></a>
+</header><main>
+    <div class="page-head"><h1>Recipe box</h1><a class="btn" href="#">Add recipe</a></div>
+    <div class="plate"><p>No recipes yet. Add the first one you want to remember.</p></div><p class="alert">Only you can see this space.</p></main><span class="proto-tag">A · empty box</span></body></html>

@@ -1,0 +1,46 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Recipes - Recipe box</title><link rel="stylesheet" href="/static/assets/styles-DviQRs4s.css" />
+<style>
+  .topbar__nav { display:flex; gap: var(--space-xs); margin-right:auto; }
+  .topbar__nav a { padding: .35rem .8rem; border-radius: var(--radius-pill); color: var(--text); text-decoration:none; font-family: var(--font-round); font-weight:700; }
+  .topbar__nav a[aria-current="page"] { background: var(--success); color: var(--surface); }
+  .page-head { display:flex; align-items:center; justify-content:space-between; gap: var(--space-s); margin-bottom: var(--space-m); }
+  .page-head h1 { margin:0; }
+  main.stack > .back { align-self: flex-start; }
+  .proto-tag { position:fixed; bottom:90px; right:8px; background:#1f2731; color:#fffcf5; font: 12px/1.2 sans-serif; padding:4px 8px; border-radius:6px; z-index:99; }
+  details.add > summary { list-style:none; cursor:pointer; display:inline-flex; }
+  details.add > summary::-webkit-details-marker { display:none; }
+  details.add[open] > summary { display:none; }
+</style><style>
+  .tray { display:flex; gap:4px; padding:4px; margin: 0 0 var(--space-l); background: var(--wall); border: var(--rim); border-radius: var(--radius-pill); }
+  .tray a { flex:1; text-align:center; padding:.55rem 0; border-radius: var(--radius-pill); font-family: var(--font-round); font-weight:800; color: var(--text); text-decoration:none; }
+  .tray a[aria-current="page"] { background: var(--surface); border: var(--rim); }
+  .tabbar { position:fixed; left:0; right:0; bottom:0; display:flex; background: var(--surface); border-top: var(--rim); padding: 6px 0 calc(6px + env(safe-area-inset-bottom)); z-index:20; }
+  .tabbar a { flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; font-family: var(--font-round); font-weight:800; font-size:.8rem; color: var(--muted); text-decoration:none; }
+  .tabbar a span { font-size:1.4rem; line-height:1; }
+  .tabbar a[aria-current="page"] { color: var(--success); }
+  .has-tabbar main { padding-bottom: 6rem; }
+  .topbar__nav { margin-right:0 !important; }
+</style></head><body class="page--app">
+<header class="topbar">
+  <a class="topbar__space" href="#">Rodier kitchen <span aria-hidden="true">▾</span></a>
+  <nav class="topbar__nav" aria-label="Rodier kitchen"><a href="#" aria-current="page">Recipes</a><a href="#">Calendar</a></nav>
+  <a class="topbar__account" href="#" style="margin-left:auto"><span class="avatar" aria-hidden="true">G</span><span class="topbar__name">George</span></a>
+</header><main><div class="page-head"><h1>Recipes</h1><a class="btn" href="#">Add recipe</a></div><ul class="list">
+<li><a class="list__link" href="#"><span class="photo photo--thumb photo--none" aria-hidden="true"></span>
+<span class="list__title">Chicken thighs with lemon</span>
+<span class="list__stars stars"><span class="stars__value">4.5</span> ★</span>
+<span class="list__meta"><span class="list__source">bonappetit.com</span><span class="list__cooks"><span class="list__count">cooked 3 times · last 12 March</span></span></span></a></li>
+<li><a class="list__link" href="#"><span class="photo photo--thumb photo--none" aria-hidden="true"></span>
+<span class="list__title">Miso butter noodles</span>
+<span class="list__stars stars"><span class="stars__value">3</span> ★</span>
+<span class="list__meta"><span class="list__source">instagram.com</span><span class="list__cooks"><span class="list__count">cooked once · 2 March</span></span></span></a></li>
+<li><a class="list__link" href="#"><span class="photo photo--thumb photo--none" aria-hidden="true"></span>
+<span class="list__title">Sheet-pan gnocchi with peppers</span>
+<span class="list__stars stars"><span class="stars__value">5</span> ★</span>
+<span class="list__meta"><span class="list__source">smittenkitchen.com</span><span class="list__cooks"><span class="list__count">cooked twice · 24 February</span></span></span></a></li>
+<li><a class="list__link" href="#"><span class="photo photo--thumb photo--none" aria-hidden="true"></span>
+<span class="list__title">Crispy tofu tacos</span>
+<span class="list__stars stars stars--none">No stars</span>
+<span class="list__meta"><span class="list__source">nytimes.com</span><span class="list__cooks"><span class="list__count">not cooked yet</span></span></span></a></li></ul></main><span class="proto-tag">3 · links in the top bar</span></body></html>
