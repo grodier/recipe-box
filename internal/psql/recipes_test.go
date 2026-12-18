@@ -128,4 +128,8 @@ func TestRecipeRules(t *testing.T) {
 			t.Errorf("%s: got %v, want %s", name, tt.err, tt.code.Name())
 		}
 	}
+
+	if err := insert(sam, string(tid.New()), "Dal", "HTTPS://example.com/dal"); err != nil {
+		t.Errorf("a raw insert of an upper-case HTTPS link got %v, want it saved", err)
+	}
 }
