@@ -5,8 +5,8 @@ import { createServer } from "node:net";
 import { join } from "node:path";
 import { chromium, type Browser, type Page, type Response } from "playwright";
 
-// Every page, in one place: a new page adds one line here. Status is what the
-// page must answer with, so a rate-limited reply isn't saved in its place.
+// Every page, in one place: a new page adds one line here. Status guards
+// against saving a rate-limited reply in the page's place.
 const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Page) => Promise<unknown> }[] = [
   { name: "login", status: 200, loggedIn: false, open: (page) => page.goto("/login") },
   {
@@ -113,20 +113,17 @@ try {
 }
 
 async function capture(page: Page, p: (typeof PAGES)[number], width: number) {
-  // The last main-frame document's status: after a redirect, the page it landed on.
-  let status: number | undefined;
+  // After a redirect this holds the status of the page it landed on.
+  let got: number | undefined;
   const onResponse = (r: Response) => {
-    if (r.request().isNavigationRequest() && r.frame() === page.mainFrame()) status = r.status();
+    if (r.request().isNavigationRequest() && r.frame() === page.mainFrame()) got = r.status();
   };
   page.on("response", onResponse);
-  try {
-    await p.open(page);
-  } finally {
-    page.off("response", onResponse);
-  }
-  if (status !== p.status) {
+  await p.open(page);
+  page.off("response", onResponse);
+  if (got !== p.status) {
     throw new Error(
-      `${p.name} at ${width}px answered ${status ?? "nothing"}, not ${p.status}; the page says:\n${await page.innerText("body")}`,
+      `${p.name} at ${width}px answered ${got ?? "nothing"}, not ${p.status}; the page says:\n${await page.innerText("main")}`,
     );
   }
   const file = join(outDir, `${p.name}-${width}.png`);
