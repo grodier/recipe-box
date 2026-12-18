@@ -269,22 +269,22 @@ func TestSignUpInvalid(t *testing.T) {
 
 func TestSignUpPasswordHint(t *testing.T) {
 	const hint = "At least 8 characters."
-	b := newBrowser(t, "")
+	email := newEmail(t)
+	b := newBrowser(t, email)
 	b.get("/signup").wantText(t, hint)
 
-	tests := map[string]struct{ password, error string }{
-		"short": {"short", "Password is too short"},
-		"blank": {"", "Password is required"},
+	tests := map[string]struct{ password, want string }{
+		"short": {"short", "Password is too short " + hint},
+		"blank": {"", "Password is required " + hint},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			email := newEmail(t)
-			p := newBrowser(t, email).post("/signup", url.Values{"name": {"Ada"}, "email": {email}, "password": {tt.password}})
+			p := b.post("/signup", url.Values{"name": {"Ada"}, "email": {email}, "password": {tt.password}})
 			if p.status != http.StatusUnprocessableEntity {
 				t.Errorf("POST /signup = %d, want 422", p.status)
 			}
-			if got, want := p.fieldError(t, "password"), tt.error+" "+hint; got != want {
-				t.Errorf("password describedby text = %q, want %q", got, want)
+			if got := p.fieldError(t, "password"); got != tt.want {
+				t.Errorf("password describedby text = %q, want %q", got, tt.want)
 			}
 		})
 	}
