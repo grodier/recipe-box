@@ -12,7 +12,7 @@ import (
 func TestCheckNewPassword(t *testing.T) {
 	const (
 		required = "Password is required"
-		tooShort = "Password must be at least 8 characters long"
+		tooShort = "Password is too short"
 		tooLong  = "Password must not be more than 256 characters long"
 		isEmail  = "Your password can't be your email address."
 		common   = "This password is too common. Try a longer one, or a few unrelated words."

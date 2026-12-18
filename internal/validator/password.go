@@ -14,7 +14,7 @@ import (
 // reset and change will use it too, so the rules stay the same everywhere.
 func (v *Validator) CheckNewPassword(field, password, email string) {
 	v.CheckField(NotBlank(password), field, "Password is required")
-	v.CheckField(MinChars(password, 8), field, "Password must be at least 8 characters long")
+	v.CheckField(MinChars(password, 8), field, "Password is too short")
 	v.CheckField(MaxChars(password, 256), field, "Password must not be more than 256 characters long")
 	v.CheckField(!strings.EqualFold(password, email), field, "Your password can't be your email address.")
 	v.CheckField(!isCommonPassword(password), field, "This password is too common. Try a longer one, or a few unrelated words.")

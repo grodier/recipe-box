@@ -19,7 +19,7 @@ func TestCheckNewAccount(t *testing.T) {
 		{"blank email", name, "", password, "email", "Email is required"},
 		{"invalid email", name, "not-an-email", password, "email", "Email must be a valid email address"},
 		{"blank password", name, email, "", "password", "Password is required"},
-		{"7-character password", name, email, "1234567", "password", "Password must be at least 8 characters long"},
+		{"7-character password", name, email, "1234567", "password", "Password is too short"},
 		{"256-character password", name, email, strings.Repeat("a", 256), "", ""},
 		{"257-character password", name, email, strings.Repeat("a", 257), "password", "Password must not be more than 256 characters long"},
 		{"common password", name, email, "password123", "password", "This password is too common. Try a longer one, or a few unrelated words."},
