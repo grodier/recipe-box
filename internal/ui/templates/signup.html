@@ -30,7 +30,7 @@
       <div class="field">
         <label for="password">Password</label>
         <input type="password" id="password" name="password" autocomplete="new-password" required minlength="8" maxlength="256"
-          aria-describedby="password-hint{{with .Form.FieldErrors.password}} password-error{{end}}"
+          aria-describedby="{{with .Form.FieldErrors.password}}password-error {{end}}password-hint"
           {{with .Form.FieldErrors.password}}aria-invalid="true"{{end}}
           {{if eq $focus "password"}}autofocus{{end}} />
         <span class="hint" id="password-hint">At least 8 characters.</span>

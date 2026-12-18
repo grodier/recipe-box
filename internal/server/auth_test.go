@@ -267,6 +267,29 @@ func TestSignUpInvalid(t *testing.T) {
 	b.get("/").wantAt(t, "/login")
 }
 
+func TestSignUpPasswordHint(t *testing.T) {
+	const hint = "At least 8 characters."
+	email := newEmail(t)
+	b := newBrowser(t, email)
+	b.get("/signup").wantText(t, hint)
+
+	tests := map[string]struct{ password, want string }{
+		"short": {"short", "Password is too short " + hint},
+		"blank": {"", "Password is required " + hint},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			p := b.post("/signup", url.Values{"name": {"Ada"}, "email": {email}, "password": {tt.password}})
+			if p.status != http.StatusUnprocessableEntity {
+				t.Errorf("POST /signup = %d, want 422", p.status)
+			}
+			if got := p.fieldError(t, "password"); got != tt.want {
+				t.Errorf("password describedby text = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestLoggedOutPages(t *testing.T) {
 	b := newBrowser(t, "")
 	b.get("/").wantAt(t, "/login")
