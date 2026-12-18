@@ -123,7 +123,7 @@ async function capture(page: Page, p: (typeof PAGES)[number], width: number) {
   page.off("response", onResponse);
   if (got !== p.status) {
     throw new Error(
-      `${p.name} at ${width}px answered ${got ?? "nothing"}, not ${p.status}; the page says:\n${await page.innerText("main")}`,
+      `${p.name} at ${width}px answered ${got ?? "nothing"}, not ${p.status}; the page says:\n${await page.innerText("body")}`,
     );
   }
   const file = join(outDir, `${p.name}-${width}.png`);
