@@ -121,9 +121,15 @@ func TestRecipeRules(t *testing.T) {
 		"title over 200 characters":        {insert(sam, string(tid.New()), strings.Repeat("a", 201), nil), pqerror.CheckViolation},
 		"link over 2,008 characters":       {insert(sam, string(tid.New()), "Dal", "https://example.com/"+strings.Repeat("a", 1989)), pqerror.CheckViolation},
 		"TID that isn't one":               {insert(sam, "not-a-tid-at1", "Dal", nil), pqerror.CheckViolation},
+		"javascript: link":                 {insert(sam, string(tid.New()), "Dal", "javascript:alert(1)"), pqerror.CheckViolation},
+		"ftp: link":                        {insert(sam, string(tid.New()), "Dal", "ftp://example.com/dal"), pqerror.CheckViolation},
 	} {
 		if pq.As(tt.err, tt.code) == nil {
 			t.Errorf("%s: got %v, want %s", name, tt.err, tt.code.Name())
 		}
+	}
+
+	if err := insert(sam, string(tid.New()), "Dal", "HTTPS://example.com/dal"); err != nil {
+		t.Errorf("a raw insert of an upper-case HTTPS link got %v, want it saved", err)
 	}
 }
