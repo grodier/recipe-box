@@ -3,36 +3,41 @@ import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync } from "node:fs";
 import { createServer } from "node:net";
 import { join } from "node:path";
-import { chromium, type Browser, type Page } from "playwright";
+import { chromium, type Browser, type Page, type Response } from "playwright";
 
-// Every page, in one place: a new page adds one line here.
-const PAGES: { name: string; loggedIn: boolean; open: (page: Page) => Promise<unknown> }[] = [
-  { name: "login", loggedIn: false, open: (page) => page.goto("/login") },
+// Every page, in one place: a new page adds one line here. Status is what the
+// page must answer with, so a rate-limited reply isn't saved in its place.
+const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Page) => Promise<unknown> }[] = [
+  { name: "login", status: 200, loggedIn: false, open: (page) => page.goto("/login") },
   {
     name: "login-error",
+    status: 422,
     loggedIn: false,
     open: (page) => submit(page, "/login", { email: SAMPLE.email, password: "not-the-password" }),
   },
-  { name: "signup", loggedIn: false, open: (page) => page.goto("/signup") },
+  { name: "signup", status: 200, loggedIn: false, open: (page) => page.goto("/signup") },
   // The invited email, so the reply is the form with its field errors, not invite-only.
   {
     name: "signup-error",
+    status: 422,
     loggedIn: false,
     open: (page) => submit(page, "/signup", { name: "", email: SAMPLE.email, password: "short" }),
   },
   // Invite-only has no address: it's the reply to signing up with an email not on the list.
-  { name: "invite-only", loggedIn: false, open: (page) => signUp(page, "outsider@example.com") },
-  { name: "parts", loggedIn: false, open: (page) => page.goto("/dev/parts") },
-  { name: "recipes", loggedIn: true, open: (page) => page.goto("/spaces/self/recipes") },
-  { name: "add-recipe", loggedIn: true, open: (page) => page.goto("/spaces/self/recipes/new") },
+  { name: "invite-only", status: 403, loggedIn: false, open: (page) => signUp(page, "outsider@example.com") },
+  { name: "parts", status: 200, loggedIn: false, open: (page) => page.goto("/dev/parts") },
+  { name: "recipes", status: 200, loggedIn: true, open: (page) => page.goto("/spaces/self/recipes") },
+  { name: "add-recipe", status: 200, loggedIn: true, open: (page) => page.goto("/spaces/self/recipes/new") },
   {
     name: "add-recipe-error",
+    status: 422,
     loggedIn: true,
     open: (page) => submit(page, "/spaces/self/recipes/new", { title: "", link: "Grandma's dal" }),
   },
   // Saves a new recipe each time, so the sample space gains one per width and run.
   {
     name: "recipe",
+    status: 200,
     loggedIn: true,
     open: (page) =>
       submit(page, "/spaces/self/recipes/new", {
@@ -40,7 +45,7 @@ const PAGES: { name: string; loggedIn: boolean; open: (page: Page) => Promise<un
         link: "https://www.bonappetit.com/recipe/lemon-chicken",
       }),
   },
-  { name: "settings", loggedIn: true, open: (page) => page.goto("/settings") },
+  { name: "settings", status: 200, loggedIn: true, open: (page) => page.goto("/settings") },
 ];
 
 const WIDTHS = [390, 1280];
@@ -108,7 +113,22 @@ try {
 }
 
 async function capture(page: Page, p: (typeof PAGES)[number], width: number) {
-  await p.open(page);
+  // The last main-frame document's status: after a redirect, the page it landed on.
+  let status: number | undefined;
+  const onResponse = (r: Response) => {
+    if (r.request().isNavigationRequest() && r.frame() === page.mainFrame()) status = r.status();
+  };
+  page.on("response", onResponse);
+  try {
+    await p.open(page);
+  } finally {
+    page.off("response", onResponse);
+  }
+  if (status !== p.status) {
+    throw new Error(
+      `${p.name} at ${width}px answered ${status ?? "nothing"}, not ${p.status}; the page says:\n${await page.innerText("body")}`,
+    );
+  }
   const file = join(outDir, `${p.name}-${width}.png`);
   await page.screenshot({ path: file, fullPage: true });
   console.log(`saved ${file.slice(root.length + 1)}`);
