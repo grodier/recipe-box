@@ -40,22 +40,14 @@ const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Pag
     loggedIn: true,
     open: async (page) => {
       await page.goto("/spaces/self/recipes");
-      await page.getByRole("link", { name: /^Chicken thighs with lemon/ }).click();
+      await page
+        .getByRole("link", { name: /^Chicken thighs with lemon/ })
+        .first()
+        .click();
       await page.waitForLoadState("load");
     },
   },
   { name: "settings", status: 200, loggedIn: true, open: (page) => page.goto("/settings") },
-];
-
-// Saved oldest first, so Recipes lists them in reverse.
-const SAMPLE_RECIPES = [
-  { title: "Grandma's dal", link: "" },
-  {
-    title: "Sheet-pan gnocchi with peppers and a very long title that wraps",
-    link: "https://smittenkitchen.com/gnocchi",
-  },
-  { title: "Miso butter noodles", link: "https://www.instagram.com/p/miso-noodles" },
-  { title: "Chicken thighs with lemon", link: "https://www.bonappetit.com/recipe/lemon-chicken" },
 ];
 
 const WIDTHS = [390, 1280];
@@ -171,11 +163,23 @@ async function logInSample(page: Page) {
   }
 }
 
-// Only once: an earlier width or run may have saved them.
+// Only once: an earlier width or run may have saved them. Saved again in full
+// if any is missing, so the newest four are always on top.
 async function saveSampleRecipes(page: Page) {
+  // Saved oldest first, so Recipes lists them in reverse.
+  const recipes = [
+    { title: "Grandma's dal", link: "" },
+    {
+      title: "Sheet-pan gnocchi with peppers and a very long title that wraps",
+      link: "https://smittenkitchen.com/gnocchi",
+    },
+    { title: "Miso butter noodles", link: "https://www.instagram.com/p/miso-noodles" },
+    { title: "Chicken thighs with lemon", link: "https://www.bonappetit.com/recipe/lemon-chicken" },
+  ];
   await page.goto("/spaces/self/recipes");
-  if ((await page.getByRole("link", { name: /^Grandma's dal/ }).count()) > 0) return;
-  for (const r of SAMPLE_RECIPES) await submit(page, "/spaces/self/recipes/new", r);
+  const saved = await Promise.all(recipes.map((r) => page.getByRole("link", { name: r.title }).count()));
+  if (saved.every((n) => n > 0)) return;
+  for (const r of recipes) await submit(page, "/spaces/self/recipes/new", r);
 }
 
 // Playwright's own Chromium, downloaded if missing; where the download is

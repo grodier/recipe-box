@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -41,17 +42,16 @@ func (b *browser) addRecipe(t *testing.T, title, link string) string {
 	return path
 }
 
-func recipeRows(t *testing.T, p page) (heard map[string]string, order []string) {
+func recipeRows(t *testing.T, p page) []string {
 	t.Helper()
-	heard = map[string]string{}
+	var rows []string
 	for _, a := range findAll(p.doc(t), tag("a")) {
 		href := attr(a, "href")
 		if rest, ok := strings.CutPrefix(href, "/spaces/self/recipes/"); ok && rest != "new" {
-			heard[href] = screenReaderText(a)
-			order = append(order, href)
+			rows = append(rows, href+" "+screenReaderText(a))
 		}
 	}
-	return heard, order
+	return rows
 }
 
 func TestRecipesListsTheSpacesRecipesNewestFirst(t *testing.T) {
@@ -60,17 +60,12 @@ func TestRecipesListsTheSpacesRecipesNewestFirst(t *testing.T) {
 	chicken := b.addRecipe(t, "Chicken thighs with lemon", "https://www.bonappetit.com/recipe/lemon-chicken")
 
 	p := b.get("/spaces/self/recipes")
-	heard, order := recipeRows(t, p)
-	if want := []string{chicken, dal}; strings.Join(order, " ") != strings.Join(want, " ") {
-		t.Errorf("recipe links in order %q, want %q, newest saved first", order, want)
+	want := []string{
+		chicken + " Chicken thighs with lemon No stars bonappetit.com not cooked yet",
+		dal + " Grandma's dal No stars No link not cooked yet",
 	}
-	for path, want := range map[string]string{
-		chicken: "Chicken thighs with lemon No stars bonappetit.com not cooked yet",
-		dal:     "Grandma's dal No stars No link not cooked yet",
-	} {
-		if heard[path] != want {
-			t.Errorf("the link to %s reads %q, want %q", path, heard[path], want)
-		}
+	if got := recipeRows(t, p); !slices.Equal(got, want) {
+		t.Errorf("recipe links, with what a screen reader hears:\n%q\nwant, newest saved first:\n%q", got, want)
 	}
 	if strings.Contains(p.body, "No recipes yet") {
 		t.Errorf("Recipes says there are no recipes while listing them:\n%s", p.body)
@@ -248,8 +243,8 @@ func TestOnlyTheSpacesMembersSeeItsRecipes(t *testing.T) {
 		}
 	}
 	recipes := alex.get("/spaces/self/recipes")
-	if _, order := recipeRows(t, recipes); len(order) != 0 {
-		t.Errorf("Alex's Recipes lists %q, want none of Sam's", order)
+	if rows := recipeRows(t, recipes); len(rows) != 0 {
+		t.Errorf("Alex's Recipes lists %q, want none of Sam's", rows)
 	}
 	recipes.wantText(t, "No recipes yet.")
 	if status, _ := alex.unfollowed(http.MethodPost, "/spaces/someone/recipes/new", url.Values{"tid": {string(tid.New())}, "title": {"Dal"}}); status != http.StatusNotFound {
