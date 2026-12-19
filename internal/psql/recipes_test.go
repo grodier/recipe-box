@@ -145,8 +145,8 @@ func TestRecipeStoreListsNewestSavedFirst(t *testing.T) {
 		t.Fatalf("List() of an empty space = %v, %v, want none", got, err)
 	}
 
-	// Why: each TID claims the opposite of when it was saved, as a phone with a
-	// wrong clock would make.
+	// Why: each TID claims the opposite of when it was saved, so sorting by TID
+	// fails this test.
 	saved := []recipe.Recipe{
 		{SpaceID: samSpace.ID, TID: "jzzzzzzzzzzzz", AuthorID: sam, Title: "Saved first, TID from the far future",
 			Link: "https://www.bonappetit.com/recipe/lemon-chicken"},
