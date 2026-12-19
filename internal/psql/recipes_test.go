@@ -133,3 +133,53 @@ func TestRecipeRules(t *testing.T) {
 		t.Errorf("a raw insert of an upper-case HTTPS link got %v, want it saved", err)
 	}
 }
+
+func TestRecipeStoreListsNewestSavedFirst(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	store := &RecipeStore{DB: psqltest.NewDB(t)}
+	sam, samSpace := newMember(t, "Sam")
+	alex, alexSpace := newMember(t, "Alex")
+
+	if got, err := store.List(ctx, samSpace.ID); err != nil || len(got) != 0 {
+		t.Fatalf("List() of an empty space = %v, %v, want none", got, err)
+	}
+
+	// Why: each TID claims the opposite of when it was saved, as a phone with a
+	// wrong clock would make.
+	saved := []recipe.Recipe{
+		{SpaceID: samSpace.ID, TID: "jzzzzzzzzzzzz", AuthorID: sam, Title: "Saved first, TID from the far future",
+			Link: "https://www.bonappetit.com/recipe/lemon-chicken"},
+		{SpaceID: samSpace.ID, TID: tid.New(), AuthorID: sam, Title: "Saved second, TID from now"},
+		{SpaceID: samSpace.ID, TID: "2222222222222", AuthorID: sam, Title: "Saved third, TID from 1970"},
+	}
+	for _, r := range saved {
+		if err := store.Create(ctx, r); err != nil {
+			t.Fatalf("Create(%q) error = %v", r.Title, err)
+		}
+	}
+	if err := store.Create(ctx, recipe.Recipe{SpaceID: alexSpace.ID, TID: tid.New(), AuthorID: alex, Title: "Alex's dal"}); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := store.List(ctx, samSpace.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var titles []string
+	for _, r := range got {
+		titles = append(titles, r.Title)
+	}
+	want := []string{saved[2].Title, saved[1].Title, saved[0].Title}
+	if strings.Join(titles, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("List() titles = %q, want %q", titles, want)
+	}
+	last := got[2]
+	if last.CreatedAt.IsZero() {
+		t.Errorf("List() row has no CreatedAt")
+	}
+	last.CreatedAt = time.Time{}
+	if last != saved[0] {
+		t.Errorf("List() row = %+v, want %+v", last, saved[0])
+	}
+}

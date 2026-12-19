@@ -33,6 +33,50 @@ func (b *browser) openAddRecipe(t *testing.T) page {
 	return form
 }
 
+func (b *browser) addRecipe(t *testing.T, title, link string) string {
+	t.Helper()
+	id := b.openAddRecipe(t).formValue(t, "tid")
+	path := "/spaces/self/recipes/" + id
+	b.post("/spaces/self/recipes/new", url.Values{"tid": {id}, "title": {title}, "link": {link}}).wantAt(t, path)
+	return path
+}
+
+func recipeRows(t *testing.T, p page) (heard map[string]string, order []string) {
+	t.Helper()
+	heard = map[string]string{}
+	for _, a := range findAll(p.doc(t), tag("a")) {
+		href := attr(a, "href")
+		if rest, ok := strings.CutPrefix(href, "/spaces/self/recipes/"); ok && rest != "new" {
+			heard[href] = screenReaderText(a)
+			order = append(order, href)
+		}
+	}
+	return heard, order
+}
+
+func TestRecipesListsTheSpacesRecipesNewestFirst(t *testing.T) {
+	b := signedUp(t, "George")
+	dal := b.addRecipe(t, "Grandma's dal", "")
+	chicken := b.addRecipe(t, "Chicken thighs with lemon", "https://www.bonappetit.com/recipe/lemon-chicken")
+
+	p := b.get("/spaces/self/recipes")
+	heard, order := recipeRows(t, p)
+	if want := []string{chicken, dal}; strings.Join(order, " ") != strings.Join(want, " ") {
+		t.Errorf("recipe links in order %q, want %q, newest saved first", order, want)
+	}
+	for path, want := range map[string]string{
+		chicken: "Chicken thighs with lemon No stars bonappetit.com not cooked yet",
+		dal:     "Grandma's dal No stars No link not cooked yet",
+	} {
+		if heard[path] != want {
+			t.Errorf("the link to %s reads %q, want %q", path, heard[path], want)
+		}
+	}
+	if strings.Contains(p.body, "No recipes yet") {
+		t.Errorf("Recipes says there are no recipes while listing them:\n%s", p.body)
+	}
+}
+
 func TestAddRecipeWithAndWithoutALink(t *testing.T) {
 	b := signedUp(t, "George")
 	start := time.Now().UTC()
@@ -203,6 +247,11 @@ func TestOnlyTheSpacesMembersSeeItsRecipes(t *testing.T) {
 			t.Errorf("Alex opening %s gets %d, want 404", path, status)
 		}
 	}
+	recipes := alex.get("/spaces/self/recipes")
+	if _, order := recipeRows(t, recipes); len(order) != 0 {
+		t.Errorf("Alex's Recipes lists %q, want none of Sam's", order)
+	}
+	recipes.wantText(t, "No recipes yet.")
 	if status, _ := alex.unfollowed(http.MethodPost, "/spaces/someone/recipes/new", url.Values{"tid": {string(tid.New())}, "title": {"Dal"}}); status != http.StatusNotFound {
 		t.Errorf("Alex saving into /spaces/someone gets %d, want 404", status)
 	}

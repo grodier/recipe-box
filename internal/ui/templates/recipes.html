@@ -11,7 +11,22 @@
       <a class="btn" href="{{addRecipePath .Space.Key}}">Add recipe</a>
     </div>
     <p class="alert">Only you can see this space.</p>
+    {{with .Recipes}}
+    <ul class="list">
+      {{range .}}<li><a class="list__link" href="{{.Path}}">
+        <span class="photo photo--thumb photo--none" aria-hidden="true"></span>
+        <span class="list__title">{{.Title}}</span>
+        <span class="list__stars stars stars--none">No stars</span>
+        <span class="list__meta">
+          <span class="list__source">{{or .Site "No link"}}</span>
+          <span class="list__cooks"><span class="list__count">not cooked yet</span></span>
+        </span>
+      </a></li>
+      {{end}}
+    </ul>
+    {{else}}
     <p>No recipes yet. Add the first one you want to remember.</p>
+    {{end}}
   </main>
 </body>
 </html>

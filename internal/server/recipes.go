@@ -13,6 +13,29 @@ import (
 	"github.com/grodier/recipe-box/internal/validator"
 )
 
+type recipesPage struct {
+	appPage
+	Recipes []recipeRow
+}
+
+type recipeRow struct {
+	Path, Title, Site string
+}
+
+func (s *Server) recipesHandler(w http.ResponseWriter, r *http.Request) {
+	page := newAppPage(r, "recipes")
+	recipes, err := s.recipes.List(r.Context(), page.Space.ID)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	rows := make([]recipeRow, len(recipes))
+	for i, rec := range recipes {
+		rows[i] = recipeRow{Path: recipePath(page.Space.Key, rec.TID), Title: rec.Title, Site: site(rec.Link)}
+	}
+	s.render(w, r, http.StatusOK, "recipes.html", recipesPage{appPage: page, Recipes: rows})
+}
+
 type recipeForm struct {
 	TID         tid.TID
 	Title, Link string

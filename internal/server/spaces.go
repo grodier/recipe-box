@@ -75,7 +75,3 @@ func (s *Server) homeHandler(w http.ResponseWriter, r *http.Request) {
 func (s *Server) spaceRedirectHandler(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, recipesPath(currentSpace(r).Key), http.StatusSeeOther)
 }
-
-func (s *Server) recipesHandler(w http.ResponseWriter, r *http.Request) {
-	s.render(w, r, http.StatusOK, "recipes.html", newAppPage(r, "recipes"))
-}

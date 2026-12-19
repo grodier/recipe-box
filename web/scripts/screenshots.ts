@@ -34,18 +34,28 @@ const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Pag
     loggedIn: true,
     open: (page) => submit(page, "/spaces/self/recipes/new", { title: "", link: "Grandma's dal" }),
   },
-  // Saves a new recipe each time, so the sample space gains one per width and run.
   {
     name: "recipe",
     status: 200,
     loggedIn: true,
-    open: (page) =>
-      submit(page, "/spaces/self/recipes/new", {
-        title: "Chicken thighs with lemon",
-        link: "https://www.bonappetit.com/recipe/lemon-chicken",
-      }),
+    open: async (page) => {
+      await page.goto("/spaces/self/recipes");
+      await page.getByRole("link", { name: /^Chicken thighs with lemon/ }).click();
+      await page.waitForLoadState("load");
+    },
   },
   { name: "settings", status: 200, loggedIn: true, open: (page) => page.goto("/settings") },
+];
+
+// Saved oldest first, so Recipes lists them in reverse.
+const SAMPLE_RECIPES = [
+  { title: "Grandma's dal", link: "" },
+  {
+    title: "Sheet-pan gnocchi with peppers and a very long title that wraps",
+    link: "https://smittenkitchen.com/gnocchi",
+  },
+  { title: "Miso butter noodles", link: "https://www.instagram.com/p/miso-noodles" },
+  { title: "Chicken thighs with lemon", link: "https://www.bonappetit.com/recipe/lemon-chicken" },
 ];
 
 const WIDTHS = [390, 1280];
@@ -100,6 +110,7 @@ try {
     const page = await context.newPage();
     for (const p of PAGES.filter((p) => !p.loggedIn)) await capture(page, p, width);
     await logInSample(page);
+    await saveSampleRecipes(page);
     for (const p of PAGES.filter((p) => p.loggedIn)) await capture(page, p, width);
     await context.close();
   }
@@ -158,6 +169,13 @@ async function logInSample(page: Page) {
       `couldn't sign in the sample account ${SAMPLE.email}; the page says:\n${await page.innerText("main")}`,
     );
   }
+}
+
+// Only once: an earlier width or run may have saved them.
+async function saveSampleRecipes(page: Page) {
+  await page.goto("/spaces/self/recipes");
+  if ((await page.getByRole("link", { name: /^Grandma's dal/ }).count()) > 0) return;
+  for (const r of SAMPLE_RECIPES) await submit(page, "/spaces/self/recipes/new", r);
 }
 
 // Playwright's own Chromium, downloaded if missing; where the download is

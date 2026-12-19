@@ -39,6 +39,16 @@ func find(n *xhtml.Node, match func(*xhtml.Node) bool) *xhtml.Node {
 	return nil
 }
 
+func findAll(n *xhtml.Node, match func(*xhtml.Node) bool) []*xhtml.Node {
+	var found []*xhtml.Node
+	for d := range n.Descendants() {
+		if d.Type == xhtml.ElementNode && match(d) {
+			found = append(found, d)
+		}
+	}
+	return found
+}
+
 func hasID(id string) func(*xhtml.Node) bool {
 	return func(n *xhtml.Node) bool { return attr(n, "id") == id }
 }
