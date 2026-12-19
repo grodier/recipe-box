@@ -163,11 +163,10 @@ async function logInSample(page: Page) {
   }
 }
 
-// Only once: an earlier width or run may have saved them. Saved again in full
-// if any is missing, so the newest four are always on top.
+// Why: an earlier width or run may have saved them. Saving all four again
+// when one is missing keeps them the newest on Recipes.
 async function saveSampleRecipes(page: Page) {
-  // Saved oldest first, so Recipes lists them in reverse.
-  const recipes = [
+  const oldestFirst = [
     { title: "Grandma's dal", link: "" },
     {
       title: "Sheet-pan gnocchi with peppers and a very long title that wraps",
@@ -177,9 +176,9 @@ async function saveSampleRecipes(page: Page) {
     { title: "Chicken thighs with lemon", link: "https://www.bonappetit.com/recipe/lemon-chicken" },
   ];
   await page.goto("/spaces/self/recipes");
-  const saved = await Promise.all(recipes.map((r) => page.getByRole("link", { name: r.title }).count()));
+  const saved = await Promise.all(oldestFirst.map((r) => page.getByRole("link", { name: r.title }).count()));
   if (saved.every((n) => n > 0)) return;
-  for (const r of recipes) await submit(page, "/spaces/self/recipes/new", r);
+  for (const r of oldestFirst) await submit(page, "/spaces/self/recipes/new", r);
 }
 
 // Playwright's own Chromium, downloaded if missing; where the download is
