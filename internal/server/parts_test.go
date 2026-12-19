@@ -64,7 +64,7 @@ func TestPartsPage(t *testing.T) {
 			"Chicken thighs with lemon 4.5 stars bonappetit.com cooked 3 times · last 12 March",
 			"Miso butter noodles 3 stars instagram.com cooked once · 2 March",
 			"Sheet-pan gnocchi with peppers and a very long title that wraps 5 stars smittenkitchen.com cooked twice · 24 February",
-			"Crispy tofu tacos No stars nytimes.com not cooked yet",
+			"Crispy tofu tacos No stars No link not cooked yet",
 		}
 		if !slices.Equal(rows, want) {
 			t.Errorf("list rows read as\n%q\nwant\n%q", rows, want)

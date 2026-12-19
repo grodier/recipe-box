@@ -53,6 +53,7 @@ type SpaceStore interface {
 type RecipeStore interface {
 	Create(ctx context.Context, r recipe.Recipe) error
 	Get(ctx context.Context, spaceID string, id tid.TID) (recipe.Recipe, error)
+	List(ctx context.Context, spaceID string) ([]recipe.Recipe, error)
 }
 
 // Stores are where the server reads and writes the app's data. Tests of pages

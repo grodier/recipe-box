@@ -34,16 +34,18 @@ const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Pag
     loggedIn: true,
     open: (page) => submit(page, "/spaces/self/recipes/new", { title: "", link: "Grandma's dal" }),
   },
-  // Saves a new recipe each time, so the sample space gains one per width and run.
   {
     name: "recipe",
     status: 200,
     loggedIn: true,
-    open: (page) =>
-      submit(page, "/spaces/self/recipes/new", {
-        title: "Chicken thighs with lemon",
-        link: "https://www.bonappetit.com/recipe/lemon-chicken",
-      }),
+    open: async (page) => {
+      await page.goto("/spaces/self/recipes");
+      await page
+        .getByRole("link", { name: /^Chicken thighs with lemon/ })
+        .first()
+        .click();
+      await page.waitForLoadState("load");
+    },
   },
   { name: "settings", status: 200, loggedIn: true, open: (page) => page.goto("/settings") },
 ];
@@ -100,6 +102,7 @@ try {
     const page = await context.newPage();
     for (const p of PAGES.filter((p) => !p.loggedIn)) await capture(page, p, width);
     await logInSample(page);
+    await saveSampleRecipes(page);
     for (const p of PAGES.filter((p) => p.loggedIn)) await capture(page, p, width);
     await context.close();
   }
@@ -158,6 +161,24 @@ async function logInSample(page: Page) {
       `couldn't sign in the sample account ${SAMPLE.email}; the page says:\n${await page.innerText("main")}`,
     );
   }
+}
+
+// Why: an earlier width or run may have saved them. Saving all four again
+// when one is missing keeps them the newest on Recipes.
+async function saveSampleRecipes(page: Page) {
+  const oldestFirst = [
+    { title: "Grandma's dal", link: "" },
+    {
+      title: "Sheet-pan gnocchi with peppers and a very long title that wraps",
+      link: "https://smittenkitchen.com/gnocchi",
+    },
+    { title: "Miso butter noodles", link: "https://www.instagram.com/p/miso-noodles" },
+    { title: "Chicken thighs with lemon", link: "https://www.bonappetit.com/recipe/lemon-chicken" },
+  ];
+  await page.goto("/spaces/self/recipes");
+  const saved = await Promise.all(oldestFirst.map((r) => page.getByRole("link", { name: r.title }).count()));
+  if (saved.every((n) => n > 0)) return;
+  for (const r of oldestFirst) await submit(page, "/spaces/self/recipes/new", r);
 }
 
 // Playwright's own Chromium, downloaded if missing; where the download is

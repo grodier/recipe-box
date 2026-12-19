@@ -725,6 +725,10 @@ input[type="checkbox"]:checked {
   list-style: none;
 }
 
+.alert + .list {
+  margin-top: var(--space-l);
+}
+
 .list > li + li {
   border-top: 2px dashed var(--line);
 }
