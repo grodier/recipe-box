@@ -15,6 +15,17 @@ const V =
         ["b-tray", "B · Tabs under the bar"],
         ["c-tabbar-action", "C · Tab bar with Log a cook"],
       ]
+    : ROUND === 5
+      ? [
+          ["m-top", "M · Log a cook in the top bar"],
+          ["n-page", "N · Each page keeps its own button"],
+        ]
+    : ROUND === 4
+      ? [
+          ["j-bar-end", "J · Log a cook ends the tab bar"],
+          ["k-top", "K · Log a cook in the top bar"],
+          ["l-page", "L · Each page keeps its own button"],
+        ]
     : ROUND === 3
       ? [
           ["g-bar-end", "G · + at the end of the tab bar"],
@@ -26,7 +37,7 @@ const V =
         ["e-toplinks", "E · Links in the top bar"],
         ["f-tabbar-you", "F · Tab bar with You"],
       ];
-const MORE = ROUND === 1 ? ["all-recipes", "switcher-open", "log-cook"] : ROUND === 3 ? ["recipes-rodier", "recipes-rodier", "recipes-rodier"] : ["switcher-open", "switcher-open", "you"];
+const MORE = ROUND === 5 ? ["log-cook-recipe", "log-cook-recipe"] : ROUND === 4 ? ["discover", "discover", "discover"] : ROUND === 1 ? ["all-recipes", "switcher-open", "log-cook"] : ROUND === 3 ? ["recipes-rodier", "recipes-rodier", "recipes-rodier"] : ["switcher-open", "switcher-open", "you"];
 
 // Each grid: columns are variants, rows are [label, page per variant].
 const grids = {
@@ -34,16 +45,16 @@ const grids = {
     width: 390,
     scale: 1,
     rows: [
-      ["Recipes", ["recipes", "recipes", "recipes"]],
-      ["Calendar", ["calendar", "calendar", "calendar"]],
+      ["Recipes", V.map(() => "recipes")],
+      ["Calendar", V.map(() => "calendar")],
     ],
   },
   "compare-phone-more": {
     width: 390,
     scale: 1,
     rows: [
-      ["A recipe (a page below Recipes)", ["recipe", "recipe", "recipe"]],
-      [ROUND === 3 ? "Recipes, filtered to one space" : "Where you switch spaces", MORE],
+      ["A recipe (a page below Recipes)", V.map(() => "recipe")],
+      [ROUND === 5 ? "Log a cook, from that recipe" : ROUND === 4 ? "Discover" : ROUND === 3 ? "Recipes, filtered to one space" : "Where you switch spaces", MORE],
     ],
   },
 };

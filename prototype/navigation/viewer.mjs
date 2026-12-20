@@ -9,6 +9,46 @@ const cssFile = readdirSync(join(dir, "assets")).find((f) => f.endsWith(".css"))
 
 // What each variant is and what it showed. Round 2 first.
 const NOTES = {
+  "m-top": {
+    round: 5,
+    letter: "M",
+    title: "Log a cook in the top bar",
+    line: "K after review. Tabs: Recipes, Calendar, Discover. A blue + Log a cook sits in the top bar on every page; on a recipe's page it logs that recipe. Logging a cook is a task: Cancel, at the top left as on an iPhone sheet, takes you back to where you were.",
+    good: ["Log a cook is one tap from every page, always in the same place", "Where Apple puts a screen's one main action, so the iPhone app gets it for free", "On a recipe's page it fills in that recipe"],
+    bad: ["Top right is a stretch for your thumb (as are N's buttons)", "It shows on Discover too, and Add recipe becomes a white button"],
+  },
+  "n-page": {
+    round: 5,
+    letter: "N",
+    title: "Each page keeps its own button",
+    line: "L after review. Tabs: Recipes, Calendar, Discover. No button on every page: Recipes has Add recipe, Calendar and each recipe's page have Log a cook. Logging a cook is a task: Cancel, at the top left as on an iPhone sheet, takes you back to where you were.",
+    good: ["The calmest screens; Discover has no blue button", "Add recipe stays the blue button on Recipes"],
+    bad: ["You can't log a cook from Recipes or Discover", "The blue button does a different job on each tab"],
+  },
+  "j-bar-end": {
+    round: 4,
+    letter: "J",
+    title: "Log a cook ends the tab bar",
+    line: "Tabs: Recipes, Calendar, Discover. A blue + Log a cook takes the bar's last slot after a divider. Your avatar is back in the top bar.",
+    good: ["Log a cook is in thumb reach on every page"],
+    bad: ["Both reviewers ranked it last: an action in the tab bar, which Apple says is for navigation only", "Screen readers announce it as a fourth place to go", "The native app has no way to build it without a custom overlay"],
+  },
+  "k-top": {
+    round: 4,
+    letter: "K",
+    title: "Log a cook in the top bar",
+    line: "Tabs: Recipes, Calendar, Discover. A blue + Log a cook sits in the top bar beside your avatar, on every page.",
+    good: ["Where Apple puts a screen's one main action; the native app gets it for free", "Log a cook is one tap from every tab"],
+    bad: ["Review found the bar wrapped at 320 px and overflowed at 768 px", "On a recipe's page it ignored the recipe; Log a cook's back link always said Recipes"],
+  },
+  "l-page": {
+    round: 4,
+    letter: "L",
+    title: "Each page keeps its own button",
+    line: "Tabs: Recipes, Calendar, Discover. No global +: Recipes has Add recipe, Calendar and each recipe's page have Log a cook.",
+    good: ["The calmest screens; each page's one blue button fits that page", "Logging from a recipe's page matches how people log after dinner"],
+    bad: ["No Log a cook on Recipes or Discover", "Review found the form didn't pick up the recipe and its back link always said Recipes"],
+  },
   "g-bar-end": {
     round: 3,
     letter: "G",
@@ -93,6 +133,8 @@ const LABELS = {
   you: "You",
   "recipes-rodier": "Recipes: Rodier kitchen",
   "recipes-personal": "Recipes: Personal",
+  discover: "Discover",
+  "log-cook-recipe": "Log a cook, from a recipe",
 };
 
 const variants = [];
@@ -174,6 +216,18 @@ figcaption{font:800 var(--text-sm) var(--font-round);color:var(--muted);margin-b
 <li>Apps converge on the avatar or profile page for switching accounts, because it's rare: Instagram, Google apps, Expo. <a href="https://github.com/expo/expo/pull/50643">Expo's account sheet</a></li>
 <li>Safari in the browser, not saved to the home screen, puts its own toolbar at the bottom; developers report fixed bottom bars shifting a few pixels in iOS 26. Saved to the home screen, the app has the whole screen. <a href="https://developer.apple.com/forums/thread/799143">Apple forums</a></li>
 <li>Paper Round, our reference app: top bar and a 4-tab bottom bar on a phone, a labelled rail on a computer.</li>
+<li>Apple: a screen's one main action goes in the toolbar, at the trailing end, as in Calendar's +. <a href="https://developer.apple.com/design/human-interface-guidelines/toolbars">Toolbars</a></li>
+<li>Apple: a short task opens as a sheet, with Cancel to leave it and one button to finish. <a href="https://developer.apple.com/design/human-interface-guidelines/sheets">Sheets</a></li>
+</ul>
+</section>
+<section class="research">
+<h2>What the reviewers said</h2>
+<p>Two reviewers, three rounds of critique: one on iPhone design and the coming iPhone app, one on the web, accessibility and our style rules.</p>
+<ul>
+<li>Both ranked J last: a button that acts, in a bar meant for moving between places. Screen readers call it a fourth place, and the iPhone app can't build it without a workaround.</li>
+<li>Round 1 fixes: logging a cook became a task with Cancel, back to where you were. From a recipe's page it fills in that recipe. The top bar fits from a 320 px phone to a computer.</li>
+<li>Rounds 2 and 3: Cancel moved to the top bar so the keyboard can't hide it, then to its left end, where an iPhone sheet puts it.</li>
+<li>End: both found only small points left. They split on M or N. The web reviewer picks M (Log a cook from every page); the iPhone reviewer picks N (calmer, and logging from the recipe's page is how it happens after dinner), and calls it close.</li>
 </ul>
 </section>
 </div>
