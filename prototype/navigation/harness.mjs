@@ -32,29 +32,34 @@ export const LOGO = `<svg class="logo" viewBox="0 0 40 40" width="40" height="40
 export const avatar = (cls = "") => `<span class="avatar ${cls}" aria-hidden="true">G</span>`;
 
 const recipes = [
-  ["Chicken thighs with lemon", "bonappetit.com", "4.5", "cooked 3 times · last 17 December"],
-  ["Miso butter noodles", "instagram.com", "3", "cooked twice · last 19 December"],
-  ["Sheet-pan gnocchi with peppers", "smittenkitchen.com", "5", "cooked once · 12 December"],
-  ["Crispy tofu tacos", "nytimes.com", "4", "cooked once · 9 December"],
-  ["Grandma's dal", "No link", "", "cooked once · 14 December"],
-  ["Brown butter cornbread", "seriouseats.com", "", "not cooked yet"],
+  ["Chicken thighs with lemon", "bonappetit.com", "4.5", "cooked 3 times · last 17 December", ["Personal", "Rodier kitchen"]],
+  ["Miso butter noodles", "instagram.com", "3", "cooked twice · last 19 December", ["Rodier kitchen"]],
+  ["Sheet-pan gnocchi with peppers", "smittenkitchen.com", "5", "cooked once · 12 December", ["Rodier kitchen"]],
+  ["Crispy tofu tacos", "nytimes.com", "4", "cooked once · 9 December", ["Personal"]],
+  ["Grandma's dal", "No link", "", "cooked once · 14 December", ["Personal"]],
+  ["Brown butter cornbread", "seriouseats.com", "", "not cooked yet", ["Rodier kitchen"]],
 ];
 
-const list = `<ul class="list">${recipes
+// `space` keeps only that space's recipes; `labels` shows each row's spaces.
+const listOf = ({ space = null, labels = false } = {}) => `<ul class="list">${recipes
+  .filter((r) => !space || r[4].includes(space))
   .map(
-    ([t, s, st, c]) => `
+    ([t, s, st, c, sp]) => `
 <li><a class="list__link" href="recipe.html"><span class="photo photo--thumb photo--none" aria-hidden="true"></span>
 <span class="list__title">${t}</span>
 ${st ? `<span class="list__stars stars"><span class="stars__value">${st}</span> ★</span>` : `<span class="list__stars stars stars--none">No stars</span>`}
-<span class="list__meta"><span class="list__source">${s}</span><span class="list__cooks"><span class="list__count">${c}</span></span></span></a></li>`,
+<span class="list__meta"><span class="list__source">${s}</span><span class="list__cooks"><span class="list__count">${c}</span></span>${labels ? `<span class="list__spaces">${sp.join(" · ")}</span>` : ""}</span></a></li>`,
   )
   .join("")}</ul>`;
+const list = listOf();
 
 // Page bodies. `button` is the page's main button; a variant passes its own
 // when the blue button lives elsewhere.
-export const recipesBody = ({ button = `<a class="btn" href="#">Add recipe</a>`, extra = "", before = "" } = {}) =>
-  `${before}<div class="page-head"><h1>Recipes</h1>${button}</div>${extra}${list}`;
+export const recipesBody = ({ button = `<a class="btn" href="#">Add recipe</a>`, extra = "", before = "", space = null, labels = false } = {}) =>
+  `${before}<div class="page-head"><h1>Recipes</h1>${button}</div>${extra}${labels || space ? listOf({ space, labels }) : list}`;
 
+// Cooks in Personal; every other cook is in Rodier kitchen.
+const personalDays = [9, 14];
 const cooks = {
   2: "Miso noodles",
   5: "Chicken thighs",
@@ -66,10 +71,10 @@ const cooks = {
 };
 
 // December 2026 starts on a Tuesday; weeks start on Monday. Today is the 20th.
-export const calendarBody = ({ button = `<a class="btn" href="#">Log a cook</a>`, extra = "", before = "" } = {}) => {
+export const calendarBody = ({ button = `<a class="btn" href="#">Log a cook</a>`, extra = "", before = "", space = null } = {}) => {
   const cells = [`<li class="cal__day cal__day--out"></li>`];
   for (let d = 1; d <= 31; d++) {
-    const cook = cooks[d];
+    const cook = !space || (space === "Personal") === personalDays.includes(d) ? cooks[d] : undefined;
     cells.push(
       `<li class="cal__day${d === 20 ? " cal__day--today" : ""}${cook ? " cal__day--cooked" : ""}"><span class="cal__num">${d}</span>${cook ? `<span class="cal__dish">${cook}</span>` : ""}</li>`,
     );
@@ -108,6 +113,7 @@ const sharedCss = `
 @media (min-width: 48rem) { .cal__day { min-height: 4.6rem; padding: 4px 5px; } .cal__dish { font-size: var(--text-xs); } }
 .icon { display:block; flex:none; }
 .kicker + .page-head { margin-top: 0; }
+.list__spaces { display:block; color: var(--muted); font-size: var(--text-xs); font-weight: 700; }
 .proto-tag { display:none; position:fixed; top:4px; right:4px; background:#1f2731; color:#fffcf5; font: 11px/1.2 sans-serif; padding:3px 6px; border-radius:5px; z-index:99; opacity:.85; pointer-events:none; }
 `;
 

@@ -9,6 +9,30 @@ const cssFile = readdirSync(join(dir, "assets")).find((f) => f.endsWith(".css"))
 
 // What each variant is and what it showed. Round 2 first.
 const NOTES = {
+  "g-bar-end": {
+    round: 3,
+    letter: "G",
+    title: "+ at the end of the tab bar",
+    line: "One Recipes page for every space, filtered by space. Full-width tab bar: Recipes, Calendar, You, then a blue + for Log a cook after a divider.",
+    good: ["Everything in one bar at the bottom", "Nothing floats over the list"],
+    bad: ["The + sits inside the bar, which Apple reserves for navigation"],
+  },
+  "h-float": {
+    round: 3,
+    letter: "H",
+    title: "+ floating above the bar",
+    line: "One Recipes page for every space, filtered by space. Full-width tab bar: Recipes, Calendar, You; a blue + floats above it at the right.",
+    good: ["The + is apart from the tabs, as Apple asks", "Biggest target for the main job"],
+    bad: ["The + covers part of the list as you scroll"],
+  },
+  "i-top": {
+    round: 3,
+    letter: "I",
+    title: "+ in the top bar",
+    line: "One Recipes page for every space, filtered by space. Full-width tab bar: Recipes, Calendar, You; a blue + Log a cook at the top right, as in Apple's Calendar app.",
+    good: ["Nothing extra at the bottom", "The same place as on a computer"],
+    bad: ["Top right is the hardest spot to reach with a thumb"],
+  },
   "d-tabbar-log": {
     round: 2,
     letter: "D",
@@ -67,6 +91,8 @@ const LABELS = {
   "switcher-open": "Switcher open",
   "log-cook": "Log a cook",
   you: "You",
+  "recipes-rodier": "Recipes: Rodier kitchen",
+  "recipes-personal": "Recipes: Personal",
 };
 
 const variants = [];

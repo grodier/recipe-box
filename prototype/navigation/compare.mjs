@@ -7,7 +7,7 @@ import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
 
 const dir = import.meta.dirname;
-const ROUND = process.argv[2] === "1" ? 1 : 2;
+const ROUND = Number(process.argv[2] || 2);
 const V =
   ROUND === 1
     ? [
@@ -15,12 +15,18 @@ const V =
         ["b-tray", "B · Tabs under the bar"],
         ["c-tabbar-action", "C · Tab bar with Log a cook"],
       ]
-    : [
+    : ROUND === 3
+      ? [
+          ["g-bar-end", "G · + at the end of the tab bar"],
+          ["h-float", "H · + floating above the bar"],
+          ["i-top", "I · + in the top bar"],
+        ]
+      : [
         ["d-tabbar-log", "D · Tab bar, Log a cook beside it"],
         ["e-toplinks", "E · Links in the top bar"],
         ["f-tabbar-you", "F · Tab bar with You"],
       ];
-const MORE = ROUND === 1 ? ["all-recipes", "switcher-open", "log-cook"] : ["switcher-open", "switcher-open", "you"];
+const MORE = ROUND === 1 ? ["all-recipes", "switcher-open", "log-cook"] : ROUND === 3 ? ["recipes-rodier", "recipes-rodier", "recipes-rodier"] : ["switcher-open", "switcher-open", "you"];
 
 // Each grid: columns are variants, rows are [label, page per variant].
 const grids = {
@@ -37,7 +43,7 @@ const grids = {
     scale: 1,
     rows: [
       ["A recipe (a page below Recipes)", ["recipe", "recipe", "recipe"]],
-      ["Where you switch spaces", MORE],
+      [ROUND === 3 ? "Recipes, filtered to one space" : "Where you switch spaces", MORE],
     ],
   },
 };
@@ -84,7 +90,7 @@ for (const name of Object.keys(pages)) {
   await pg.waitForLoadState("networkidle");
   const box = await pg.locator("table").boundingBox();
   await pg.setViewportSize({ width: Math.ceil(box.width), height: Math.ceil(box.height) });
-  await pg.screenshot({ path: join(dir, ROUND === 1 ? `${name}.png` : `${name}-2.png`), fullPage: true });
+  await pg.screenshot({ path: join(dir, ROUND === 1 ? `${name}.png` : `${name}-${ROUND}.png`), fullPage: true });
 }
 await browser.close();
 server.close();
