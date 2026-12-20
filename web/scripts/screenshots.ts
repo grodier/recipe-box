@@ -122,12 +122,18 @@ async function capture(page: Page, p: (typeof PAGES)[number], width: number) {
     if (r.request().isNavigationRequest() && r.frame() === page.mainFrame()) got = r.status();
   };
   page.on("response", onResponse);
-  await p.open(page);
+  // Held, not thrown: a page that fills a form or clicks a link times out on
+  // the login form, and the check below names the page instead.
+  const failed = await p.open(page).then(
+    () => undefined,
+    (err: unknown) => err ?? new Error(`${p.name} at ${width}px failed to open`),
+  );
   page.off("response", onResponse);
   // Why: the login form answers 200, so a dropped session passes the status check.
   if (p.loggedIn && new URL(page.url()).pathname === "/login") {
     throw new Error(`${p.name} at ${width}px landed on the login form; the sample account's session dropped`);
   }
+  if (failed) throw failed;
   if (got !== p.status) {
     throw new Error(
       `${p.name} at ${width}px answered ${got ?? "nothing"}, not ${p.status}; the page says:\n${await page.innerText("body")}`,
