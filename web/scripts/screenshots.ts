@@ -122,8 +122,6 @@ async function capture(page: Page, p: (typeof PAGES)[number], width: number) {
     if (r.request().isNavigationRequest() && r.frame() === page.mainFrame()) got = r.status();
   };
   page.on("response", onResponse);
-  // Held, not thrown: a page that fills a form or clicks a link times out on
-  // the login form, and the check below names the page instead.
   const openError = await p.open(page).then(
     () => undefined,
     (err: unknown) => err ?? new Error(`${p.name} at ${width}px failed to open`),
