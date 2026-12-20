@@ -124,7 +124,7 @@ async function capture(page: Page, p: (typeof PAGES)[number], width: number) {
   page.on("response", onResponse);
   // Held, not thrown: a page that fills a form or clicks a link times out on
   // the login form, and the check below names the page instead.
-  const failed = await p.open(page).then(
+  const openError = await p.open(page).then(
     () => undefined,
     (err: unknown) => err ?? new Error(`${p.name} at ${width}px failed to open`),
   );
@@ -133,7 +133,7 @@ async function capture(page: Page, p: (typeof PAGES)[number], width: number) {
   if (p.loggedIn && new URL(page.url()).pathname === "/login") {
     throw new Error(`${p.name} at ${width}px landed on the login form; the sample account's session dropped`);
   }
-  if (failed) throw failed;
+  if (openError) throw openError;
   if (got !== p.status) {
     throw new Error(
       `${p.name} at ${width}px answered ${got ?? "nothing"}, not ${p.status}; the page says:\n${await page.innerText("body")}`,
