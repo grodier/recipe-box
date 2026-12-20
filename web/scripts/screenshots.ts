@@ -124,6 +124,10 @@ async function capture(page: Page, p: (typeof PAGES)[number], width: number) {
   page.on("response", onResponse);
   await p.open(page);
   page.off("response", onResponse);
+  // Why: the login form answers 200, so a dropped session passes the status check.
+  if (p.loggedIn && new URL(page.url()).pathname === "/login") {
+    throw new Error(`${p.name} at ${width}px landed on the login form; the sample account's session dropped`);
+  }
   if (got !== p.status) {
     throw new Error(
       `${p.name} at ${width}px answered ${got ?? "nothing"}, not ${p.status}; the page says:\n${await page.innerText("body")}`,
