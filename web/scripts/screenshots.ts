@@ -166,7 +166,7 @@ async function logInSample(page: Page) {
   }
   if (["/signup", "/login"].includes(new URL(page.url()).pathname)) {
     throw new Error(
-      `couldn't sign in the sample account ${SAMPLE.email}; the page says:\n${await page.innerText("main")}`,
+      `couldn't sign in the sample account ${SAMPLE.email}; the page says:\n${await page.innerText("body")}`,
     );
   }
 }
