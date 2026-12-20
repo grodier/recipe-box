@@ -52,8 +52,8 @@ ${st ? `<span class="list__stars stars"><span class="stars__value">${st}</span> 
 
 // Page bodies. `button` is the page's main button; a variant passes its own
 // when the blue button lives elsewhere.
-export const recipesBody = ({ button = `<a class="btn" href="#">Add recipe</a>`, extra = "" } = {}) =>
-  `<div class="page-head"><h1>Recipes</h1>${button}</div>${extra}${list}`;
+export const recipesBody = ({ button = `<a class="btn" href="#">Add recipe</a>`, extra = "", before = "" } = {}) =>
+  `${before}<div class="page-head"><h1>Recipes</h1>${button}</div>${extra}${list}`;
 
 const cooks = {
   2: "Miso noodles",
@@ -66,7 +66,7 @@ const cooks = {
 };
 
 // December 2026 starts on a Tuesday; weeks start on Monday. Today is the 20th.
-export const calendarBody = ({ button = `<a class="btn" href="#">Log a cook</a>`, extra = "" } = {}) => {
+export const calendarBody = ({ button = `<a class="btn" href="#">Log a cook</a>`, extra = "", before = "" } = {}) => {
   const cells = [`<li class="cal__day cal__day--out"></li>`];
   for (let d = 1; d <= 31; d++) {
     const cook = cooks[d];
@@ -75,7 +75,7 @@ export const calendarBody = ({ button = `<a class="btn" href="#">Log a cook</a>`
     );
   }
   while (cells.length % 7) cells.push(`<li class="cal__day cal__day--out"></li>`);
-  return `<div class="page-head"><h1>Calendar</h1>${button}</div>${extra}
+  return `${before}<div class="page-head"><h1>Calendar</h1>${button}</div>${extra}
 <div class="cal plate">
   <div class="cal__head"><a class="btn btn--secondary cal__step" href="#" aria-label="November">‹</a><h2>December 2026</h2><a class="btn btn--secondary cal__step" href="#" aria-label="January">›</a></div>
   <ol class="cal__week" aria-hidden="true">${["M", "T", "W", "T", "F", "S", "S"].map((d) => `<li>${d}</li>`).join("")}</ol>
@@ -89,7 +89,7 @@ export const recipeBody = () => `<p><a class="back" href="recipes.html">Recipes<
 <h2 class="section-label">Cooks</h2>
 <div class="plate"><p>17 December · George · 5 ★</p><p>5 November · George · 4 ★</p></div>`;
 
-export const allRecipesBody = () => `<div class="page-head"><h1>All recipes</h1></div>
+export const allRecipesBody = ({ before = "" } = {}) => `${before}<div class="page-head"><h1>All recipes</h1></div>
 <p class="hint">Every recipe in Personal and Rodier kitchen.</p>${list}`;
 
 const sharedCss = `
@@ -107,6 +107,7 @@ const sharedCss = `
 .cal__day--today .cal__num { color: var(--success); }
 @media (min-width: 48rem) { .cal__day { min-height: 4.6rem; padding: 4px 5px; } .cal__dish { font-size: var(--text-xs); } }
 .icon { display:block; flex:none; }
+.kicker + .page-head { margin-top: 0; }
 .proto-tag { display:none; position:fixed; top:4px; right:4px; background:#1f2731; color:#fffcf5; font: 11px/1.2 sans-serif; padding:3px 6px; border-radius:5px; z-index:99; opacity:.85; pointer-events:none; }
 `;
 
@@ -114,6 +115,6 @@ const sharedCss = `
 export const page = ({ title, tag, css = "", top = "", body, after = "", bodyClass = "page--app" }) =>
   `<!doctype html><html lang="en"><head><meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>${title} - Recipe box</title><link rel="stylesheet" href="/static/assets/${cssFile}" />
+<title>${title} - Recipe box</title><link rel="stylesheet" href="../../assets/${cssFile}" />
 <style>${sharedCss}${css}</style></head>
 <body class="${bodyClass}">${top}<main>${body}</main>${after}<span class="proto-tag">${tag}</span></body></html>`;

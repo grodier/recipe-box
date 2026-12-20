@@ -26,8 +26,8 @@ mkdirSync(join(dir, "shots"), { recursive: true });
 const types = { ".css": "text/css", ".woff2": "font/woff2", ".html": "text/html", ".png": "image/png" };
 const server = createServer((req, res) => {
   const url = decodeURIComponent(req.url.split("?")[0]);
-  const p = url.startsWith("/static/assets/")
-    ? join(dir, "assets", url.slice("/static/assets/".length))
+  const p = url.startsWith("/assets/")
+    ? join(dir, url.slice(1))
     : join(dir, url.startsWith("/shots/") ? "" : "pages", url.slice(1));
   try {
     const body = readFileSync(p);

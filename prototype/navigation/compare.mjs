@@ -7,11 +7,20 @@ import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
 
 const dir = import.meta.dirname;
-const V = [
-  ["a-tabbar-rail", "A · Tab bar, rail on desktop"],
-  ["b-tray", "B · Tabs under the bar"],
-  ["c-tabbar-action", "C · Tab bar with Log a cook"],
-];
+const ROUND = process.argv[2] === "1" ? 1 : 2;
+const V =
+  ROUND === 1
+    ? [
+        ["a-tabbar-rail", "A · Tab bar, rail on desktop"],
+        ["b-tray", "B · Tabs under the bar"],
+        ["c-tabbar-action", "C · Tab bar with Log a cook"],
+      ]
+    : [
+        ["d-tabbar-log", "D · Tab bar, Log a cook beside it"],
+        ["e-toplinks", "E · Links in the top bar"],
+        ["f-tabbar-you", "F · Tab bar with You"],
+      ];
+const MORE = ROUND === 1 ? ["all-recipes", "switcher-open", "log-cook"] : ["switcher-open", "switcher-open", "you"];
 
 // Each grid: columns are variants, rows are [label, page per variant].
 const grids = {
@@ -28,7 +37,7 @@ const grids = {
     scale: 1,
     rows: [
       ["A recipe (a page below Recipes)", ["recipe", "recipe", "recipe"]],
-      ["Where All recipes lives / the + button", ["all-recipes", "switcher-open", "log-cook"]],
+      ["Where you switch spaces", MORE],
     ],
   },
 };
@@ -75,7 +84,7 @@ for (const name of Object.keys(pages)) {
   await pg.waitForLoadState("networkidle");
   const box = await pg.locator("table").boundingBox();
   await pg.setViewportSize({ width: Math.ceil(box.width), height: Math.ceil(box.height) });
-  await pg.screenshot({ path: join(dir, `${name}.png`), fullPage: true });
+  await pg.screenshot({ path: join(dir, ROUND === 1 ? `${name}.png` : `${name}-2.png`), fullPage: true });
 }
 await browser.close();
 server.close();

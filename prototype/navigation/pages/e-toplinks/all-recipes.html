@@ -1,0 +1,158 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>All recipes - Recipe box</title><link rel="stylesheet" href="../../assets/styles-DcksJyf6.css" />
+<style>
+.cal { padding: var(--space-m); }
+.cal__head { display:flex; align-items:center; justify-content:space-between; margin-bottom: var(--space-s); }
+.cal__head h2 { margin:0; font-size: var(--text-md); }
+.cal__step { min-height: 36px; min-width: 44px; padding: 0; }
+.cal__week, .cal__grid { list-style:none; margin:0; padding:0; display:grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.cal__week li { text-align:center; font: 800 var(--text-xs) var(--font-round); color: var(--muted); padding-bottom: 2px; }
+.cal__day { min-height: 3.4rem; border-radius: var(--radius-tiny); padding: 2px 3px; background: var(--bg); overflow:hidden; }
+.cal__day--out { background: none; }
+.cal__num { display:block; font: 800 var(--text-xs) var(--font-round); }
+.cal__dish { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-size: 0.625rem; line-height:1.2; background: var(--accent); border-radius: 4px; padding: 1px 2px; margin-top: 1px; }
+.cal__day--today { outline: var(--rim-width) solid var(--success); }
+.cal__day--today .cal__num { color: var(--success); }
+@media (min-width: 48rem) { .cal__day { min-height: 4.6rem; padding: 4px 5px; } .cal__dish { font-size: var(--text-xs); } }
+.icon { display:block; flex:none; }
+.kicker + .page-head { margin-top: 0; }
+.proto-tag { display:none; position:fixed; top:4px; right:4px; background:#1f2731; color:#fffcf5; font: 11px/1.2 sans-serif; padding:3px 6px; border-radius:5px; z-index:99; opacity:.85; pointer-events:none; }
+
+.et-bar {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; align-items: stretch; gap: var(--space-xs);
+  min-height: 3.5rem;
+  margin: 0;
+  padding: env(safe-area-inset-top) var(--space-m) 0;
+  background: var(--surface);
+  border-bottom: var(--rim);
+}
+.et-brand {
+  display: inline-flex; align-items: center; gap: var(--space-s); flex: none;
+  min-width: var(--tap); margin-right: var(--space-xs);
+  color: var(--text); text-decoration: none;
+  font-family: var(--font-round); font-size: var(--text-md); font-weight: 800;
+}
+.et-brand .logo { width: 32px; height: 32px; }
+.et-brand__name { display: none; }
+.et-nav { display: flex; align-items: stretch; gap: var(--space-xs); }
+.et-nav a {
+  position: relative;
+  display: inline-flex; align-items: center;
+  min-height: var(--tap); padding: 0 var(--space-m);
+  color: var(--text); text-decoration: none;
+  font-family: var(--font-round); font-size: var(--text-md); font-weight: 800;
+}
+.et-nav a:hover { color: var(--success); }
+.et-nav a[aria-current="page"] { color: var(--success); }
+.et-nav a[aria-current="page"]::after {
+  content: ""; position: absolute; left: var(--space-s); right: var(--space-s); bottom: 0;
+  height: 3px; border-radius: 3px 3px 0 0; background: var(--success);
+}
+.et-account {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-s); flex: none;
+  min-width: var(--tap); margin-left: auto;
+  color: var(--text); font-weight: 600; text-decoration: none;
+}
+.et-account .avatar { width: 2.375rem; height: 2.375rem; font-size: var(--text-base); }
+.et-account__name { display: none; }
+
+.et-kicker { position: relative; display: inline-block; margin: calc(-1 * var(--space-s)) 0 0; }
+.et-kicker > summary {
+  list-style: none; cursor: pointer;
+  display: inline-flex; align-items: center; gap: var(--space-s);
+  min-height: var(--tap);
+  color: var(--muted);
+  font-family: var(--font-round); font-size: var(--text-sm); font-weight: 800;
+}
+.et-kicker > summary::-webkit-details-marker { display: none; }
+.et-kicker > summary::after {
+  content: ""; flex: none; width: 10px; height: 7px; background: var(--chevron) center / contain no-repeat; opacity: .75;
+}
+.et-kicker[open] > summary::after { transform: rotate(180deg); }
+.et-kicker > summary:hover { color: var(--text); }
+.et-kicker + .page-head { margin-top: calc(-1 * var(--space-xs)); }
+.et-menu {
+  position: absolute; top: 100%; left: 0; z-index: 30;
+  width: 17.5rem; margin: 0; padding: var(--space-xs) 0; list-style: none;
+  background: var(--surface); border: var(--rim); border-radius: var(--radius-small);
+  box-shadow: var(--shadow-plate);
+}
+.et-menu a {
+  display: flex; align-items: center; gap: var(--space-m);
+  min-height: var(--tap); padding: 0 var(--space-l);
+  color: var(--text); text-decoration: none; font-weight: 600;
+}
+.et-menu a:hover { background: var(--accent-soft); }
+.et-menu .et-hint { color: var(--muted); font-size: var(--text-sm); font-weight: 400; }
+.et-menu [aria-current] { font-weight: 800; }
+.et-menu [aria-current]::after {
+  content: ""; flex: none; margin-left: auto; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--tick) center / 12px no-repeat, var(--success);
+}
+.et-menu .et-new { color: var(--link); }
+.et-menu hr { margin: var(--space-xs) 0; border: 0; border-top: 2px dashed var(--line); }
+
+@media (min-width: 48rem) {
+  .page--app > .et-bar {
+    box-sizing: border-box;
+    width: calc(var(--column) + 2 * var(--rim-width));
+    margin: 0 auto;
+    padding: env(safe-area-inset-top) var(--space-2xl) 0;
+    border-inline: var(--rim);
+    gap: var(--space-s);
+  }
+  .et-brand { margin-right: var(--space-l); }
+  .et-brand__name { display: inline; }
+  .et-account__name { display: inline; }
+}
+</style></head>
+<body class="page--app"><header class="et-bar">
+  <a class="et-brand" href="recipes.html"><svg class="logo" viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">
+  <rect x="9" y="5" width="20" height="16" rx="2" fill="#fffcf5" stroke="#1f2731" stroke-width="2.5" transform="rotate(-6 19 13)"/>
+  <path d="M14 11h9M14 15h6" stroke="#1f2731" stroke-width="2" stroke-linecap="round" transform="rotate(-6 19 13)"/>
+  <rect x="4" y="16" width="32" height="20" rx="4" fill="#a7cbe6" stroke="#1f2731" stroke-width="2.5"/>
+  <rect x="4" y="16" width="32" height="6" rx="3" fill="#e8826a" stroke="#1f2731" stroke-width="2.5"/>
+  <rect x="16" y="26" width="8" height="4" rx="2" fill="#fffcf5" stroke="#1f2731" stroke-width="2"/>
+</svg><span class="et-brand__name">Recipe box</span><span class="visually-hidden">, your default space</span></a>
+  <nav class="et-nav" aria-label="Rodier kitchen">
+    <a href="recipes.html">Recipes</a>
+    <a href="calendar.html">Calendar</a>
+  </nav>
+  <a class="et-account" href="#"><span class="avatar " aria-hidden="true">G</span><span class="et-account__name">George</span><span class="visually-hidden">, Settings</span></a>
+</header><main><details class="et-kicker">
+  <summary>Every space<span class="visually-hidden">, switch space</span></summary>
+  <ul class="et-menu">
+    <li><a href="all-recipes.html" aria-current="true"><svg class="icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="14" height="11" rx="2"/><path d="M3 8v10a2 2 0 0 0 2 2h12"/></svg><span>All recipes <span class="et-hint">every space</span></span></a></li>
+    <li><hr /></li>
+    <li><a href="#">Personal</a></li>
+    <li><a href="recipes.html">Rodier kitchen</a></li>
+    <li><a class="et-new" href="#"><svg class="icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New shared space</a></li>
+  </ul>
+</details><div class="page-head"><h1>All recipes</h1></div>
+<p class="hint">Every recipe in Personal and Rodier kitchen.</p><ul class="list">
+<li><a class="list__link" href="recipe.html"><span class="photo photo--thumb photo--none" aria-hidden="true"></span>
+<span class="list__title">Chicken thighs with lemon</span>
+<span class="list__stars stars"><span class="stars__value">4.5</span> ★</span>
+<span class="list__meta"><span class="list__source">bonappetit.com</span><span class="list__cooks"><span class="list__count">cooked 3 times · last 17 December</span></span></span></a></li>
+<li><a class="list__link" href="recipe.html"><span class="photo photo--thumb photo--none" aria-hidden="true"></span>
+<span class="list__title">Miso butter noodles</span>
+<span class="list__stars stars"><span class="stars__value">3</span> ★</span>
+<span class="list__meta"><span class="list__source">instagram.com</span><span class="list__cooks"><span class="list__count">cooked twice · last 19 December</span></span></span></a></li>
+<li><a class="list__link" href="recipe.html"><span class="photo photo--thumb photo--none" aria-hidden="true"></span>
+<span class="list__title">Sheet-pan gnocchi with peppers</span>
+<span class="list__stars stars"><span class="stars__value">5</span> ★</span>
+<span class="list__meta"><span class="list__source">smittenkitchen.com</span><span class="list__cooks"><span class="list__count">cooked once · 12 December</span></span></span></a></li>
+<li><a class="list__link" href="recipe.html"><span class="photo photo--thumb photo--none" aria-hidden="true"></span>
+<span class="list__title">Crispy tofu tacos</span>
+<span class="list__stars stars"><span class="stars__value">4</span> ★</span>
+<span class="list__meta"><span class="list__source">nytimes.com</span><span class="list__cooks"><span class="list__count">cooked once · 9 December</span></span></span></a></li>
+<li><a class="list__link" href="recipe.html"><span class="photo photo--thumb photo--none" aria-hidden="true"></span>
+<span class="list__title">Grandma's dal</span>
+<span class="list__stars stars stars--none">No stars</span>
+<span class="list__meta"><span class="list__source">No link</span><span class="list__cooks"><span class="list__count">cooked once · 14 December</span></span></span></a></li>
+<li><a class="list__link" href="recipe.html"><span class="photo photo--thumb photo--none" aria-hidden="true"></span>
+<span class="list__title">Brown butter cornbread</span>
+<span class="list__stars stars stars--none">No stars</span>
+<span class="list__meta"><span class="list__source">seriouseats.com</span><span class="list__cooks"><span class="list__count">not cooked yet</span></span></span></a></li></ul></main><span class="proto-tag">E · all recipes</span></body></html>

@@ -1,0 +1,144 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>All recipes - Recipe box</title><link rel="stylesheet" href="../../assets/styles-DcksJyf6.css" />
+<style>
+.cal { padding: var(--space-m); }
+.cal__head { display:flex; align-items:center; justify-content:space-between; margin-bottom: var(--space-s); }
+.cal__head h2 { margin:0; font-size: var(--text-md); }
+.cal__step { min-height: 36px; min-width: 44px; padding: 0; }
+.cal__week, .cal__grid { list-style:none; margin:0; padding:0; display:grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.cal__week li { text-align:center; font: 800 var(--text-xs) var(--font-round); color: var(--muted); padding-bottom: 2px; }
+.cal__day { min-height: 3.4rem; border-radius: var(--radius-tiny); padding: 2px 3px; background: var(--bg); overflow:hidden; }
+.cal__day--out { background: none; }
+.cal__num { display:block; font: 800 var(--text-xs) var(--font-round); }
+.cal__dish { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-size: 0.625rem; line-height:1.2; background: var(--accent); border-radius: 4px; padding: 1px 2px; margin-top: 1px; }
+.cal__day--today { outline: var(--rim-width) solid var(--success); }
+.cal__day--today .cal__num { color: var(--success); }
+@media (min-width: 48rem) { .cal__day { min-height: 4.6rem; padding: 4px 5px; } .cal__dish { font-size: var(--text-xs); } }
+.icon { display:block; flex:none; }
+.kicker + .page-head { margin-top: 0; }
+.proto-tag { display:none; position:fixed; top:4px; right:4px; background:#1f2731; color:#fffcf5; font: 11px/1.2 sans-serif; padding:3px 6px; border-radius:5px; z-index:99; opacity:.85; pointer-events:none; }
+
+/* Phone: the top bar holds only the logo and the app's name. */
+.topbar__brand { display:inline-flex; align-items:center; gap: var(--space-s); min-height: var(--tap); padding-right: var(--space-s);
+  color: var(--text); font: 800 var(--text-md) var(--font-round); letter-spacing: -0.01em; text-decoration:none; }
+.topbar__brand .logo { width: 32px; height: 32px; flex:none; }
+
+/* The space, named small above the page title. */
+.kicker { display:inline-flex; align-items:center; gap: var(--space-xs); min-height: var(--tap); margin: calc(-1 * var(--space-m)) 0 calc(-1 * var(--space-xs));
+  color: var(--muted); font: 800 var(--text-sm) var(--font-round); text-decoration:none; }
+a.kicker:hover { color: var(--text); text-decoration: underline; }
+.kicker__more { font-size: var(--text-md); line-height: 1; }
+
+/* Phone: the tab bar. */
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display:grid; grid-template-columns: repeat(4, 1fr);
+  padding: var(--space-xs) env(safe-area-inset-right) calc(var(--space-xs) + env(safe-area-inset-bottom)) env(safe-area-inset-left);
+  background: var(--surface); border-top: var(--rim); }
+.tabbar a { display:flex; flex-direction:column; align-items:center; gap: 2px; min-height: var(--tap); padding: var(--space-xs) 0 2px;
+  color: var(--muted); font: 700 var(--text-xs) var(--font-round); text-decoration:none; }
+.tabbar__pill { display:grid; place-items:center; width: 3.5rem; height: 2rem; border-radius: var(--radius-pill); border: var(--rim-width) solid transparent; }
+.tabbar .avatar { width: 26px; height: 26px; font-size: 0.75rem; border-width: 1.5px; }
+.tabbar a[aria-current="page"] { color: var(--success); font-weight: 800; }
+.tabbar a[aria-current="page"] .tabbar__pill { background: var(--success-soft); border-color: var(--success); }
+.tabbar a[aria-current="page"] .tabbar__pill--you { background: none; border-color: transparent; }
+.tabbar a[aria-current="page"] .tabbar__pill--you .avatar { outline: var(--rim-width) solid var(--success); outline-offset: 2px; }
+.page--app > main { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+.rail { display:none; }
+
+/* Your page: you, your spaces, settings. */
+.you { display:flex; align-items:center; gap: var(--space-l); margin: 0 0 var(--space-2xl); }
+.you__name { margin:0; font: 800 var(--text-xl) var(--font-round); }
+.rows { list-style:none; margin:0; padding: 0; }
+.plate.rows { padding: calc(var(--space-s) + var(--overlap)) var(--space-l) var(--space-s); margin-bottom: var(--space-2xl); }
+.rows > li + li { border-top: var(--rim-width) dashed var(--line); }
+.rows a, .rows .row { display:flex; align-items:center; gap: var(--space-m); min-height: 3rem; color: var(--text); font: 700 var(--text-base) var(--font-round); text-decoration:none; }
+.rows a:hover { color: var(--link); }
+.rows .row--current { font-weight: 800; }
+.rows .chip { min-height: 1.5rem; font-size: var(--text-xs); font-family: var(--font-round); font-weight: 800; }
+.rows__tick { display:grid; place-items:center; flex:none; width: 1.5rem; height: 1.5rem; margin-left: auto; border-radius: 50%;
+  background: var(--tick) center / 0.75rem no-repeat, var(--success); }
+.rows__new { color: var(--link) !important; }
+.rows__new .icon { width: 20px; height: 20px; }
+.rows__chev { margin-left: auto; color: var(--muted); font-size: var(--text-lg); line-height: 1; }
+
+/* Computer: a rail on the wall left of the column. The rail and column are
+   centred together, so the wall shows evenly on both sides. */
+@media (min-width: 64rem) {
+  .page--app { --rail: 14rem; --shift: calc(var(--rail) / 2);
+    background: linear-gradient(90deg,
+      var(--wall) calc(50% + var(--shift) - var(--column) / 2 - var(--rim-width)),
+      var(--border) 0 calc(50% + var(--shift) - var(--column) / 2),
+      var(--bg) 0 calc(50% + var(--shift) + var(--column) / 2),
+      var(--border) 0 calc(50% + var(--shift) + var(--column) / 2 + var(--rim-width)),
+      var(--wall) 0); }
+  .page--app > .topbar, .tabbar { display:none; }
+  .page--app > main { position: relative; left: var(--shift); padding-bottom: var(--space-3xl); }
+  .rail { position: fixed; top: 0; bottom: 0; z-index: 20; display:flex; flex-direction:column; gap: var(--space-xs);
+    box-sizing: border-box; width: var(--rail); left: calc(50% - var(--shift) - var(--column) / 2 - var(--rim-width));
+    padding: var(--space-xl) var(--space-l) var(--space-xl) 0; }
+  .rail__brand { display:flex; align-items:center; gap: var(--space-s); min-height: var(--tap); margin-bottom: var(--space-xl); padding: 0 var(--space-s);
+    color: var(--text); font: 800 var(--text-lg) var(--font-round); text-decoration:none; letter-spacing: -0.01em; }
+  .rail__links { list-style:none; margin:0; padding:0; display:grid; gap: var(--space-xs); }
+  .rail__links a, .rail__you { display:flex; align-items:center; gap: var(--space-m); min-height: var(--tap); padding: 0 var(--space-m);
+    border-left: 3px solid transparent; border-radius: 0 var(--radius-small) var(--radius-small) 0;
+    color: var(--text); font: 700 var(--text-base) var(--font-round); text-decoration:none; }
+  .rail__links a:hover, .rail__you:hover { background: var(--bg); }
+  .rail__links a[aria-current="page"], .rail__you[aria-current="page"] { border-left-color: var(--success); color: var(--success); font-weight: 800; }
+  .rail__you { margin-top: auto; padding-left: var(--space-s); }
+  .rail__you .avatar { width: 2.25rem; height: 2.25rem; }
+  .rail__you[aria-current="page"] .avatar { outline: var(--rim-width) solid var(--success); outline-offset: 2px; }
+}
+</style></head>
+<body class="page--app"><header class="topbar">
+  <a class="topbar__brand" href="recipes.html"><svg class="logo" viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">
+  <rect x="9" y="5" width="20" height="16" rx="2" fill="#fffcf5" stroke="#1f2731" stroke-width="2.5" transform="rotate(-6 19 13)"/>
+  <path d="M14 11h9M14 15h6" stroke="#1f2731" stroke-width="2" stroke-linecap="round" transform="rotate(-6 19 13)"/>
+  <rect x="4" y="16" width="32" height="20" rx="4" fill="#a7cbe6" stroke="#1f2731" stroke-width="2.5"/>
+  <rect x="4" y="16" width="32" height="6" rx="3" fill="#e8826a" stroke="#1f2731" stroke-width="2.5"/>
+  <rect x="16" y="26" width="8" height="4" rx="2" fill="#fffcf5" stroke="#1f2731" stroke-width="2"/>
+</svg><span>Recipe box</span></a>
+</header><header class="rail">
+  <a class="rail__brand" href="recipes.html"><svg class="logo" viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">
+  <rect x="9" y="5" width="20" height="16" rx="2" fill="#fffcf5" stroke="#1f2731" stroke-width="2.5" transform="rotate(-6 19 13)"/>
+  <path d="M14 11h9M14 15h6" stroke="#1f2731" stroke-width="2" stroke-linecap="round" transform="rotate(-6 19 13)"/>
+  <rect x="4" y="16" width="32" height="20" rx="4" fill="#a7cbe6" stroke="#1f2731" stroke-width="2.5"/>
+  <rect x="4" y="16" width="32" height="6" rx="3" fill="#e8826a" stroke="#1f2731" stroke-width="2.5"/>
+  <rect x="16" y="26" width="8" height="4" rx="2" fill="#fffcf5" stroke="#1f2731" stroke-width="2"/>
+</svg><span>Recipe box</span></a>
+  <nav aria-label="Main"><ul class="rail__links">
+    <li><a href="recipes.html"><svg class="icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M7 7V4.5h10V7"/><path d="M8 12h8"/></svg><span>Recipes</span></a></li>
+    <li><a href="calendar.html"><svg class="icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01"/></svg><span>Calendar</span></a></li>
+    <li><a href="all-recipes.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="14" height="11" rx="2"/><path d="M3 8v10a2 2 0 0 0 2 2h12"/></svg><span>All recipes</span></a></li>
+  </ul></nav>
+  <a class="rail__you" href="you.html"><span class="avatar " aria-hidden="true">G</span><span>George</span></a>
+</header><main><p class="kicker">Every space</p><div class="page-head"><h1>All recipes</h1></div>
+<p class="hint">Every recipe in Personal and Rodier kitchen.</p><ul class="list">
+<li><a class="list__link" href="recipe.html"><span class="photo photo--thumb photo--none" aria-hidden="true"></span>
+<span class="list__title">Chicken thighs with lemon</span>
+<span class="list__stars stars"><span class="stars__value">4.5</span> ★</span>
+<span class="list__meta"><span class="list__source">bonappetit.com</span><span class="list__cooks"><span class="list__count">cooked 3 times · last 17 December</span></span></span></a></li>
+<li><a class="list__link" href="recipe.html"><span class="photo photo--thumb photo--none" aria-hidden="true"></span>
+<span class="list__title">Miso butter noodles</span>
+<span class="list__stars stars"><span class="stars__value">3</span> ★</span>
+<span class="list__meta"><span class="list__source">instagram.com</span><span class="list__cooks"><span class="list__count">cooked twice · last 19 December</span></span></span></a></li>
+<li><a class="list__link" href="recipe.html"><span class="photo photo--thumb photo--none" aria-hidden="true"></span>
+<span class="list__title">Sheet-pan gnocchi with peppers</span>
+<span class="list__stars stars"><span class="stars__value">5</span> ★</span>
+<span class="list__meta"><span class="list__source">smittenkitchen.com</span><span class="list__cooks"><span class="list__count">cooked once · 12 December</span></span></span></a></li>
+<li><a class="list__link" href="recipe.html"><span class="photo photo--thumb photo--none" aria-hidden="true"></span>
+<span class="list__title">Crispy tofu tacos</span>
+<span class="list__stars stars"><span class="stars__value">4</span> ★</span>
+<span class="list__meta"><span class="list__source">nytimes.com</span><span class="list__cooks"><span class="list__count">cooked once · 9 December</span></span></span></a></li>
+<li><a class="list__link" href="recipe.html"><span class="photo photo--thumb photo--none" aria-hidden="true"></span>
+<span class="list__title">Grandma's dal</span>
+<span class="list__stars stars stars--none">No stars</span>
+<span class="list__meta"><span class="list__source">No link</span><span class="list__cooks"><span class="list__count">cooked once · 14 December</span></span></span></a></li>
+<li><a class="list__link" href="recipe.html"><span class="photo photo--thumb photo--none" aria-hidden="true"></span>
+<span class="list__title">Brown butter cornbread</span>
+<span class="list__stars stars stars--none">No stars</span>
+<span class="list__meta"><span class="list__source">seriouseats.com</span><span class="list__cooks"><span class="list__count">not cooked yet</span></span></span></a></li></ul></main><nav class="tabbar" aria-label="Main">
+  <a href="recipes.html"><span class="tabbar__pill"><svg class="icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M7 7V4.5h10V7"/><path d="M8 12h8"/></svg></span>Recipes</a>
+  <a href="calendar.html"><span class="tabbar__pill"><svg class="icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01"/></svg></span>Calendar</a>
+  <a href="all-recipes.html" aria-current="page"><span class="tabbar__pill"><svg class="icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="14" height="11" rx="2"/><path d="M3 8v10a2 2 0 0 0 2 2h12"/></svg></span>All recipes</a>
+  <a href="you.html"><span class="tabbar__pill tabbar__pill--you"><span class="avatar " aria-hidden="true">G</span></span>You</a>
+</nav><span class="proto-tag">F · Tab bar with You</span></body></html>
