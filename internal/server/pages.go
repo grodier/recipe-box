@@ -2,6 +2,7 @@ package server
 
 import (
 	"net/http"
+	"strings"
 	"unicode"
 
 	"github.com/grodier/recipe-box/internal/account"
@@ -11,27 +12,26 @@ import (
 type appPage struct {
 	Account     account.Account
 	Space       space.Space
-	Section     string
-	UnderTab    bool
+	Path        string
 	RecipesPath string
 }
 
-func newAppPage(r *http.Request, section string) appPage {
+func newAppPage(r *http.Request) appPage {
 	a, _ := currentAccount(r)
-	return appPage{Account: a, Space: currentSpace(r), Section: section, RecipesPath: landingPath(r)}
+	return appPage{Account: a, Space: currentSpace(r), Path: r.URL.Path, RecipesPath: landingPath(r)}
 }
 
-// Current is the aria-current value for a link to section: "page" on its
-// own page, "true" on a page under it, like a recipe under Recipes, and
-// empty elsewhere.
-func (p appPage) Current(section string) string {
+// AriaCurrent is the aria-current value for a link to href: "page" when
+// this page is href, "true" when its path is under href, like a recipe
+// under Recipes, and empty otherwise.
+func (p appPage) AriaCurrent(href string) string {
 	switch {
-	case p.Section != section:
-		return ""
-	case p.UnderTab:
+	case p.Path == href:
+		return "page"
+	case strings.HasPrefix(p.Path, href+"/"):
 		return "true"
 	default:
-		return "page"
+		return ""
 	}
 }
 

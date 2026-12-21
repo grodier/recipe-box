@@ -4,9 +4,9 @@ How this repo's Go and templates are written. Review checks them, since no linte
 
 ## Pages
 
-1. **Every logged-in page's data is an `appPage`**. Each page builds it with `newAppPage(r, section)`. It holds the account, the space the `loadSpace` middleware found (the one the address names; empty on pages whose address names none, like Settings), the tab the page sits under, and the path Recipes links to. The bars read `.Account`, `.RecipesPath` and `.Current` (rule 2); the page body reads `.Space`. A page with more data embeds it in its own struct, such as the recipe page adding its recipe, so templates read those fields the same way everywhere.
+1. **Every logged-in page's data is an `appPage`**. Each page builds it with `newAppPage(r)`. It holds the account, the space the `loadSpace` middleware found (the one the address names; empty on pages whose address names none, like Settings), the page's path, and the path Recipes links to. The bars read `.Account`, `.RecipesPath` and `.AriaCurrent` (rule 2); the page body reads `.Space`. A page with more data embeds it in its own struct, such as the recipe page adding its recipe, so templates read those fields the same way everywhere.
    *Why:* the space and account belong to the page, not to the bar that also shows them. *Source:* PR #81, "Is space belonging to bar the right choice?"
-2. **A page names its tab with one `Section` string, and the bars read it through `.Current`:** `{{with .Current "calendar"}} aria-current="{{.}}"{{end}}`. `UnderTab` marks a page under a tab, like a recipe. A new tab adds a value, not a method or a field.
+2. **A bar link's current state comes from the page's path:** `{{with .AriaCurrent "/calendar"}} aria-current="{{.}}"{{end}}`. The link to this page gets `page`; a link to a path this page sits under, like Recipes from a recipe, gets `true`. A new page or link adds nothing to `appPage`.
    *Why:* one method per link grows the type with every page. *Source:* PR #81, review pass; it replaced a `SettingsIsCurrent` method.
 
 ## Handlers

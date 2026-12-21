@@ -23,7 +23,7 @@ type recipeRow struct {
 }
 
 func (s *Server) recipesHandler(w http.ResponseWriter, r *http.Request) {
-	page := newAppPage(r, "recipes")
+	page := newAppPage(r)
 	recipes, err := s.recipes.List(r.Context(), page.Space.ID)
 	if err != nil {
 		s.serverError(w, r, err)
@@ -48,14 +48,12 @@ type addRecipePage struct {
 }
 
 func (s *Server) addRecipeHandler(w http.ResponseWriter, r *http.Request) {
-	page := newAppPage(r, "recipes")
-	page.UnderTab = true
+	page := newAppPage(r)
 	s.render(w, r, http.StatusOK, "add_recipe.html", addRecipePage{appPage: page, Form: recipeForm{TID: tid.New()}})
 }
 
 func (s *Server) addRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
-	page := newAppPage(r, "recipes")
-	page.UnderTab = true
+	page := newAppPage(r)
 	if err := parseForm(w, r); err != nil {
 		formError(w, err)
 		return
@@ -119,8 +117,7 @@ type recipePage struct {
 }
 
 func (s *Server) recipeHandler(w http.ResponseWriter, r *http.Request) {
-	page := newAppPage(r, "recipes")
-	page.UnderTab = true
+	page := newAppPage(r)
 	id, err := tid.Parse(chi.URLParam(r, "tid"))
 	if err != nil {
 		http.NotFound(w, r)

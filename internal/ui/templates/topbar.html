@@ -2,11 +2,11 @@
   <header class="topbar">
     <a class="topbar__brand" href="{{.RecipesPath}}">{{template "logo"}}<span>Recipe box</span></a>
     <nav class="topbar__links" aria-label="Main">
-      <a href="{{.RecipesPath}}"{{with .Current "recipes"}} aria-current="{{.}}"{{end}}>{{template "icon-recipes"}}Recipes</a>
-      <a href="/calendar"{{with .Current "calendar"}} aria-current="{{.}}"{{end}}>{{template "icon-calendar"}}Calendar</a>
-      <a href="/discover"{{with .Current "discover"}} aria-current="{{.}}"{{end}}>{{template "icon-discover"}}Discover</a>
+      <a href="{{.RecipesPath}}"{{with .AriaCurrent .RecipesPath}} aria-current="{{.}}"{{end}}>{{template "icon-recipes"}}Recipes</a>
+      <a href="/calendar"{{with .AriaCurrent "/calendar"}} aria-current="{{.}}"{{end}}>{{template "icon-calendar"}}Calendar</a>
+      <a href="/discover"{{with .AriaCurrent "/discover"}} aria-current="{{.}}"{{end}}>{{template "icon-discover"}}Discover</a>
     </nav>
-    <a class="topbar__account" href="/settings"{{with .Current "settings"}} aria-current="{{.}}"{{end}}>
+    <a class="topbar__account" href="/settings"{{with .AriaCurrent "/settings"}} aria-current="{{.}}"{{end}}>
       <span class="avatar" aria-hidden="true">{{avatarLetter .Account.Name}}</span>
       <span class="topbar__name">{{.Account.Name}}</span><span class="visually-hidden">: spaces and settings</span>
     </a>
@@ -15,9 +15,9 @@
 
 {{define "tabbar"}}
   <nav class="tabbar" aria-label="Main">
-    <a href="{{.RecipesPath}}"{{with .Current "recipes"}} aria-current="{{.}}"{{end}}><span class="tabbar__pill">{{template "icon-recipes"}}</span>Recipes</a>
-    <a href="/calendar"{{with .Current "calendar"}} aria-current="{{.}}"{{end}}><span class="tabbar__pill">{{template "icon-calendar"}}</span>Calendar</a>
-    <a href="/discover"{{with .Current "discover"}} aria-current="{{.}}"{{end}}><span class="tabbar__pill">{{template "icon-discover"}}</span>Discover</a>
+    <a href="{{.RecipesPath}}"{{with .AriaCurrent .RecipesPath}} aria-current="{{.}}"{{end}}><span class="tabbar__pill">{{template "icon-recipes"}}</span>Recipes</a>
+    <a href="/calendar"{{with .AriaCurrent "/calendar"}} aria-current="{{.}}"{{end}}><span class="tabbar__pill">{{template "icon-calendar"}}</span>Calendar</a>
+    <a href="/discover"{{with .AriaCurrent "/discover"}} aria-current="{{.}}"{{end}}><span class="tabbar__pill">{{template "icon-discover"}}</span>Discover</a>
   </nav>
 {{end}}
 
