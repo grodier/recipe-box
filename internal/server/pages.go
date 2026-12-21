@@ -39,7 +39,7 @@ func newAppPage(r *http.Request, at navPlace) appPage {
 
 // AriaCurrent is the aria-current value for the bar link l: "page" on l's
 // own page, "true" on a page under it, like a recipe under Recipes, and
-// empty otherwise.
+// empty otherwise. Templates pass l as a plain string, so a misspelt link marks nothing.
 func (p appPage) AriaCurrent(l navLink) string {
 	switch {
 	case p.nav.link != l:

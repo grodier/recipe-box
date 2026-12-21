@@ -18,7 +18,7 @@ var tabs = []struct{ name, path string }{
 
 // Why: the page carries the tabs twice, in the tab bar and in the top bar,
 // and CSS shows one by width, so both must agree.
-func (p page) wantTabs(t *testing.T, marked, current, avatar string) {
+func (p page) wantBars(t *testing.T, marked, current, avatar string) {
 	t.Helper()
 	if link := find(topBar(t, p), linkTo("/settings")); link == nil || attr(link, "aria-current") != avatar {
 		t.Errorf("%s: the avatar link is missing or doesn't have aria-current=%q:\n%s", p.path, avatar, p.body)
@@ -63,30 +63,8 @@ func TestBarsMarkWhereYouAre(t *testing.T) {
 		{"/spaces/self/recipes/new", "Recipes", "true", ""},
 		{"/spaces/self/recipes/" + id, "Recipes", "true", ""},
 	} {
-		b.get(tc.path).wantTabs(t, tc.tab, tc.current, tc.avatar)
+		b.get(tc.path).wantBars(t, tc.tab, tc.current, tc.avatar)
 	}
-}
-
-func TestAriaCurrent(t *testing.T) {
-	for _, tc := range []struct {
-		page appPage
-		link navLink
-		want string
-	}{
-		{newPage(pageAt(navRecipes)), navRecipes, "page"},
-		{newPage(pageUnder(navRecipes)), navRecipes, "true"},
-		{newPage(pageAt(navRecipes)), navCalendar, ""},
-		{newPage(pageUnder(navRecipes)), navSettings, ""},
-		{newPage(pageAt(navSettings)), navSettings, "page"},
-	} {
-		if got := tc.page.AriaCurrent(tc.link); got != tc.want {
-			t.Errorf("%+v.AriaCurrent(%q) = %q, want %q", tc.page.nav, tc.link, got, tc.want)
-		}
-	}
-}
-
-func newPage(at navPlace) appPage {
-	return appPage{nav: at}
 }
 
 func TestComingSoon(t *testing.T) {
