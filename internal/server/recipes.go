@@ -238,10 +238,6 @@ func (s *Server) addRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, recipePath(sp.Key, id), http.StatusSeeOther)
 }
 
-func (s *Server) redirectOldAddRecipe(w http.ResponseWriter, r *http.Request) {
-	http.Redirect(w, r, "/recipes/new?"+url.Values{"space": {currentSpace(r).Key}}.Encode(), http.StatusSeeOther)
-}
-
 // Why: from comes from the address, so Cancel only goes to a Recipes list
 // you can open; anything else could send it off the site.
 func knownFrom(from string, spaces []space.Space) string {

@@ -351,6 +351,16 @@ func TestSavingTheSameFormTwiceMakesOneRecipe(t *testing.T) {
 	}
 }
 
+func TestSavingTheSameFormIntoAnotherSpaceMakesASecondRecipe(t *testing.T) {
+	b := signedUp(t, "George")
+	kitchen := b.newSharedSpace(t, "Rodier kitchen")
+	id := b.openAddRecipe(t, "/recipes").formValue(t, "tid")
+
+	b.post("/recipes/new", url.Values{"space": {"self"}, "tid": {id}, "title": {"Dal"}}).wantAt(t, "/spaces/self/recipes/"+id)
+	b.post("/recipes/new", url.Values{"space": {kitchen}, "tid": {id}, "title": {"Dal"}}).wantAt(t, "/spaces/"+kitchen+"/recipes/"+id)
+	b.get("/spaces/self/recipes/"+id).wantAt(t, "/spaces/self/recipes/"+id)
+}
+
 // Why: a personal space has one member, so only a stand-in store can hold
 // another member's recipe with the TID being saved.
 type someoneElsesTID struct{ RecipeStore }
@@ -401,7 +411,6 @@ func TestOnlyTheSpacesMembersSeeItsRecipes(t *testing.T) {
 	for _, path := range []string{
 		"/spaces/self/recipes/" + id,
 		"/spaces/someone/recipes/" + id,
-		"/spaces/someone/recipes/new",
 		"/spaces/self/recipes/not-a-tid",
 	} {
 		if status, _ := alex.unfollowed(http.MethodGet, path, nil); status != http.StatusNotFound {
@@ -548,16 +557,5 @@ func TestAddRecipeCancelGoesBackWhereItWasOpened(t *testing.T) {
 				t.Errorf("after a field error, Cancel goes to %q, want %q", got, tt.want)
 			}
 		})
-	}
-}
-
-func TestOldAddRecipeAddressRedirects(t *testing.T) {
-	b := signedUp(t, "George")
-	kitchen := b.newSharedSpace(t, "Rodier kitchen")
-	for _, key := range []string{"self", kitchen} {
-		status, to := b.unfollowed(http.MethodGet, "/spaces/"+key+"/recipes/new", nil)
-		if want := "/recipes/new?space=" + key; status != http.StatusSeeOther || to != want {
-			t.Errorf("/spaces/%s/recipes/new answers %d to %q, want 303 to %q", key, status, to, want)
-		}
 	}
 }
