@@ -20,20 +20,12 @@ func keyInAddress(r *http.Request) string {
 	return chi.URLParam(r, "key")
 }
 
-func landingPath(r *http.Request) string {
-	return recipesPath(defaultSpaceKey(r))
-}
-
-func recipesPath(key string) string {
-	return "/spaces/" + key + "/recipes"
-}
-
 func addRecipePath(key string) string {
-	return recipesPath(key) + "/new"
+	return "/spaces/" + key + "/recipes/new"
 }
 
 func recipePath(key string, id tid.TID) string {
-	return recipesPath(key) + "/" + string(id)
+	return "/spaces/" + key + "/recipes/" + string(id)
 }
 
 const spaceContextKey = contextKey("space")
@@ -44,11 +36,21 @@ func currentSpace(r *http.Request) space.Space {
 }
 
 func (s *Server) spaceByKey(r *http.Request, key string) (space.Space, error) {
-	if key != space.PersonalKey {
-		return space.Space{}, space.ErrNotFound
-	}
 	a, _ := currentAccount(r)
-	return s.spaces.Personal(r.Context(), a.ID)
+	spaces, err := s.spaces.List(r.Context(), a.ID)
+	if err != nil {
+		return space.Space{}, err
+	}
+	return findSpace(spaces, key)
+}
+
+func findSpace(spaces []space.Space, key string) (space.Space, error) {
+	for _, sp := range spaces {
+		if sp.Key == key {
+			return sp, nil
+		}
+	}
+	return space.Space{}, space.ErrNotFound
 }
 
 func (s *Server) loadSpace(key func(*http.Request) string) func(http.Handler) http.Handler {
@@ -69,9 +71,5 @@ func (s *Server) loadSpace(key func(*http.Request) string) func(http.Handler) ht
 }
 
 func (s *Server) homeHandler(w http.ResponseWriter, r *http.Request) {
-	http.Redirect(w, r, landingPath(r), http.StatusSeeOther)
-}
-
-func (s *Server) spaceRedirectHandler(w http.ResponseWriter, r *http.Request) {
-	http.Redirect(w, r, recipesPath(currentSpace(r).Key), http.StatusSeeOther)
+	http.Redirect(w, r, "/recipes", http.StatusSeeOther)
 }

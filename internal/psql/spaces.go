@@ -3,7 +3,6 @@ package psql
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
 
 	"github.com/grodier/recipe-box/internal/space"
@@ -30,15 +29,34 @@ func createPersonalSpace(ctx context.Context, tx *sql.Tx, accountID string) erro
 	return nil
 }
 
-// Personal returns the personal space of the account with accountID, or
-// space.ErrNotFound.
-func (s *SpaceStore) Personal(ctx context.Context, accountID string) (space.Space, error) {
-	sp := space.Space{Key: space.PersonalKey, Kind: space.Personal, Name: space.PersonalName}
-	err := s.DB.QueryRowContext(ctx,
-		`SELECT id FROM spaces WHERE kind = $1 AND owner_id = $2`,
-		space.Personal, accountID).Scan(&sp.ID)
-	if errors.Is(err, sql.ErrNoRows) {
-		return space.Space{}, space.ErrNotFound
+// List returns the spaces the account with accountID is a member of:
+// Personal first, then its shared spaces by name.
+func (s *SpaceStore) List(ctx context.Context, accountID string) ([]space.Space, error) {
+	rows, err := s.DB.QueryContext(ctx, `
+		SELECT s.id, s.kind, s.tid, s.name
+		FROM spaces s JOIN space_members m ON m.space_id = s.id
+		WHERE m.account_id = $1
+		ORDER BY s.kind = 'shared', lower(s.name), s.name, s.tid`,
+		accountID)
+	if err != nil {
+		return nil, fmt.Errorf("list spaces: %w", err)
 	}
-	return sp, err
+	defer rows.Close()
+	var spaces []space.Space
+	for rows.Next() {
+		var sp space.Space
+		var key, name sql.NullString
+		if err := rows.Scan(&sp.ID, &sp.Kind, &key, &name); err != nil {
+			return nil, fmt.Errorf("list spaces: %w", err)
+		}
+		sp.Key, sp.Name = key.String, name.String
+		if sp.Kind == space.Personal {
+			sp.Key, sp.Name = space.PersonalKey, space.PersonalName
+		}
+		spaces = append(spaces, sp)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("list spaces: %w", err)
+	}
+	return spaces, nil
 }

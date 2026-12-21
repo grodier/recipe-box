@@ -3,6 +3,7 @@ package psql
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -24,11 +25,11 @@ func newMember(t *testing.T, name string) (accountID string, personal space.Spac
 		t.Fatal(err)
 	}
 	deleteAccount(t, db, id)
-	sp, err := (&SpaceStore{DB: db}).Personal(ctx, id)
-	if err != nil {
-		t.Fatal(err)
+	spaces, err := (&SpaceStore{DB: db}).List(ctx, id)
+	if err != nil || len(spaces) != 1 {
+		t.Fatalf("spaces of a new account = %v, %v, want its personal space", spaces, err)
 	}
-	return id, sp
+	return id, spaces[0]
 }
 
 func TestRecipeStoreCreateAndGet(t *testing.T) {
@@ -141,7 +142,7 @@ func TestRecipeStoreListsNewestSavedFirst(t *testing.T) {
 	sam, samSpace := newMember(t, "Sam")
 	alex, alexSpace := newMember(t, "Alex")
 
-	if got, err := store.List(ctx, samSpace.ID); err != nil || len(got) != 0 {
+	if got, err := store.List(ctx, []string{samSpace.ID}); err != nil || len(got) != 0 {
 		t.Fatalf("List() of an empty space = %v, %v, want none", got, err)
 	}
 
@@ -162,7 +163,7 @@ func TestRecipeStoreListsNewestSavedFirst(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := store.List(ctx, samSpace.ID)
+	got, err := store.List(ctx, []string{samSpace.ID})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -181,5 +182,44 @@ func TestRecipeStoreListsNewestSavedFirst(t *testing.T) {
 	last.CreatedAt = time.Time{}
 	if last != saved[0] {
 		t.Errorf("List() row = %+v, want %+v", last, saved[0])
+	}
+}
+
+func TestRecipeStoreListsSeveralSpacesTogether(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	db := psqltest.NewDB(t)
+	store := &RecipeStore{DB: db}
+	sam, samSpace := newMember(t, "Sam")
+	alex, alexSpace := newMember(t, "Alex")
+	kitchen, _ := psqltest.NewSharedSpace(t, db, "Kitchen", sam, alex)
+
+	saved := []recipe.Recipe{
+		{SpaceID: samSpace.ID, TID: tid.New(), AuthorID: sam, Title: "Sam's dal"},
+		{SpaceID: kitchen, TID: tid.New(), AuthorID: alex, Title: "Alex's noodles in the kitchen"},
+		{SpaceID: alexSpace.ID, TID: tid.New(), AuthorID: alex, Title: "Alex's own tacos"},
+		{SpaceID: kitchen, TID: tid.New(), AuthorID: sam, Title: "Sam's gnocchi in the kitchen"},
+	}
+	for _, r := range saved {
+		if err := store.Create(ctx, r); err != nil {
+			t.Fatalf("Create(%q) error = %v", r.Title, err)
+		}
+	}
+
+	got, err := store.List(ctx, []string{samSpace.ID, kitchen})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rows []string
+	for _, r := range got {
+		rows = append(rows, r.SpaceID+" "+r.Title)
+	}
+	want := []string{
+		kitchen + " Sam's gnocchi in the kitchen",
+		kitchen + " Alex's noodles in the kitchen",
+		samSpace.ID + " Sam's dal",
+	}
+	if !slices.Equal(rows, want) {
+		t.Errorf("List() of Sam's spaces = %q\nwant both spaces' recipes, newest saved first, without Alex's own:\n%q", rows, want)
 	}
 }

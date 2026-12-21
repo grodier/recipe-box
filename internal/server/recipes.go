@@ -4,36 +4,121 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/grodier/recipe-box/internal/recipe"
+	"github.com/grodier/recipe-box/internal/space"
 	"github.com/grodier/recipe-box/internal/tid"
 	"github.com/grodier/recipe-box/internal/validator"
 )
 
 type recipesPage struct {
 	appPage
-	Recipes []recipeRow
+	Spaces       []space.Space
+	DefaultSpace space.Space
+	Recipes      []recipeRow
+}
+
+func (p recipesPage) OnlyYouCanSee() bool {
+	if p.Space.Key != "" {
+		return p.Space.Kind == space.Personal
+	}
+	return len(p.Spaces) == 1 && p.Spaces[0].Kind == space.Personal
 }
 
 type recipeRow struct {
-	Path, Title, Site string
+	Path, Title, Site, SpaceNames string
 }
 
 func (s *Server) recipesHandler(w http.ResponseWriter, r *http.Request) {
 	page := newAppPage(r, pageAt(navRecipes))
-	recipes, err := s.recipes.List(r.Context(), page.Space.ID)
+	spaces, err := s.spaces.List(r.Context(), page.Account.ID)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
-	rows := make([]recipeRow, len(recipes))
-	for i, rec := range recipes {
-		rows[i] = recipeRow{Path: recipePath(page.Space.Key, rec.TID), Title: rec.Title, Site: site(rec.Link)}
+	shown := spaces
+	if q := r.URL.Query(); q.Has("space") {
+		page.Space, err = findSpace(spaces, q.Get("space"))
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		shown = []space.Space{page.Space}
 	}
-	s.render(w, r, http.StatusOK, "recipes.html", recipesPage{appPage: page, Recipes: rows})
+	ids := make([]string, len(shown))
+	for i, sp := range shown {
+		ids[i] = sp.ID
+	}
+	recipes, err := s.recipes.List(r.Context(), ids)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+
+	defaultSpace, err := findSpace(spaces, defaultSpaceKey(r))
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	s.render(w, r, http.StatusOK, "recipes.html", recipesPage{
+		appPage:      page,
+		Spaces:       spaces,
+		DefaultSpace: defaultSpace,
+		Recipes:      recipeRows(recipes, shown, defaultSpace.Key),
+	})
+}
+
+func recipeRows(recipes []recipe.Recipe, spaces []space.Space, defaultKey string) []recipeRow {
+	place := make(map[string]int, len(spaces))
+	for i, sp := range spaces {
+		place[sp.ID] = i
+	}
+	var dishes [][]recipe.Recipe
+	byLink := map[string][]int{}
+	placed := map[[2]string]int{}
+	for _, rec := range recipes {
+		if rec.Link == "" {
+			dishes = append(dishes, []recipe.Recipe{rec})
+			continue
+		}
+		key := recipe.LinkKey(rec.Link)
+		// Why: a row opens one recipe per space, so a space's nth copy of a
+		// link goes in the link's nth row, starting it if there's none yet.
+		// Otherwise Recipes could not open a second copy in one space.
+		inSpace := [2]string{key, rec.SpaceID}
+		n := placed[inSpace]
+		placed[inSpace]++
+		if n < len(byLink[key]) {
+			d := byLink[key][n]
+			dishes[d] = append(dishes[d], rec)
+			continue
+		}
+		byLink[key] = append(byLink[key], len(dishes))
+		dishes = append(dishes, []recipe.Recipe{rec})
+	}
+
+	rows := make([]recipeRow, len(dishes))
+	for i, dish := range dishes {
+		slices.SortFunc(dish, func(a, b recipe.Recipe) int { return place[a.SpaceID] - place[b.SpaceID] })
+		open := dish[0]
+		names := make([]string, len(dish))
+		for j, rec := range dish {
+			sp := spaces[place[rec.SpaceID]]
+			names[j] = sp.Name
+			if sp.Key == defaultKey {
+				open = rec
+			}
+		}
+		rows[i] = recipeRow{Path: recipePath(spaces[place[open.SpaceID]].Key, open.TID), Title: open.Title, Site: site(open.Link)}
+		if len(spaces) > 1 {
+			rows[i].SpaceNames = strings.Join(names, " · ")
+		}
+	}
+	return rows
 }
 
 type recipeForm struct {

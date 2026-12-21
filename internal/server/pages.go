@@ -26,15 +26,14 @@ func pageAt(l navLink) navPlace    { return navPlace{link: l} }
 func pageUnder(l navLink) navPlace { return navPlace{link: l, under: true} }
 
 type appPage struct {
-	Account     account.Account
-	Space       space.Space
-	RecipesPath string
-	nav         navPlace
+	Account account.Account
+	Space   space.Space
+	nav     navPlace
 }
 
 func newAppPage(r *http.Request, at navPlace) appPage {
 	a, _ := currentAccount(r)
-	return appPage{Account: a, Space: currentSpace(r), RecipesPath: landingPath(r), nav: at}
+	return appPage{Account: a, Space: currentSpace(r), nav: at}
 }
 
 // AriaCurrent is the aria-current value for the bar link l: "page" on l's

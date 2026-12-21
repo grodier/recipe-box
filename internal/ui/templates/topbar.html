@@ -1,8 +1,8 @@
 {{define "topbar"}}
   <header class="topbar">
-    <a class="topbar__brand" href="{{.RecipesPath}}">{{template "logo"}}<span>Recipe box</span></a>
+    <a class="topbar__brand" href="/recipes">{{template "logo"}}<span>Recipe box</span></a>
     <nav class="topbar__links" aria-label="Main">
-      <a href="{{.RecipesPath}}"{{with .AriaCurrent "recipes"}} aria-current="{{.}}"{{end}}>{{template "icon-recipes"}}Recipes</a>
+      <a href="/recipes"{{with .AriaCurrent "recipes"}} aria-current="{{.}}"{{end}}>{{template "icon-recipes"}}Recipes</a>
       <a href="/calendar"{{with .AriaCurrent "calendar"}} aria-current="{{.}}"{{end}}>{{template "icon-calendar"}}Calendar</a>
       <a href="/discover"{{with .AriaCurrent "discover"}} aria-current="{{.}}"{{end}}>{{template "icon-discover"}}Discover</a>
     </nav>
@@ -15,7 +15,7 @@
 
 {{define "tabbar"}}
   <nav class="tabbar" aria-label="Main">
-    <a href="{{.RecipesPath}}"{{with .AriaCurrent "recipes"}} aria-current="{{.}}"{{end}}><span class="tabbar__pill">{{template "icon-recipes"}}</span>Recipes</a>
+    <a href="/recipes"{{with .AriaCurrent "recipes"}} aria-current="{{.}}"{{end}}><span class="tabbar__pill">{{template "icon-recipes"}}</span>Recipes</a>
     <a href="/calendar"{{with .AriaCurrent "calendar"}} aria-current="{{.}}"{{end}}><span class="tabbar__pill">{{template "icon-calendar"}}</span>Calendar</a>
     <a href="/discover"{{with .AriaCurrent "discover"}} aria-current="{{.}}"{{end}}><span class="tabbar__pill">{{template "icon-discover"}}</span>Discover</a>
   </nav>

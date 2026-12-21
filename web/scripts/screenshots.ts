@@ -26,7 +26,7 @@ const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Pag
   // Invite-only has no address: it's the reply to signing up with an email not on the list.
   { name: "invite-only", status: 403, loggedIn: false, open: (page) => signUp(page, "outsider@example.com") },
   { name: "parts", status: 200, loggedIn: false, open: (page) => page.goto("/dev/parts") },
-  { name: "recipes", status: 200, loggedIn: true, open: (page) => page.goto("/spaces/self/recipes") },
+  { name: "recipes", status: 200, loggedIn: true, open: (page) => page.goto("/recipes") },
   { name: "add-recipe", status: 200, loggedIn: true, open: (page) => page.goto("/spaces/self/recipes/new") },
   {
     name: "add-recipe-error",
@@ -39,7 +39,7 @@ const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Pag
     status: 200,
     loggedIn: true,
     open: async (page) => {
-      await page.goto("/spaces/self/recipes");
+      await page.goto("/recipes");
       await page
         .getByRole("link", { name: /^Chicken thighs with lemon/ })
         .first()
@@ -185,7 +185,7 @@ async function saveSampleRecipes(page: Page) {
     { title: "Miso butter noodles", link: "https://www.instagram.com/p/miso-noodles" },
     { title: "Chicken thighs with lemon", link: "https://www.bonappetit.com/recipe/lemon-chicken" },
   ];
-  await page.goto("/spaces/self/recipes");
+  await page.goto("/recipes?space=self");
   const saved = await Promise.all(oldestFirst.map((r) => page.getByRole("link", { name: r.title }).count()));
   if (saved.every((n) => n > 0)) return;
   for (const r of oldestFirst) await submit(page, "/spaces/self/recipes/new", r);

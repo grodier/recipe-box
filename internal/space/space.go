@@ -22,7 +22,8 @@ const (
 // A Space's ID is internal: pages never show it.
 type Space struct {
 	ID string
-	// Key names the space in its pages' addresses, /spaces/<Key>.
+	// Key names the space in its pages' addresses, /spaces/<Key>: "self"
+	// for the personal space, the space's TID for a shared one.
 	Key  string
 	Kind Kind
 	Name string

@@ -4,10 +4,10 @@ How this repo's Go and templates are written. Review checks them, since no linte
 
 ## Pages
 
-1. **Every logged-in page's data is an `appPage`**. Each page builds it with `newAppPage(r, …)`, passing its place in the bars (rule 2). It holds the account, the space the `loadSpace` middleware found (the one the address names; empty on pages whose address names none, like Settings), and the path Recipes links to. The bars read `.Account`, `.RecipesPath` and `.AriaCurrent` (rule 2); the page body reads `.Space`. A page with more data embeds it in its own struct, such as the recipe page adding its recipe, so templates read those fields the same way everywhere.
-   *Why:* the space and account belong to the page, not to the bar that also shows them. *Source:* PR #81, "Is space belonging to bar the right choice?"
+1. **Every logged-in page's data is an `appPage`**. Each page builds it with `newAppPage(r, …)`, passing its place in the bars (rule 2). It holds the account and the space the address names, empty when it names none. The bars read `.Account` and `.AriaCurrent` (rule 2); the page body reads `.Space`. A page with more data embeds it in its own struct, such as the recipe page adding its recipe, so templates read those fields the same way everywhere. A page's own fields hold domain values named for what they are, like `Spaces` and `DefaultSpace`, not for the one control that uses them, like `AddTo`. The template builds links, labels and simple choices from them with `or`, `eq` and `len`. A fact that needs branching is a method on the page type, like `OnlyYouCanSee`.
+   *Why:* the space and account belong to the page, not to the bar that also shows them. A field named for a control repeats data the next control will need. *Source:* PR #81, "Is space belonging to bar the right choice?"; PR #113, "Is AddTo right?"
 2. **A page says where it sits in the bars with `pageAt` or `pageUnder`, passed to `newAppPage`:** `newAppPage(r, pageUnder(navRecipes))`. The bars ask `{{with .AriaCurrent "recipes"}} aria-current="{{.}}"{{end}}`: `page` on the link's own page, `true` on a page under it, like a recipe under Recipes. A new link adds one `navLink` constant; a new page adds a row to `TestBarsMarkWhereYouAre`.
-   *Why:* the address can't tell. After #60 Recipes is `/recipes`, but a recipe stays at `/spaces/<key>/recipes/<tid>`. And one method per link would grow the type with every page. *Source:* PR #81, review pass; PR #108, review.
+   *Why:* the address can't tell which tab a page sits under, and one method per link would grow the type with every page. *Source:* PR #81, review pass; PR #108, review.
 
 ## Handlers
 
@@ -36,3 +36,8 @@ How this repo's Go and templates are written. Review checks them, since no linte
 
 8. **Page tests find elements by what they do:** a link's `href` (`linkTo`), a form's button text, what a screen reader hears (`screenReaderText`). Not by class names, element order or ids added for the test. The HTML helpers live in `internal/server/html_test.go`; add new ones there.
    *Why:* tests should fail when behaviour breaks and survive a markup change that keeps it. *Source:* PR #81, review pass; Settings finds Log out by its text, so more forms can join the page.
+
+## Paths
+
+9. **Write a fixed path as a literal, not a constant**, as in `http.Redirect(w, r, "/recipes", http.StatusSeeOther)` and `href="/calendar"`. A path built from values gets a function only when Go code or more than one template builds it, like `recipePath(key, id)`; otherwise the template writes it, as in `href="/recipes?space={{.Key}}"`.
+   *Why:* the reader sees where a link or redirect goes without looking up a name, and a constant for one route asks for a constant for every route. *Source:* PR #113, review.

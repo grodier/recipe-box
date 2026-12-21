@@ -6,7 +6,7 @@
 <body class="page--app">
   {{template "topbar" .}}
   <main>
-    <p><a class="back" href="{{recipesPath .Space.Key}}">Recipes</a></p>
+    <p><a class="back" href="/recipes">Recipes</a></p>
     <h1>{{.Recipe.Title}}</h1>
     <p class="byline">
       {{- with .Recipe.Link}}<a href="{{.}}">{{$.Site}}</a> · {{end -}}

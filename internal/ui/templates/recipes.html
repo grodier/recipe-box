@@ -8,9 +8,15 @@
   <main>
     <div class="page-head">
       <h1>Recipes</h1>
-      <a class="btn" href="{{addRecipePath .Space.Key}}">Add recipe</a>
+      <a class="btn" href="{{addRecipePath (or .Space.Key .DefaultSpace.Key)}}">Add recipe</a>
     </div>
-    <p class="alert">Only you can see this space.</p>
+    {{if gt (len .Spaces) 1}}
+    <nav class="filter" aria-label="Spaces">
+      <a href="/recipes"{{if not .Space.Key}} aria-current="page"{{end}}>All</a>
+      {{- range .Spaces}}<a href="/recipes?space={{.Key}}"{{if eq .Key $.Space.Key}} aria-current="page"{{end}}>{{.Name}}</a>{{end}}
+    </nav>
+    {{end}}
+    {{if .OnlyYouCanSee}}<p class="alert">Only you can see this space.</p>{{end}}
     {{with .Recipes}}
     <ul class="list">
       {{range .}}<li><a class="list__link" href="{{.Path}}">
@@ -20,6 +26,9 @@
         <span class="list__meta">
           <span class="list__source">{{or .Site "No link"}}</span>
           <span class="list__cooks"><span class="list__count">not cooked yet</span></span>
+          {{- with .SpaceNames}}
+          <span class="list__spaces">{{.}}</span>
+          {{- end}}
         </span>
       </a></li>
       {{end}}

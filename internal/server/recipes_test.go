@@ -4,27 +4,56 @@ import (
 	"context"
 	"net/http"
 	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/grodier/recipe-box/internal/account"
 	"github.com/grodier/recipe-box/internal/psql/psqltest"
 	"github.com/grodier/recipe-box/internal/recipe"
 	"github.com/grodier/recipe-box/internal/tid"
+
+	xhtml "golang.org/x/net/html"
 )
 
 func signedUp(t *testing.T, name string) *browser {
 	t.Helper()
+	b, _ := signedUpWithID(t, name)
+	return b
+}
+
+func signedUpWithID(t *testing.T, name string) (*browser, string) {
+	t.Helper()
 	email := newEmail(t)
 	b := newBrowser(t, email)
-	b.post("/signup", url.Values{"name": {name}, "email": {email}, "password": {pw}}).wantAt(t, "/spaces/self/recipes")
-	return b
+	b.post("/signup", url.Values{"name": {name}, "email": {email}, "password": {pw}}).wantAt(t, "/recipes")
+	return b, accountID(t, email)
+}
+
+func accountID(t *testing.T, email string) string {
+	t.Helper()
+	var id string
+	err := psqltest.NewDB(t).QueryRow(`SELECT account_id FROM sign_in_methods WHERE kind = 'email' AND subject = $1`,
+		account.EmailSubject(email)).Scan(&id)
+	if err != nil {
+		t.Fatalf("account of %s: %v", email, err)
+	}
+	return id
+}
+
+func (b *browser) postRecipe(t *testing.T, key, title, link string) string {
+	t.Helper()
+	id := string(tid.New())
+	path := "/spaces/" + key + "/recipes/" + id
+	b.post("/spaces/"+key+"/recipes/new", url.Values{"tid": {id}, "title": {title}, "link": {link}}).wantAt(t, path)
+	return path
 }
 
 func (b *browser) openAddRecipe(t *testing.T) page {
 	t.Helper()
-	recipes := b.get("/spaces/self/recipes")
+	recipes := b.get("/recipes")
 	add := find(recipes.doc(t), linkTo("/spaces/self/recipes/new"))
 	if add == nil || strings.TrimSpace(textOf(add)) != "Add recipe" {
 		t.Fatalf("Recipes has no Add recipe link to /spaces/self/recipes/new:\n%s", recipes.body)
@@ -42,12 +71,13 @@ func (b *browser) addRecipe(t *testing.T, title, link string) string {
 	return path
 }
 
-func recipeRows(t *testing.T, p page) []string {
+var recipeLink = regexp.MustCompile(`^/spaces/[^/]+/recipes/[2-7a-z]{13}$`)
+
+func listed(t *testing.T, p page) []string {
 	t.Helper()
 	var rows []string
 	for _, a := range findAll(p.doc(t), tag("a")) {
-		href := attr(a, "href")
-		if rest, ok := strings.CutPrefix(href, "/spaces/self/recipes/"); ok && rest != "new" {
+		if href := attr(a, "href"); recipeLink.MatchString(href) {
 			rows = append(rows, href+" "+screenReaderText(a))
 		}
 	}
@@ -59,16 +89,120 @@ func TestRecipesListsTheSpacesRecipesNewestFirst(t *testing.T) {
 	dal := b.addRecipe(t, "Grandma's dal", "")
 	chicken := b.addRecipe(t, "Chicken thighs with lemon", "https://www.bonappetit.com/recipe/lemon-chicken")
 
-	p := b.get("/spaces/self/recipes")
+	p := b.get("/recipes")
 	want := []string{
 		chicken + " Chicken thighs with lemon No stars bonappetit.com not cooked yet",
 		dal + " Grandma's dal No stars No link not cooked yet",
 	}
-	if got := recipeRows(t, p); !slices.Equal(got, want) {
+	if got := listed(t, p); !slices.Equal(got, want) {
 		t.Errorf("recipe links, with what a screen reader hears:\n%q\nwant, newest saved first:\n%q", got, want)
 	}
 	if strings.Contains(p.body, "No recipes yet") {
 		t.Errorf("Recipes says there are no recipes while listing them:\n%s", p.body)
+	}
+}
+
+type kitchen struct {
+	b                                            *browser
+	key                                          string
+	myChicken, myDal, kitchenChicken, kitchenDal string
+}
+
+func newKitchen(t *testing.T) kitchen {
+	t.Helper()
+	b, george := signedUpWithID(t, "George")
+	_, key := psqltest.NewSharedSpace(t, psqltest.NewDB(t), "Rodier kitchen", george)
+	k := kitchen{b: b, key: key}
+	k.myChicken = b.postRecipe(t, "self", "Chicken thighs with lemon", "https://www.bonappetit.com/recipe/lemon-chicken?utm_source=instagram")
+	k.kitchenChicken = b.postRecipe(t, key, "Lemon chicken", "https://www.bonappetit.com/recipe/lemon-chicken?utm_source=newsletter")
+	k.myDal = b.postRecipe(t, "self", "Grandma's dal", "")
+	k.kitchenDal = b.postRecipe(t, key, "Grandma's dal", "")
+	return k
+}
+
+func filterLinks(t *testing.T, p page) []string {
+	t.Helper()
+	nav := find(p.doc(t), func(n *xhtml.Node) bool { return n.Data == "nav" && attr(n, "aria-label") == "Spaces" })
+	if nav == nil {
+		return nil
+	}
+	var links []string
+	for _, a := range findAll(nav, tag("a")) {
+		links = append(links, screenReaderText(a)+" "+attr(a, "href")+" "+attr(a, "aria-current"))
+	}
+	return links
+}
+
+func TestRecipesShowsEverySpaceWithTheSameLinkAsOneRow(t *testing.T) {
+	k := newKitchen(t)
+
+	p := k.b.get("/recipes")
+	want := []string{
+		k.kitchenDal + " Grandma's dal No stars No link not cooked yet Rodier kitchen",
+		k.myDal + " Grandma's dal No stars No link not cooked yet Personal",
+		k.myChicken + " Chicken thighs with lemon No stars bonappetit.com not cooked yet Personal · Rodier kitchen",
+	}
+	if got := listed(t, p); !slices.Equal(got, want) {
+		t.Errorf("recipe rows, with what a screen reader hears:\n%q\nwant the chicken as one row opening Personal's, and the dals apart:\n%q", got, want)
+	}
+	wantFilter := []string{"All /recipes page", "Personal /recipes?space=self ", "Rodier kitchen /recipes?space=" + k.key + " "}
+	if got := filterLinks(t, p); !slices.Equal(got, wantFilter) {
+		t.Errorf("the Spaces filter's links, with aria-current:\n%q\nwant\n%q", got, wantFilter)
+	}
+	if strings.Contains(p.body, "Only you can see") {
+		t.Errorf("Recipes says only you can see it while showing a shared space:\n%s", p.body)
+	}
+	if add := find(p.doc(t), linkTo("/spaces/self/recipes/new")); add == nil {
+		t.Errorf("showing every space, Add recipe doesn't add to your default space, Personal:\n%s", p.body)
+	}
+}
+
+func TestRecipesFilteredToOneSpace(t *testing.T) {
+	k := newKitchen(t)
+
+	p := k.b.get("/recipes?space=self")
+	want := []string{
+		k.myDal + " Grandma's dal No stars No link not cooked yet",
+		k.myChicken + " Chicken thighs with lemon No stars bonappetit.com not cooked yet",
+	}
+	if got := listed(t, p); !slices.Equal(got, want) {
+		t.Errorf("rows on ?space=self:\n%q\nwant only Personal's, without space labels:\n%q", got, want)
+	}
+	wantFilter := []string{"All /recipes ", "Personal /recipes?space=self page", "Rodier kitchen /recipes?space=" + k.key + " "}
+	if got := filterLinks(t, p); !slices.Equal(got, wantFilter) {
+		t.Errorf("the Spaces filter's links, with aria-current:\n%q\nwant\n%q", got, wantFilter)
+	}
+	p.wantText(t, "Only you can see this space.")
+
+	p = k.b.get("/recipes?space=" + k.key)
+	want = []string{
+		k.kitchenDal + " Grandma's dal No stars No link not cooked yet",
+		k.kitchenChicken + " Lemon chicken No stars bonappetit.com not cooked yet",
+	}
+	if got := listed(t, p); !slices.Equal(got, want) {
+		t.Errorf("rows on ?space=<kitchen>:\n%q\nwant only the kitchen's:\n%q", got, want)
+	}
+	if add := find(p.doc(t), linkTo("/spaces/"+k.key+"/recipes/new")); add == nil {
+		t.Errorf("filtered to the kitchen, Add recipe doesn't add to it:\n%s", p.body)
+	}
+	if strings.Contains(p.body, "Only you can see") {
+		t.Errorf("filtered to a shared space, Recipes says only you can see it:\n%s", p.body)
+	}
+}
+
+func TestRecipesInOneSpaceHasNoFilterOrLabels(t *testing.T) {
+	b := signedUp(t, "Ada")
+	dal := b.postRecipe(t, "self", "Grandma's dal", "")
+
+	p := b.get("/recipes")
+	if got := filterLinks(t, p); got != nil {
+		t.Errorf("Recipes offers a filter with only Personal to pick: %q", got)
+	}
+	if got, want := listed(t, p), []string{dal + " Grandma's dal No stars No link not cooked yet"}; !slices.Equal(got, want) {
+		t.Errorf("rows: %q, want %q, without a space label", got, want)
+	}
+	if add := find(p.doc(t), linkTo("/spaces/self/recipes/new")); add == nil {
+		t.Errorf("Add recipe doesn't add to Personal:\n%s", p.body)
 	}
 }
 
@@ -91,7 +225,7 @@ func TestAddRecipeWithAndWithoutALink(t *testing.T) {
 	if _, err := tid.Parse(id); err != nil {
 		t.Fatalf("the form's tid %q isn't a TID", id)
 	}
-	if back := find(find(form.doc(t), tag("main")), linkTo("/spaces/self/recipes")); back == nil || strings.TrimSpace(textOf(back)) != "Recipes" {
+	if back := find(find(form.doc(t), tag("main")), linkTo("/recipes")); back == nil || strings.TrimSpace(textOf(back)) != "Recipes" {
 		t.Errorf("the form has no back link to Recipes:\n%s", form.body)
 	}
 	p := b.post("/spaces/self/recipes/new", url.Values{"tid": {id},
@@ -101,7 +235,7 @@ func TestAddRecipeWithAndWithoutALink(t *testing.T) {
 	if h1 := find(p.doc(t), tag("h1")); strings.TrimSpace(textOf(h1)) != "Chicken thighs with lemon" {
 		t.Errorf("heading is %q, want the title", textOf(h1))
 	}
-	if back := find(find(p.doc(t), tag("main")), linkTo("/spaces/self/recipes")); back == nil || strings.TrimSpace(textOf(back)) != "Recipes" {
+	if back := find(find(p.doc(t), tag("main")), linkTo("/recipes")); back == nil || strings.TrimSpace(textOf(back)) != "Recipes" {
 		t.Errorf("the recipe page has no back link to Recipes:\n%s", p.body)
 	}
 	wantAdded(t, p, "bonappetit.com · ")
@@ -242,8 +376,8 @@ func TestOnlyTheSpacesMembersSeeItsRecipes(t *testing.T) {
 			t.Errorf("Alex opening %s gets %d, want 404", path, status)
 		}
 	}
-	recipes := alex.get("/spaces/self/recipes")
-	if rows := recipeRows(t, recipes); len(rows) != 0 {
+	recipes := alex.get("/recipes")
+	if rows := listed(t, recipes); len(rows) != 0 {
 		t.Errorf("Alex's Recipes lists %q, want none of Sam's", rows)
 	}
 	recipes.wantText(t, "No recipes yet.")
@@ -259,5 +393,30 @@ func TestShownDate(t *testing.T) {
 	}
 	if got := shownDate(saved, time.Date(2027, time.January, 2, 0, 0, 0, 0, time.UTC)); got != "17 December 2026" {
 		t.Errorf("last year: %q, want 17 December 2026", got)
+	}
+}
+
+func TestRecipesOpensADishInPersonalElseTheFirstSpaceListed(t *testing.T) {
+	b, george := signedUpWithID(t, "George")
+	db := psqltest.NewDB(t)
+	_, club := psqltest.NewSharedSpace(t, db, "A club", george)
+	_, home := psqltest.NewSharedSpace(t, db, "Home", george)
+	dal := "https://example.com/dal"
+	b.postRecipe(t, home, "Home's first dal", dal)
+	b.postRecipe(t, home, "Home's gnocchi", "https://example.com/gnocchi#print")
+	clubGnocchi := b.postRecipe(t, club, "Club's gnocchi", "https://example.com/gnocchi")
+	b.postRecipe(t, club, "Club's dal", dal)
+	myDal := b.postRecipe(t, "self", "My dal", dal)
+	b.postRecipe(t, home, "Home's dal", dal)
+	mySecondDal := b.postRecipe(t, "self", "My second dal", dal)
+
+	want := []string{
+		mySecondDal + " My second dal No stars example.com not cooked yet Personal · A club · Home",
+		myDal + " My dal No stars example.com not cooked yet Personal · Home",
+		clubGnocchi + " Club's gnocchi No stars example.com not cooked yet A club · Home",
+	}
+	if got := listed(t, b.get("/recipes")); !slices.Equal(got, want) {
+		t.Errorf("rows:\n%q\nwant the dal in every space as one row opening Personal's, each space's second dal in a second row, "+
+			"and the gnocchi opening the first space listed:\n%q", got, want)
 	}
 }

@@ -12,10 +12,10 @@ func TestTopBarAndSettings(t *testing.T) {
 	email := newEmail(t)
 	b := newBrowser(t, email)
 	p := b.post("/signup", url.Values{"name": {"ada Lovelace"}, "email": {email}, "password": {pw}})
-	p.wantAt(t, "/spaces/self/recipes")
+	p.wantAt(t, "/recipes")
 
 	bar := topBar(t, p)
-	if brand := find(bar, linkTo("/spaces/self/recipes")); brand == nil || screenReaderText(brand) != "Recipe box" {
+	if brand := find(bar, linkTo("/recipes")); brand == nil || screenReaderText(brand) != "Recipe box" {
 		t.Errorf("top bar has no Recipe box link to Recipes:\n%s", p.body)
 	}
 	if strings.Contains(textOf(bar), "Personal") {
@@ -50,5 +50,5 @@ func TestTopBarAndSettings(t *testing.T) {
 	}
 	b.post(attr(form, "action"), nil).wantAt(t, "/login")
 	b.get("/settings").wantAt(t, "/login")
-	b.get("/spaces/self").wantAt(t, "/login")
+	b.get("/spaces/self/recipes/new").wantAt(t, "/login")
 }
