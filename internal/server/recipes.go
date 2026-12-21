@@ -87,20 +87,22 @@ func recipeRows(recipes []recipe.Recipe, spaces []space.Space, defaultKey string
 	}
 	var dishes [][]recipe.Recipe
 	byLink := map[string][]int{}
+	seen := map[[2]string]int{}
 	for _, rec := range recipes {
 		if rec.Link == "" {
 			dishes = append(dishes, []recipe.Recipe{rec})
 			continue
 		}
 		key := recipe.LinkKey(rec.Link)
-		// Why: a dish holds one recipe per space. A second recipe with the
-		// same link in one space starts its own row, or Recipes would have no
-		// way to open it.
-		i := slices.IndexFunc(byLink[key], func(i int) bool {
-			return !slices.ContainsFunc(dishes[i], func(d recipe.Recipe) bool { return d.SpaceID == rec.SpaceID })
-		})
-		if i >= 0 {
-			dishes[byLink[key][i]] = append(dishes[byLink[key][i]], rec)
+		// Why: a row opens one recipe per space, so a space's nth recipe with
+		// a link joins the nth row with that link, the newest without that
+		// space. A second one in the same space gets its own row, or Recipes
+		// would have no way to open it.
+		n := seen[[2]string{key, rec.SpaceID}]
+		seen[[2]string{key, rec.SpaceID}]++
+		if n < len(byLink[key]) {
+			d := byLink[key][n]
+			dishes[d] = append(dishes[d], rec)
 			continue
 		}
 		byLink[key] = append(byLink[key], len(dishes))
