@@ -76,8 +76,9 @@ func (s *Server) homeHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 type spaceForm struct {
-	TID  tid.TID
-	Name string
+	TID     tid.TID
+	Name    string
+	Default bool
 	validator.Validator
 }
 
@@ -88,7 +89,15 @@ type newSpacePage struct {
 
 func (s *Server) newSpaceHandler(w http.ResponseWriter, r *http.Request) {
 	page := newAppPage(r, pageUnder(navSettings))
-	s.render(w, r, http.StatusOK, "new_space.html", newSpacePage{appPage: page, Form: spaceForm{TID: tid.New()}})
+	spaces, err := s.spaces.List(r.Context(), page.Account.ID)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	// Why: your first shared space usually becomes where your things go, but
+	// a later one shouldn't take over unless you say so.
+	form := spaceForm{TID: tid.New(), Default: len(spaces) == 1}
+	s.render(w, r, http.StatusOK, "new_space.html", newSpacePage{appPage: page, Form: form})
 }
 
 func (s *Server) newSpaceFormHandler(w http.ResponseWriter, r *http.Request) {
@@ -102,7 +111,7 @@ func (s *Server) newSpaceFormHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "That form couldn't be read.", http.StatusBadRequest)
 		return
 	}
-	form := spaceForm{TID: id, Name: strings.TrimSpace(r.PostForm.Get("name"))}
+	form := spaceForm{TID: id, Name: strings.TrimSpace(r.PostForm.Get("name")), Default: r.PostForm.Get("default") == "yes"}
 	form.CheckField(validator.NotBlank(form.Name), "name", "Give the space a name.")
 	form.CheckField(validator.MaxChars(form.Name, 100), "name", "Make the name 100 characters or fewer.")
 	if !form.Valid() {
@@ -110,7 +119,7 @@ func (s *Server) newSpaceFormHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = s.spaces.CreateShared(r.Context(), page.Account.ID, id, form.Name)
+	err = s.spaces.CreateShared(r.Context(), page.Account.ID, id, form.Name, form.Default)
 	if errors.Is(err, space.ErrDuplicateTID) {
 		// Why: the same person saving the same form again, after a double
 		// tap or a retry, gets the space they already made.

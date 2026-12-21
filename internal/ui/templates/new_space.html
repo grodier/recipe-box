@@ -18,6 +18,9 @@
           {{with .Form.FieldErrors.name}}aria-invalid="true" aria-describedby="name-error" autofocus{{end}} />
         {{with .Form.FieldErrors.name}}<span class="error" id="name-error">{{.}}</span>{{end}}
       </div>
+      <div class="field checks">
+        <label class="check"><input type="checkbox" name="default" value="yes"{{if .Form.Default}} checked{{end}} /> Make this my default space</label>
+      </div>
       <p class="actions"><button class="btn" type="submit">Save</button></p>
     </form>
   </main>

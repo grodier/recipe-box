@@ -68,10 +68,10 @@ func (s *SpaceStore) List(ctx context.Context, accountID string) ([]space.Space,
 }
 
 // CreateShared creates a shared space with key and name, with the account
-// with accountID as its only member, and returns space.ErrDuplicateTID if a
-// space already has key. It becomes the account's default when it's the
-// first shared space the account is in.
-func (s *SpaceStore) CreateShared(ctx context.Context, accountID string, key tid.TID, name string) error {
+// with accountID as its only member, and makes it the account's default if
+// makeDefault is true. It returns space.ErrDuplicateTID if a space already
+// has key.
+func (s *SpaceStore) CreateShared(ctx context.Context, accountID string, key tid.TID, name string, makeDefault bool) error {
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -94,14 +94,11 @@ func (s *SpaceStore) CreateShared(ctx context.Context, accountID string, key tid
 	if err != nil {
 		return fmt.Errorf("insert shared space member: %w", err)
 	}
-	_, err = tx.ExecContext(ctx, `
-		UPDATE accounts SET default_space_id = $2
-		WHERE id = $1 AND NOT EXISTS (
-			SELECT 1 FROM space_members
-			WHERE account_id = $1 AND space_kind = 'shared' AND space_id <> $2)`,
-		accountID, spaceID)
-	if err != nil {
-		return fmt.Errorf("make first shared space the default: %w", err)
+	if makeDefault {
+		_, err = tx.ExecContext(ctx, `UPDATE accounts SET default_space_id = $2 WHERE id = $1`, accountID, spaceID)
+		if err != nil {
+			return fmt.Errorf("make new shared space the default: %w", err)
+		}
 	}
 	return tx.Commit()
 }

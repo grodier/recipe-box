@@ -223,10 +223,10 @@ func TestSpaceStoreDefaultSpace(t *testing.T) {
 		deleteAccount(t, db, id)
 		return id
 	}
-	newSpace := func(accountID, name string) (id string, key tid.TID) {
+	newSpace := func(accountID, name string, makeDefault bool) (id string, key tid.TID) {
 		t.Helper()
 		key = tid.New()
-		if err := store.CreateShared(ctx, accountID, key, name); err != nil {
+		if err := store.CreateShared(ctx, accountID, key, name, makeDefault); err != nil {
 			t.Fatalf("CreateShared(%q) error = %v", name, err)
 		}
 		t.Cleanup(func() {
@@ -245,15 +245,15 @@ func TestSpaceStoreDefaultSpace(t *testing.T) {
 		t.Errorf("a new account's default is %q, want Personal", got)
 	}
 
-	kitchen, kitchenKey := newSpace(ada, "Rodier kitchen")
-	if got := defaultOf(t, store, ada); got != "Rodier kitchen" {
-		t.Errorf("after creating a first shared space, the default is %q, want it", got)
+	newSpace(ada, "Club", false)
+	if got := defaultOf(t, store, ada); got != "Personal" {
+		t.Errorf("after creating a shared space without making it the default, the default is %q, want Personal", got)
 	}
-	newSpace(ada, "Club")
+	kitchen, kitchenKey := newSpace(ada, "Rodier kitchen", true)
 	if got := defaultOf(t, store, ada); got != "Rodier kitchen" {
-		t.Errorf("after creating a second shared space, the default is %q, want the first kept", got)
+		t.Errorf("after creating a shared space as the default, the default is %q, want it", got)
 	}
-	if err := store.CreateShared(ctx, ada, kitchenKey, "Again"); !errors.Is(err, space.ErrDuplicateTID) {
+	if err := store.CreateShared(ctx, ada, kitchenKey, "Again", true); !errors.Is(err, space.ErrDuplicateTID) {
 		t.Errorf("CreateShared() with a TID in use = %v, want space.ErrDuplicateTID", err)
 	}
 
@@ -276,7 +276,7 @@ func TestSpaceStoreDefaultSpace(t *testing.T) {
 	}
 
 	alex := newAccount("Alex")
-	theirs, _ := newSpace(alex, "Alex's own")
+	theirs, _ := newSpace(alex, "Alex's own", true)
 	err = store.SetDefault(ctx, ada, theirs)
 	if e := pq.As(err, pqerror.ForeignKeyViolation); e == nil || e.Constraint != "default_space_is_one_of_yours" {
 		t.Errorf("SetDefault() to a space Ada isn't in = %v, want default_space_is_one_of_yours refusing it", err)

@@ -110,15 +110,28 @@ func (b *browser) newSharedSpace(t *testing.T, name string) string {
 	t.Helper()
 	form := b.get("/spaces/new")
 	form.wantAt(t, "/spaces/new")
+	return b.saveSpace(t, form, name, form.checked(t, "default"))
+}
+
+func (b *browser) saveSpace(t *testing.T, form page, name string, makeDefault bool) string {
+	t.Helper()
 	id := form.formValue(t, "tid")
 	deleteSpaceAfter(t, id)
-	b.post("/spaces/new", url.Values{"tid": {id}, "name": {name}}).wantAt(t, "/spaces/"+id)
+	values := url.Values{"tid": {id}, "name": {name}}
+	if makeDefault {
+		values.Set("default", "yes")
+	}
+	b.post("/spaces/new", values).wantAt(t, "/spaces/"+id)
 	return id
 }
 
-func TestCreatingYourFirstSharedSpaceMakesItYourDefault(t *testing.T) {
+func TestNewSharedSpaceIsYourDefaultIfYouTickIt(t *testing.T) {
 	b := signedUp(t, "George")
-	kitchen := b.newSharedSpace(t, "  Rodier kitchen ")
+	first := b.get("/spaces/new")
+	if !first.checked(t, "default") {
+		t.Errorf("with only Personal, Make this my default space starts unticked, want ticked:\n%s", first.body)
+	}
+	kitchen := b.saveSpace(t, first, "  Rodier kitchen ", true)
 
 	p := b.get("/spaces/" + kitchen)
 	if h1 := find(p.doc(t), tag("h1")); h1 == nil || strings.TrimSpace(textOf(h1)) != "Rodier kitchen" {
@@ -128,10 +141,14 @@ func TestCreatingYourFirstSharedSpaceMakesItYourDefault(t *testing.T) {
 		t.Errorf("the new space's members are %q, want only George", got)
 	}
 	if add := find(b.get("/recipes").doc(t), linkTo("/spaces/"+kitchen+"/recipes/new")); add == nil {
-		t.Errorf("Recipes' Add recipe doesn't start on Rodier kitchen, the first shared space George made")
+		t.Errorf("Recipes' Add recipe doesn't start on Rodier kitchen, which George made his default")
 	}
 
-	club := b.newSharedSpace(t, "Recipe club")
+	second := b.get("/spaces/new")
+	if second.checked(t, "default") {
+		t.Errorf("with a shared space already, Make this my default space starts ticked, want unticked:\n%s", second.body)
+	}
+	club := b.saveSpace(t, second, "Recipe club", false)
 	want := []string{
 		"Personal /spaces/self",
 		"Recipe club /spaces/" + club,
@@ -139,7 +156,20 @@ func TestCreatingYourFirstSharedSpaceMakesItYourDefault(t *testing.T) {
 		"New shared space /spaces/new",
 	}
 	if got := yourSpaces(t, b); !slices.Equal(got, want) {
-		t.Errorf("after a second shared space, Your spaces:\n%q\nwant the first still the default:\n%q", got, want)
+		t.Errorf("after a space saved unticked, Your spaces:\n%q\nwant Rodier kitchen still the default:\n%q", got, want)
+	}
+
+	home := b.saveSpace(t, b.get("/spaces/new"), "Home", true)
+	if add := find(b.get("/recipes").doc(t), linkTo("/spaces/"+home+"/recipes/new")); add == nil {
+		t.Errorf("Recipes' Add recipe doesn't start on Home, saved with the box ticked")
+	}
+}
+
+func TestNewSharedSpaceUntickedKeepsPersonalYourDefault(t *testing.T) {
+	b := signedUp(t, "George")
+	b.saveSpace(t, b.get("/spaces/new"), "Rodier kitchen", false)
+	if add := find(b.get("/recipes").doc(t), linkTo("/spaces/self/recipes/new")); add == nil {
+		t.Errorf("Recipes' Add recipe doesn't start on Personal after a first space saved unticked")
 	}
 }
 
@@ -295,6 +325,15 @@ func TestNewSharedSpaceFieldErrors(t *testing.T) {
 				t.Errorf("the form came back without its task bar:\n%s", p.body)
 			}
 		})
+	}
+	for _, ticked := range []bool{true, false} {
+		values := url.Values{"tid": {id}, "name": {""}}
+		if ticked {
+			values.Set("default", "yes")
+		}
+		if got := b.post("/spaces/new", values).checked(t, "default"); got != ticked {
+			t.Errorf("a form sent with the default box ticked=%v came back ticked=%v, want it as sent", ticked, got)
+		}
 	}
 	if status, _ := b.unfollowed(http.MethodGet, "/spaces/"+id, nil); status != http.StatusNotFound {
 		t.Errorf("a form with errors made a space: its page answers %d", status)

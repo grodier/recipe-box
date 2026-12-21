@@ -47,7 +47,7 @@ type AccountStore interface {
 // SpaceStore is what the server needs of psql.SpaceStore.
 type SpaceStore interface {
 	List(ctx context.Context, accountID string) ([]space.Space, error)
-	CreateShared(ctx context.Context, accountID string, key tid.TID, name string) error
+	CreateShared(ctx context.Context, accountID string, key tid.TID, name string, makeDefault bool) error
 	SetDefault(ctx context.Context, accountID, spaceID string) error
 	Members(ctx context.Context, spaceID string) ([]account.Account, error)
 }
