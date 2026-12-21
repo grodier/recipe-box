@@ -39,5 +39,5 @@ How this repo's Go and templates are written. Review checks them, since no linte
 
 ## Paths
 
-9. **Write a fixed path as a literal**, as in `http.Redirect(w, r, "/recipes", http.StatusSeeOther)` and `href="/calendar"`. Only a path built from values gets a function, like `recipePath(key, id)`. Don't name one path with a constant.
+9. **Write a fixed path as a literal, not a constant**, as in `http.Redirect(w, r, "/recipes", http.StatusSeeOther)` and `href="/calendar"`. Only a path built from values gets a function, like `recipePath(key, id)`.
    *Why:* the reader sees where a link or redirect goes without looking up a name, and a constant for one route asks for a constant for every route. *Source:* PR #113, review.

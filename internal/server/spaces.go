@@ -25,16 +25,12 @@ func filteredRecipesPath(key string) string {
 	return "/recipes?space=" + url.QueryEscape(key)
 }
 
-func spaceRecipesPath(key string) string {
-	return "/spaces/" + key + "/recipes"
-}
-
 func addRecipePath(key string) string {
-	return spaceRecipesPath(key) + "/new"
+	return "/spaces/" + key + "/recipes/new"
 }
 
 func recipePath(key string, id tid.TID) string {
-	return spaceRecipesPath(key) + "/" + string(id)
+	return "/spaces/" + key + "/recipes/" + string(id)
 }
 
 const spaceContextKey = contextKey("space")
