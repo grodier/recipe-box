@@ -22,7 +22,7 @@ The look is prototype K, "Picnic on the fridge door". It is a starting point and
 
 1. One blue button per screen. Every other button is a notepaper pill.
 2. Every piece has a rim and round corners: 24px for plates, 16px for messages, full pills for buttons and fields.
-3. A page under a parent page, such as a recipe under Recipes, starts with a back link to that parent, naming it. Pages the top bar links to, like your space and Settings, have none. The bar is always there, and a back link to one fixed page would point the wrong way for someone who came from another space.
+3. A page under a parent page, such as a recipe under Recipes, starts with a back link to that parent, naming it. Pages the tab bar or top bar links to, like Recipes, Calendar, Discover and Settings, have none: the bars are always there, and a back link to one fixed page would point the wrong way for someone who came from another.
 4. Text in fields is at least 16px, so iPhone doesn't zoom. Tap targets are at least 44px. The focus ring stays visible.
 5. A field with an error has `aria-invalid="true"` and an `aria-describedby` that points to its message.
 6. A new part goes on the parts page in the same change.

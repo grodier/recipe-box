@@ -103,6 +103,10 @@ func tag(name string) func(*xhtml.Node) bool {
 	return func(n *xhtml.Node) bool { return n.Data == name }
 }
 
+func backLink(n *xhtml.Node) *xhtml.Node {
+	return find(n, func(n *xhtml.Node) bool { return n.Data == "a" && attr(n, "class") == "back" })
+}
+
 func linkTo(href string) func(*xhtml.Node) bool {
 	return func(n *xhtml.Node) bool { return n.Data == "a" && attr(n, "href") == href }
 }
@@ -113,7 +117,7 @@ func (p page) wantAccount(t *testing.T, name string) {
 	if link == nil {
 		t.Fatalf("%s's top bar has no link to /settings:\n%s", p.path, p.body)
 	}
-	if got, want := screenReaderText(link), name+", Settings"; got != want {
+	if got, want := screenReaderText(link), name+": spaces and settings"; got != want {
 		t.Errorf("top bar's settings link says %q, want %q", got, want)
 	}
 }

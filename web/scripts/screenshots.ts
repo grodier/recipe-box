@@ -48,6 +48,8 @@ const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Pag
     },
   },
   { name: "settings", status: 200, loggedIn: true, open: (page) => page.goto("/settings") },
+  { name: "calendar", status: 200, loggedIn: true, open: (page) => page.goto("/calendar") },
+  { name: "discover", status: 200, loggedIn: true, open: (page) => page.goto("/discover") },
 ];
 
 const WIDTHS = [390, 1280];

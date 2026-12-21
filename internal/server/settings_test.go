@@ -15,8 +15,11 @@ func TestTopBarAndSettings(t *testing.T) {
 	p.wantAt(t, "/spaces/self/recipes")
 
 	bar := topBar(t, p)
-	if space := find(bar, linkTo("/")); space == nil || strings.TrimSpace(textOf(space)) != "Personal" {
-		t.Errorf("top bar has no link to / naming the space Personal:\n%s", p.body)
+	if brand := find(bar, linkTo("/spaces/self/recipes")); brand == nil || screenReaderText(brand) != "Recipe box" {
+		t.Errorf("top bar has no Recipe box link to Recipes:\n%s", p.body)
+	}
+	if strings.Contains(textOf(bar), "Personal") {
+		t.Errorf("top bar names the space; it shows only the app's name and you:\n%s", p.body)
 	}
 	link := find(bar, linkTo("/settings"))
 	if link == nil {
@@ -33,9 +36,6 @@ func TestTopBarAndSettings(t *testing.T) {
 	settings := b.get(attr(link, "href"))
 	settings.wantAt(t, "/settings")
 	settings.wantText(t, "<title>Settings - Recipe box</title>")
-	if space := find(topBar(t, settings), linkTo("/")); space == nil || strings.TrimSpace(textOf(space)) != "Personal" {
-		t.Errorf("Settings' top bar doesn't name the space Personal:\n%s", settings.body)
-	}
 	if link := find(topBar(t, settings), linkTo("/settings")); link == nil || attr(link, "aria-current") != "page" {
 		t.Errorf("settings link isn't marked as the current page on Settings:\n%s", settings.body)
 	}

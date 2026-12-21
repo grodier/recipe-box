@@ -4,7 +4,7 @@ How this repo's Go and templates are written. Review checks them, since no linte
 
 ## Pages
 
-1. **Every logged-in page's data is an `appPage`**. Each page builds it with `newAppPage(r, section)`. It holds the account, the space the `loadSpace` middleware found (the one the address names, or your default space on Settings, whose address names none) and the top bar's current section. The bar and the page body both read it as `.Account` and `.Space`. A page with more data embeds it in its own struct, such as the recipe page adding its recipe, so templates read those fields the same way everywhere.
+1. **Every logged-in page's data is an `appPage`**. Each page builds it with `newAppPage(r, section)`. It holds the account, the space the `loadSpace` middleware found (the one the address names; empty on pages whose address names none, like Settings), the tab the page sits under, and the path Recipes links to. The bars read `.Account`, `.RecipesPath` and `.Current`, which marks a tab `page` on its own page and `true` on a page under it; the page body reads `.Space`. A page with more data embeds it in its own struct, such as the recipe page adding its recipe, so templates read those fields the same way everywhere.
    *Why:* the space and account belong to the page, not to the bar that also shows them. *Source:* PR #81, "Is space belonging to bar the right choice?"
 2. **The bar's current link is one `Section` string, compared in the template:** `{{if eq .Section "settings"}}`. Recipes and Calendar each add a value, not a method or a field.
    *Why:* one method per link grows the type with every page. *Source:* PR #81, review pass; it replaced a `SettingsIsCurrent` method.
@@ -29,7 +29,7 @@ How this repo's Go and templates are written. Review checks them, since no linte
    *Why:* a template function is called from markup, where errors and slow calls can't be handled. *Source:* PR #81, "why was avatar letter a template function as opposed to being precomputed?"
 6. **Name a type, function or template for its job, readable from where it's used.** `avatarLetter`, not `initial`. Don't wrap one field in a struct of its own: `barPage{Bar bar}` was a page holding nothing but the bar.
    *Why:* names are read at call sites and in templates, far from their definition. *Source:* PR #81, "Initial feels like a bad name" and "barPage feels like the wrong name".
-7. **A partial that can render twice has no ids.** The parts page shows `topbar` in two states, so ids in it would repeat. Ids go only on single-use page markup, and only when something needs them.
+7. **A partial that can render twice has no ids.** The parts page shows `topbar` in two states and `tabbar` beside it, so ids in it would repeat. Ids go only on single-use page markup, and only when something needs them.
    *Why:* repeated ids are invalid HTML and break `getElementById` and `aria-describedby`. *Source:* PR #81, review pass.
 
 ## Tests

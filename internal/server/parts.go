@@ -5,19 +5,17 @@ import (
 	"net/http"
 
 	"github.com/grodier/recipe-box/internal/account"
-	"github.com/grodier/recipe-box/internal/space"
 )
 
 func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 	sam := account.Account{Name: "Sam Cook"}
-	home := space.Space{Name: "Home"}
 	s.render(w, r, http.StatusOK, "parts.html", struct {
-		SpacePage, SettingsPage appPage
-		LinkError               string
-		Photos                  []template.URL
+		RecipesPage, SettingsPage appPage
+		LinkError                 string
+		Photos                    []template.URL
 	}{
-		SpacePage:    appPage{Account: sam, Space: home},
-		SettingsPage: appPage{Account: sam, Space: home, Section: "settings"},
+		RecipesPage:  appPage{Account: sam, Section: "recipes", RecipesPath: "/dev/parts"},
+		SettingsPage: appPage{Account: sam, Section: "settings", RecipesPath: "/dev/parts"},
 		LinkError:    "That isn't a web address. Paste the link to the recipe.",
 		// Why: drawn inline, so no sample image ships with the app.
 		Photos: []template.URL{

@@ -12,11 +12,26 @@ type appPage struct {
 	Account account.Account
 	Space   space.Space
 	Section string
+	// Why: a page under a tab, like a recipe under Recipes, marks the tab
+	// "true", not "page".
+	Under       bool
+	RecipesPath string
 }
 
 func newAppPage(r *http.Request, section string) appPage {
 	a, _ := currentAccount(r)
-	return appPage{Account: a, Space: currentSpace(r), Section: section}
+	return appPage{Account: a, Space: currentSpace(r), Section: section, RecipesPath: landingPath(r)}
+}
+
+func (p appPage) Current(section string) string {
+	switch {
+	case p.Section != section:
+		return ""
+	case p.Under:
+		return "true"
+	default:
+		return "page"
+	}
 }
 
 func avatarLetter(name string) string {

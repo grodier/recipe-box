@@ -91,7 +91,7 @@ func TestAddRecipeWithAndWithoutALink(t *testing.T) {
 	if _, err := tid.Parse(id); err != nil {
 		t.Fatalf("the form's tid %q isn't a TID", id)
 	}
-	if back := find(form.doc(t), linkTo("/spaces/self/recipes")); back == nil || strings.TrimSpace(textOf(back)) != "Recipes" {
+	if back := backLink(form.doc(t)); back == nil || attr(back, "href") != "/spaces/self/recipes" || strings.TrimSpace(textOf(back)) != "Recipes" {
 		t.Errorf("the form has no back link to Recipes:\n%s", form.body)
 	}
 	p := b.post("/spaces/self/recipes/new", url.Values{"tid": {id},
@@ -101,7 +101,7 @@ func TestAddRecipeWithAndWithoutALink(t *testing.T) {
 	if h1 := find(p.doc(t), tag("h1")); strings.TrimSpace(textOf(h1)) != "Chicken thighs with lemon" {
 		t.Errorf("heading is %q, want the title", textOf(h1))
 	}
-	if back := find(p.doc(t), linkTo("/spaces/self/recipes")); back == nil || strings.TrimSpace(textOf(back)) != "Recipes" {
+	if back := backLink(p.doc(t)); back == nil || attr(back, "href") != "/spaces/self/recipes" || strings.TrimSpace(textOf(back)) != "Recipes" {
 		t.Errorf("the recipe page has no back link to Recipes:\n%s", p.body)
 	}
 	wantAdded(t, p, "bonappetit.com · ")
