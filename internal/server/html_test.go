@@ -31,6 +31,9 @@ func (p page) element(t *testing.T, id string) (text string, links []string) {
 }
 
 func find(n *xhtml.Node, match func(*xhtml.Node) bool) *xhtml.Node {
+	if n == nil {
+		return nil
+	}
 	for d := range n.Descendants() {
 		if d.Type == xhtml.ElementNode && match(d) {
 			return d

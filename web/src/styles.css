@@ -482,7 +482,7 @@ input[type="checkbox"]:checked {
   display: none;
 }
 
-/* Below 768px. The page pads its foot so the last row scrolls clear of it. */
+/* Below 768px this bar is fixed to the foot, so the page pads its foot to keep the last row clear of it. */
 .tabbar {
   position: fixed;
   right: 0;
@@ -668,12 +668,8 @@ input[type="checkbox"]:checked {
     padding: var(--space-2xl) var(--space-2xl) var(--space-3xl);
   }
 
-  .tabbar {
+  .page--app > .tabbar {
     display: none;
-  }
-
-  .parts .tabbar {
-    display: grid;
   }
 
   /* The parts page's bars sit in the column, so they lose the names. */
