@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  {{template "head" "New shared space"}}
+</head>
+<body class="page--app page--task">
+  {{template "taskbar" "/settings"}}
+  <main>
+    <h1>New shared space</h1>
+    <form class="plate form" action="/spaces/new" method="post" novalidate>
+      {{range .Form.NonFieldErrors}}
+      <p class="alert alert--error" role="alert">{{.}}</p>
+      {{end}}
+      <input type="hidden" name="tid" value="{{.Form.TID}}" />
+      <div class="field">
+        <label for="name">Name</label>
+        <input type="text" id="name" name="name" value="{{.Form.Name}}" required maxlength="100" autocomplete="off"
+          {{with .Form.FieldErrors.name}}aria-invalid="true" aria-describedby="name-error" autofocus{{end}} />
+        {{with .Form.FieldErrors.name}}<span class="error" id="name-error">{{.}}</span>{{end}}
+      </div>
+      <p class="actions"><button class="btn" type="submit">Save</button></p>
+    </form>
+  </main>
+</body>
+</html>

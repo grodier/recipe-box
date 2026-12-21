@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  {{template "head" .Space.Name}}
+</head>
+<body class="page--app">
+  {{template "topbar" .}}
+  <main>
+    <p><a class="back" href="/settings">Settings</a></p>
+    <h1>{{.Space.Name}}</h1>
+    {{if .Space.Default}}
+    <p class="space__default">Your default space: new recipes go here.</p>
+    {{else}}
+    <form class="space__default" action="/spaces/{{.Space.Key}}/default" method="post">
+      <button class="btn btn--secondary" type="submit">Make default</button>
+    </form>
+    {{end}}
+    {{with .Members}}
+    <h2 class="section-label">Members</h2>
+    <ul class="plate rows">
+      {{- range .}}
+      <li class="rows__member"><span class="avatar" aria-hidden="true">{{avatarLetter .Name}}</span>{{.Name}}{{if eq .ID $.Account.ID}} (you){{end}}</li>
+      {{- end}}
+    </ul>
+    {{end}}
+  </main>
+  {{template "tabbar" .}}
+</body>
+</html>

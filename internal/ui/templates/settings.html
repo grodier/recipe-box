@@ -8,6 +8,7 @@
   <main>
     <h1>Settings</h1>
     {{template "account" .Account}}
+    {{template "your-spaces" .Spaces}}
     <form class="settings__logout" action="/logout" method="post">
       <button class="btn btn--secondary" type="submit">Log out</button>
     </form>
@@ -15,3 +16,15 @@
   {{template "tabbar" .}}
 </body>
 </html>
+
+{{define "your-spaces"}}
+  <h2 class="section-label">Your spaces</h2>
+  <ul class="plate rows">
+    {{- range .}}
+    <li><a href="/spaces/{{.Key}}">{{.Name}}
+      {{- if .Default}}<span class="chip" aria-hidden="true">default</span><span class="visually-hidden">, your default space</span>{{end -}}
+      <span class="rows__chev" aria-hidden="true">›</span></a></li>
+    {{- end}}
+    <li><a class="rows__new" href="/spaces/new">{{template "icon-plus"}}New shared space</a></li>
+  </ul>
+{{end}}

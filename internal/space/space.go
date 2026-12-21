@@ -27,6 +27,13 @@ type Space struct {
 	Key  string
 	Kind Kind
 	Name string
+	// Default is true for the reader's default space: where new things go
+	// when a form doesn't start on another space.
+	Default bool
 }
 
-var ErrNotFound = errors.New("space not found")
+var (
+	ErrNotFound = errors.New("space not found")
+	// ErrDuplicateTID means a shared space already has the TID being saved.
+	ErrDuplicateTID = errors.New("duplicate space TID")
+)

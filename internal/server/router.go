@@ -34,8 +34,12 @@ func (s *Server) Handler() http.Handler {
 			r.Use(s.requireAccount, noStore)
 			r.Get("/", s.homeHandler)
 			r.Get("/recipes", s.recipesHandler)
+			r.Get("/spaces/new", s.newSpaceHandler)
+			r.Post("/spaces/new", s.newSpaceFormHandler)
 			r.Route("/spaces/{key}", func(r chi.Router) {
 				r.Use(s.loadSpace(keyInAddress))
+				r.Get("/", s.spaceHandler)
+				r.Post("/default", s.makeDefaultHandler)
 				r.Get("/recipes/new", s.addRecipeHandler)
 				r.Post("/recipes/new", s.addRecipeFormHandler)
 				r.Get("/recipes/{tid}", s.recipeHandler)

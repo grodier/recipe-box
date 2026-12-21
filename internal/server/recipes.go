@@ -59,7 +59,7 @@ func (s *Server) recipesHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	defaultSpace, err := findSpace(spaces, defaultSpaceKey(r))
+	defaultSpace, err := findDefault(spaces)
 	if err != nil {
 		s.serverError(w, r, err)
 		return

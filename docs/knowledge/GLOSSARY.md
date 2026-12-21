@@ -2,8 +2,8 @@
 
 - **Space**: the people and records that share one set of recipes and one calendar. Either a personal space or a shared space. Matches atproto Spaces. Not a "household", "family", "team" or "group". `space.Space`, the `spaces` table.
 - **Personal space**: the one space every account has, shown as "Personal". Created at sign-up, seen only by its owner, can't be left, shared or renamed. Key `self`. `space.Personal`; the database allows one per account, with its owner as its only member.
-- **Shared space**: a space its members name, like a household or a recipe club. A person can be in any number. Its key is its TID. `space.Shared`; the app can't create one yet (#56).
-- **Default space**: where new things go when a form doesn't start on another space. Not where you land, which is Recipes. Not in code yet.
+- **Shared space**: a space its members name, like a household or a recipe club. A person can be in any number. Its key is its TID. Its page is `/spaces/<TID>`, made from "New shared space" on Settings. `space.Shared`.
+- **Default space**: where new things go when a form doesn't start on another space. Not where you land, which is Recipes. Personal until you create your first shared space; "Make default" on a space's page changes it. `space.Space.Default`, `accounts.default_space_id` (empty means Personal).
 - **Member**: a person in a space. All members of a shared space are equal. The `space_members` table.
 - **Recipes**: every recipe in every space you're in, newest first, labelled by space, with recipes sharing a link shown as one, and a filter by space. A view at `/recipes`, the first tab and where you land. Not "All recipes", and not "box" or "recipe box", which is the app's name.
 - **Recipe**: a dish in a space's Recipes: a title and an optional link to where it came from, in one space. The same dish in two spaces is two recipes. Holds a link, not a copy of the recipe. Its page is `/spaces/<key>/recipes/<TID>`. `recipe.Recipe`, the `recipes` table; the database refuses two with the same TID in one space.
