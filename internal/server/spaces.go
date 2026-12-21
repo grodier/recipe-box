@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"net/url"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/grodier/recipe-box/internal/space"
@@ -20,20 +21,24 @@ func keyInAddress(r *http.Request) string {
 	return chi.URLParam(r, "key")
 }
 
-func landingPath(r *http.Request) string {
-	return recipesPath(defaultSpaceKey(r))
+func landingPath(*http.Request) string {
+	return "/recipes"
 }
 
-func recipesPath(key string) string {
+func filteredRecipesPath(key string) string {
+	return "/recipes?space=" + url.QueryEscape(key)
+}
+
+func spaceRecipesPath(key string) string {
 	return "/spaces/" + key + "/recipes"
 }
 
 func addRecipePath(key string) string {
-	return recipesPath(key) + "/new"
+	return spaceRecipesPath(key) + "/new"
 }
 
 func recipePath(key string, id tid.TID) string {
-	return recipesPath(key) + "/" + string(id)
+	return spaceRecipesPath(key) + "/" + string(id)
 }
 
 const spaceContextKey = contextKey("space")
@@ -44,11 +49,21 @@ func currentSpace(r *http.Request) space.Space {
 }
 
 func (s *Server) spaceByKey(r *http.Request, key string) (space.Space, error) {
-	if key != space.PersonalKey {
-		return space.Space{}, space.ErrNotFound
-	}
 	a, _ := currentAccount(r)
-	return s.spaces.Personal(r.Context(), a.ID)
+	spaces, err := s.spaces.List(r.Context(), a.ID)
+	if err != nil {
+		return space.Space{}, err
+	}
+	return findSpace(spaces, key)
+}
+
+func findSpace(spaces []space.Space, key string) (space.Space, error) {
+	for _, sp := range spaces {
+		if sp.Key == key {
+			return sp, nil
+		}
+	}
+	return space.Space{}, space.ErrNotFound
 }
 
 func (s *Server) loadSpace(key func(*http.Request) string) func(http.Handler) http.Handler {
@@ -72,6 +87,8 @@ func (s *Server) homeHandler(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, landingPath(r), http.StatusSeeOther)
 }
 
+// Why: a space's own Recipes page became Recipes filtered to it, so old
+// links and bookmarks still open that space's recipes.
 func (s *Server) spaceRedirectHandler(w http.ResponseWriter, r *http.Request) {
-	http.Redirect(w, r, recipesPath(currentSpace(r).Key), http.StatusSeeOther)
+	http.Redirect(w, r, filteredRecipesPath(currentSpace(r).Key), http.StatusSeeOther)
 }

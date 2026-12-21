@@ -2,39 +2,64 @@ package psql
 
 import (
 	"context"
-	"errors"
 	"io"
 	"log/slog"
+	"slices"
 	"testing"
 
 	"github.com/grodier/recipe-box/internal/psql/psqltest"
 	"github.com/grodier/recipe-box/internal/space"
+	"github.com/grodier/recipe-box/internal/tid"
 	"github.com/grodier/recipe-box/migrations"
 	"github.com/lib/pq"
 	"github.com/lib/pq/pqerror"
 	"github.com/pressly/goose/v3"
 )
 
-func TestSpaceStorePersonal(t *testing.T) {
+func TestSpaceStoreListsPersonalThenSharedSpacesByName(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	db := psqltest.NewDB(t)
-	id, err := (&AccountStore{DB: db}).CreateWithPassword(ctx, "Ada", uniqueEmail(), "correct horse battery")
+	store := &SpaceStore{DB: db}
+	ada, err := (&AccountStore{DB: db}).CreateWithPassword(ctx, "Ada", uniqueEmail(), "correct horse battery")
 	if err != nil {
 		t.Fatal(err)
 	}
-	deleteAccount(t, db, id)
-
-	got, err := (&SpaceStore{DB: db}).Personal(ctx, id)
+	deleteAccount(t, db, ada)
+	alex, err := (&AccountStore{DB: db}).CreateWithPassword(ctx, "Alex", uniqueEmail(), "correct horse battery")
 	if err != nil {
-		t.Fatalf("Personal() error = %v", err)
+		t.Fatal(err)
 	}
-	if got.ID == "" || got.Key != "self" || got.Kind != space.Personal || got.Name != "Personal" {
-		t.Errorf("Personal() = %+v, want a personal space named Personal with key self", got)
+	deleteAccount(t, db, alex)
+
+	got, err := store.List(ctx, ada)
+	if err != nil {
+		t.Fatalf("List() error = %v", err)
+	}
+	if len(got) != 1 || got[0].ID == "" || got[0].Key != "self" || got[0].Kind != space.Personal || got[0].Name != "Personal" {
+		t.Fatalf("List() of a new account = %+v, want only a personal space named Personal with key self", got)
+	}
+	personal := got[0]
+
+	clubID, clubKey := psqltest.NewSharedSpace(t, db, "recipe club", ada, alex)
+	kitchenID, kitchenKey := psqltest.NewSharedSpace(t, db, "Rodier kitchen", ada)
+	psqltest.NewSharedSpace(t, db, "Alex's own", alex)
+
+	got, err = store.List(ctx, ada)
+	if err != nil {
+		t.Fatalf("List() error = %v", err)
+	}
+	want := []space.Space{
+		personal,
+		{ID: clubID, Key: clubKey, Kind: space.Shared, Name: "recipe club"},
+		{ID: kitchenID, Key: kitchenKey, Kind: space.Shared, Name: "Rodier kitchen"},
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("List() = %+v\nwant Personal, then the shared spaces Ada is in by name, ignoring case:\n%+v", got, want)
 	}
 
-	if _, err := (&SpaceStore{DB: db}).Personal(ctx, "00000000-0000-0000-0000-000000000000"); !errors.Is(err, space.ErrNotFound) {
-		t.Errorf("Personal() of an unknown account error = %v, want ErrNotFound", err)
+	if got, err := store.List(ctx, "00000000-0000-0000-0000-000000000000"); err != nil || len(got) != 0 {
+		t.Errorf("List() of an unknown account = %v, %v, want none", got, err)
 	}
 }
 
@@ -91,6 +116,22 @@ func TestPersonalSpaceRules(t *testing.T) {
 		err := addMember(personal, "shared", newAccount())
 		wantRefused(t, err, pqerror.ForeignKeyViolation, "space_members_space_id_space_kind_fkey",
 			"a member row must carry its space's real kind, or the one-member rule could be skipped")
+	})
+	t.Run("personal space with a TID", func(t *testing.T) {
+		_, err := db.Exec(`INSERT INTO spaces (kind, owner_id, tid) VALUES ('personal', $1, $2)`, newAccount(), string(tid.New()))
+		wantRefused(t, err, pqerror.CheckViolation, "only_shared_spaces_have_a_tid",
+			`the personal space's key is always "self"`)
+	})
+	t.Run("shared space without a TID", func(t *testing.T) {
+		_, err := db.Exec(`INSERT INTO spaces (kind, name) VALUES ('shared', 'Home')`)
+		wantRefused(t, err, pqerror.CheckViolation, "only_shared_spaces_have_a_tid",
+			"a shared space's TID names it in addresses")
+	})
+	t.Run("two shared spaces with one TID", func(t *testing.T) {
+		_, key := psqltest.NewSharedSpace(t, db, "Home")
+		_, err := db.Exec(`INSERT INTO spaces (kind, tid, name) VALUES ('shared', $1, 'Club')`, key)
+		wantRefused(t, err, pqerror.UniqueViolation, "one_space_per_tid",
+			"an address must name one space")
 	})
 	t.Run("personal space with a name", func(t *testing.T) {
 		_, err := db.Exec(`INSERT INTO spaces (kind, owner_id, name) VALUES ('personal', $1, 'Mine')`, newAccount())

@@ -51,27 +51,27 @@ func (s *RecipeStore) Get(ctx context.Context, spaceID string, id tid.TID) (reci
 	return r, nil
 }
 
-// List returns the recipes in the space with spaceID, newest saved first,
+// List returns the recipes in the spaces with spaceIDs, newest saved first,
 // without their authors' names.
-func (s *RecipeStore) List(ctx context.Context, spaceID string) ([]recipe.Recipe, error) {
+func (s *RecipeStore) List(ctx context.Context, spaceIDs []string) ([]recipe.Recipe, error) {
 	// Why: the client makes the TID, so a phone with a wrong clock would pin
 	// its recipe to the top; the server sets created_at. The TID only breaks a
 	// tie.
 	rows, err := s.DB.QueryContext(ctx, `
-		SELECT tid, author_id, title, link, created_at
+		SELECT space_id, tid, author_id, title, link, created_at
 		FROM recipes
-		WHERE space_id = $1
-		ORDER BY created_at DESC, tid DESC`,
-		spaceID)
+		WHERE space_id = ANY($1)
+		ORDER BY created_at DESC, tid DESC, space_id`,
+		pq.Array(spaceIDs))
 	if err != nil {
 		return nil, fmt.Errorf("list recipes: %w", err)
 	}
 	defer rows.Close()
 	var recipes []recipe.Recipe
 	for rows.Next() {
-		r := recipe.Recipe{SpaceID: spaceID}
+		var r recipe.Recipe
 		var link sql.NullString
-		if err := rows.Scan(&r.TID, &r.AuthorID, &r.Title, &link, &r.CreatedAt); err != nil {
+		if err := rows.Scan(&r.SpaceID, &r.TID, &r.AuthorID, &r.Title, &link, &r.CreatedAt); err != nil {
 			return nil, fmt.Errorf("list recipes: %w", err)
 		}
 		r.Link = link.String

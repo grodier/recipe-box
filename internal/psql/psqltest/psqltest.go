@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/grodier/recipe-box/internal/tid"
 	"github.com/lib/pq"
 )
 
@@ -86,4 +87,26 @@ func withSearchPath(dsn, path string) string {
 		return u.String()
 	}
 	return dsn + " search_path=" + path
+}
+
+// NewSharedSpace creates a shared space named name with memberIDs as its
+// members, deletes it in t.Cleanup, and returns its ID and TID. Create the
+// members first, so the space and its recipes are deleted before them.
+func NewSharedSpace(t *testing.T, db *sql.DB, name string, memberIDs ...string) (id, key string) {
+	t.Helper()
+	key = string(tid.New())
+	if err := db.QueryRow(`INSERT INTO spaces (kind, tid, name) VALUES ('shared', $1, $2) RETURNING id`, key, name).Scan(&id); err != nil {
+		t.Fatalf("create shared space: %v", err)
+	}
+	t.Cleanup(func() {
+		if _, err := db.Exec(`DELETE FROM spaces WHERE id = $1`, id); err != nil {
+			t.Errorf("delete shared space: %v", err)
+		}
+	})
+	for _, m := range memberIDs {
+		if _, err := db.Exec(`INSERT INTO space_members (space_id, space_kind, account_id) VALUES ($1, 'shared', $2)`, id, m); err != nil {
+			t.Fatalf("add shared space member: %v", err)
+		}
+	}
+	return id, key
 }

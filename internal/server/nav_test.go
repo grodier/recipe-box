@@ -11,7 +11,7 @@ import (
 )
 
 var tabs = []struct{ name, path string }{
-	{"Recipes", "/spaces/self/recipes"},
+	{"Recipes", "/recipes"},
 	{"Calendar", "/calendar"},
 	{"Discover", "/discover"},
 }
@@ -56,7 +56,7 @@ func TestBarsMarkWhereYouAre(t *testing.T) {
 	b.post("/spaces/self/recipes/new", url.Values{"tid": {id}, "title": {"Dal"}}).wantAt(t, "/spaces/self/recipes/"+id)
 
 	for _, tc := range []struct{ path, tab, current, avatar string }{
-		{"/spaces/self/recipes", "Recipes", "page", ""},
+		{"/recipes", "Recipes", "page", ""},
 		{"/calendar", "Calendar", "page", ""},
 		{"/discover", "Discover", "page", ""},
 		{"/settings", "", "", "page"},

@@ -14,7 +14,7 @@ func TestSignUpCreatesPersonalSpace(t *testing.T) {
 	b := newBrowser(t, email)
 
 	p := b.post("/signup", url.Values{"name": {"Ada Lovelace"}, "email": {email}, "password": {pw}})
-	p.wantAt(t, "/spaces/self/recipes")
+	p.wantAt(t, "/recipes")
 	if strings.Contains(p.body, "Members") {
 		t.Errorf("Personal lists members, but only its owner can be in it:\n%s", p.body)
 	}
@@ -34,7 +34,7 @@ func TestSignUpCreatesPersonalSpace(t *testing.T) {
 	}
 
 	b.post("/logout", nil).wantAt(t, "/login")
-	b.get("/spaces/self/recipes").wantAt(t, "/login")
+	b.get("/recipes").wantAt(t, "/login")
 }
 
 func TestEveryWayInLandsOnRecipesInOneRedirect(t *testing.T) {
@@ -43,7 +43,7 @@ func TestEveryWayInLandsOnRecipesInOneRedirect(t *testing.T) {
 	landsInOneRedirect := func(name, method, path string, form url.Values) {
 		t.Helper()
 		status, to := b.unfollowed(method, path, form)
-		if status != http.StatusSeeOther || to != "/spaces/self/recipes" {
+		if status != http.StatusSeeOther || to != "/recipes" {
 			t.Errorf("%s answers %d to %q, want 303 to /spaces/self/recipes", name, status, to)
 			return
 		}
@@ -54,7 +54,6 @@ func TestEveryWayInLandsOnRecipesInOneRedirect(t *testing.T) {
 
 	landsInOneRedirect("sign up", http.MethodPost, "/signup", url.Values{"name": {"Ada"}, "email": {email}, "password": {pw}})
 	landsInOneRedirect("/", http.MethodGet, "/", nil)
-	landsInOneRedirect("/spaces/self", http.MethodGet, "/spaces/self", nil)
 	landsInOneRedirect("/login while logged in", http.MethodGet, "/login", nil)
 	landsInOneRedirect("/signup while logged in", http.MethodGet, "/signup", nil)
 	b.post("/logout", nil).wantAt(t, "/login")
@@ -66,8 +65,8 @@ func TestRecipesPageWhileEmpty(t *testing.T) {
 	b := newBrowser(t, email)
 	b.post("/signup", url.Values{"name": {"Ada"}, "email": {email}, "password": {pw}})
 
-	p := b.get("/spaces/self/recipes")
-	p.wantAt(t, "/spaces/self/recipes")
+	p := b.get("/recipes")
+	p.wantAt(t, "/recipes")
 	p.wantText(t, "<title>Recipes - Recipe box</title>")
 	if h1 := find(p.doc(t), tag("h1")); h1 == nil || strings.TrimSpace(textOf(h1)) != "Recipes" {
 		t.Errorf("page heading isn't Recipes:\n%s", p.body)
@@ -76,12 +75,17 @@ func TestRecipesPageWhileEmpty(t *testing.T) {
 	p.wantText(t, "No recipes yet. Add the first one you want to remember.")
 }
 
-func TestOnlySelfIsASpaceKey(t *testing.T) {
-	email := newEmail(t)
-	b := newBrowser(t, email)
-	b.post("/signup", url.Values{"name": {"Ada"}, "email": {email}, "password": {pw}})
+func TestUnknownSpacesAnswer404(t *testing.T) {
+	b := signedUp(t, "Ada")
+	alexEmail := newEmail(t)
+	newBrowser(t, alexEmail).post("/signup", url.Values{"name": {"Alex"}, "email": {alexEmail}, "password": {pw}})
+	_, alexs := psqltest.NewSharedSpace(t, psqltest.NewDB(t), "Alex's kitchen", accountID(t, alexEmail))
 
-	for _, path := range []string{"/spaces/someone/recipes", "/spaces/someone", "/spaces/Self/recipes", "/spaces//recipes"} {
+	for _, path := range []string{
+		"/spaces/someone/recipes", "/spaces/someone", "/spaces/Self/recipes", "/spaces//recipes",
+		"/recipes?space=someone", "/recipes?space=Self", "/recipes?space=",
+		"/spaces/" + alexs + "/recipes", "/recipes?space=" + alexs,
+	} {
 		if status, _ := b.unfollowed(http.MethodGet, path, nil); status != http.StatusNotFound {
 			t.Errorf("%s answers %d, want 404", path, status)
 		}

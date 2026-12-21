@@ -50,3 +50,29 @@ func ParseLink(s string) (string, bool) {
 	}
 	return s, true
 }
+
+// LinkKey returns what recipes' links are compared by: recipes whose links
+// have the same key are the same dish, shown as one row on Recipes. It drops
+// what only tracks a visit, the utm_ parameters and anything after #, and
+// the case of the scheme and host. Callers never compare recipes without a
+// link: those are never the same dish.
+func LinkKey(link string) string {
+	u, err := url.Parse(link)
+	if err != nil {
+		return link
+	}
+	u.Scheme, u.Host = strings.ToLower(u.Scheme), strings.ToLower(u.Host)
+	u.Fragment, u.RawFragment = "", ""
+	// Why: the raw query, not url.Values, which would re-encode and reorder
+	// the parameters that matter.
+	var kept []string
+	for p := range strings.SplitSeq(u.RawQuery, "&") {
+		name, _, _ := strings.Cut(p, "=")
+		if n, err := url.QueryUnescape(name); p == "" || err == nil && strings.HasPrefix(strings.ToLower(n), "utm_") {
+			continue
+		}
+		kept = append(kept, p)
+	}
+	u.RawQuery, u.ForceQuery = strings.Join(kept, "&"), false
+	return u.String()
+}

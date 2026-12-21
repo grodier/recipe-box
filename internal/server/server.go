@@ -46,14 +46,14 @@ type AccountStore interface {
 
 // SpaceStore is what the server needs of psql.SpaceStore.
 type SpaceStore interface {
-	Personal(ctx context.Context, accountID string) (space.Space, error)
+	List(ctx context.Context, accountID string) ([]space.Space, error)
 }
 
 // RecipeStore is what the server needs of psql.RecipeStore.
 type RecipeStore interface {
 	Create(ctx context.Context, r recipe.Recipe) error
 	Get(ctx context.Context, spaceID string, id tid.TID) (recipe.Recipe, error)
-	List(ctx context.Context, spaceID string) ([]recipe.Recipe, error)
+	List(ctx context.Context, spaceIDs []string) ([]recipe.Recipe, error)
 }
 
 // Stores are where the server reads and writes the app's data. Tests of pages
@@ -88,7 +88,6 @@ func New(cfg Config, logger *slog.Logger, sessions *scs.SessionManager, stores S
 	funcs := template.FuncMap{
 		"assets":        static.Tags,
 		"avatarLetter":  avatarLetter,
-		"recipesPath":   recipesPath,
 		"addRecipePath": addRecipePath,
 	}
 	signupEmails := map[string]bool{}

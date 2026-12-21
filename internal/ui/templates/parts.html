@@ -59,6 +59,14 @@
     </section>
 
     <section>
+      <h2>Space filter</h2>
+      <p class="hint">On Recipes when you're in more than one space. Each space is a link, so it works without JavaScript; camp green marks the one shown.</p>
+      <nav class="filter" aria-label="Spaces">
+        <a href="/dev/parts" aria-current="page">All</a><a href="/dev/parts">Personal</a><a href="/dev/parts">Rodier kitchen</a>
+      </nav>
+    </section>
+
+    <section>
       <h2>Messages</h2>
       <div class="plate stack">
         <p class="alert alert--error" role="alert">That email and password don't match.</p>
@@ -145,7 +153,7 @@
 
     <section>
       <h2>List</h2>
-      <p class="hint">The whole row is the link. A recipe with no photo shows an empty plate; one with no link says so.</p>
+      <p class="hint">The whole row is the link. A recipe with no photo shows an empty plate; one with no link says so. When you're in more than one space, each row names its spaces.</p>
       <ul class="list">
         <li><a class="list__link" href="/dev/parts">
           <img class="photo photo--thumb" src="{{index .Photos 0}}" alt="" />
@@ -157,6 +165,7 @@
           <span class="list__meta">
             <span class="list__source">bonappetit.com</span>
             <span class="list__cooks"><span class="list__count">cooked 3 times</span> · last 12 March</span>
+            <span class="list__spaces">Personal · Rodier kitchen</span>
           </span>
         </a></li>
         <li><a class="list__link" href="/dev/parts">
@@ -169,6 +178,7 @@
           <span class="list__meta">
             <span class="list__source">instagram.com</span>
             <span class="list__cooks"><span class="list__count">cooked once</span> · 2 March</span>
+            <span class="list__spaces">Rodier kitchen</span>
           </span>
         </a></li>
         <li><a class="list__link" href="/dev/parts">
@@ -181,6 +191,7 @@
           <span class="list__meta">
             <span class="list__source">smittenkitchen.com</span>
             <span class="list__cooks"><span class="list__count">cooked twice</span> · 24 February</span>
+            <span class="list__spaces">Personal</span>
           </span>
         </a></li>
         <li><a class="list__link" href="/dev/parts">
@@ -190,6 +201,7 @@
           <span class="list__meta">
             <span class="list__source">No link</span>
             <span class="list__cooks"><span class="list__count">not cooked yet</span></span>
+            <span class="list__spaces">Personal</span>
           </span>
         </a></li>
       </ul>
