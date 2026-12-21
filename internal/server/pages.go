@@ -2,36 +2,52 @@ package server
 
 import (
 	"net/http"
-	"strings"
 	"unicode"
 
 	"github.com/grodier/recipe-box/internal/account"
 	"github.com/grodier/recipe-box/internal/space"
 )
 
+type navLink string
+
+const (
+	navRecipes  navLink = "recipes"
+	navCalendar navLink = "calendar"
+	navDiscover navLink = "discover"
+	navSettings navLink = "settings"
+)
+
+type navPlace struct {
+	link  navLink
+	under bool
+}
+
+func pageAt(l navLink) navPlace    { return navPlace{link: l} }
+func pageUnder(l navLink) navPlace { return navPlace{link: l, under: true} }
+
 type appPage struct {
 	Account     account.Account
 	Space       space.Space
-	Path        string
 	RecipesPath string
+	nav         navPlace
 }
 
-func newAppPage(r *http.Request) appPage {
+func newAppPage(r *http.Request, at navPlace) appPage {
 	a, _ := currentAccount(r)
-	return appPage{Account: a, Space: currentSpace(r), Path: r.URL.Path, RecipesPath: landingPath(r)}
+	return appPage{Account: a, Space: currentSpace(r), RecipesPath: landingPath(r), nav: at}
 }
 
-// AriaCurrent is the aria-current value for a link to href: "page" when
-// this page is href, "true" when its path is under href, like a recipe
-// under Recipes, and empty otherwise.
-func (p appPage) AriaCurrent(href string) string {
+// AriaCurrent is the aria-current value for the bar link l: "page" on l's
+// own page, "true" on a page under it, like a recipe under Recipes, and
+// empty otherwise.
+func (p appPage) AriaCurrent(l navLink) string {
 	switch {
-	case p.Path == href:
-		return "page"
-	case strings.HasPrefix(p.Path, href+"/"):
+	case p.nav.link != l:
+		return ""
+	case p.nav.under:
 		return "true"
 	default:
-		return ""
+		return "page"
 	}
 }
 

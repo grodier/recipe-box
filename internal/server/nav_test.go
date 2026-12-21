@@ -18,8 +18,11 @@ var tabs = []struct{ name, path string }{
 
 // Why: the page carries the tabs twice, in the tab bar and in the top bar,
 // and CSS shows one by width, so both must agree.
-func (p page) wantTabs(t *testing.T, marked, current string) {
+func (p page) wantTabs(t *testing.T, marked, current, avatar string) {
 	t.Helper()
+	if link := find(topBar(t, p), linkTo("/settings")); link == nil || attr(link, "aria-current") != avatar {
+		t.Errorf("%s: the avatar link is missing or doesn't have aria-current=%q:\n%s", p.path, avatar, p.body)
+	}
 	navs := findAll(p.doc(t), func(n *xhtml.Node) bool { return n.Data == "nav" && attr(n, "aria-label") == "Main" })
 	if len(navs) != 2 {
 		t.Fatalf("%s has %d navs labelled Main, want 2 (the tab bar and the top bar's links):\n%s", p.path, len(navs), p.body)
@@ -47,18 +50,43 @@ func (p page) wantTabs(t *testing.T, marked, current string) {
 	}
 }
 
-func TestTabsMarkWhereYouAre(t *testing.T) {
+func TestBarsMarkWhereYouAre(t *testing.T) {
 	b := signedUp(t, "Ada")
-
-	b.get("/spaces/self/recipes").wantTabs(t, "Recipes", "page")
-	b.get("/calendar").wantTabs(t, "Calendar", "page")
-	b.get("/discover").wantTabs(t, "Discover", "page")
-	b.get("/settings").wantTabs(t, "", "")
-	b.get("/spaces/self/recipes/new").wantTabs(t, "Recipes", "true")
-
 	id := string(tid.New())
 	b.post("/spaces/self/recipes/new", url.Values{"tid": {id}, "title": {"Dal"}}).wantAt(t, "/spaces/self/recipes/"+id)
-	b.get("/spaces/self/recipes/"+id).wantTabs(t, "Recipes", "true")
+
+	for _, tc := range []struct{ path, tab, current, avatar string }{
+		{"/spaces/self/recipes", "Recipes", "page", ""},
+		{"/calendar", "Calendar", "page", ""},
+		{"/discover", "Discover", "page", ""},
+		{"/settings", "", "", "page"},
+		{"/spaces/self/recipes/new", "Recipes", "true", ""},
+		{"/spaces/self/recipes/" + id, "Recipes", "true", ""},
+	} {
+		b.get(tc.path).wantTabs(t, tc.tab, tc.current, tc.avatar)
+	}
+}
+
+func TestAriaCurrent(t *testing.T) {
+	for _, tc := range []struct {
+		page appPage
+		link navLink
+		want string
+	}{
+		{newPage(pageAt(navRecipes)), navRecipes, "page"},
+		{newPage(pageUnder(navRecipes)), navRecipes, "true"},
+		{newPage(pageAt(navRecipes)), navCalendar, ""},
+		{newPage(pageUnder(navRecipes)), navSettings, ""},
+		{newPage(pageAt(navSettings)), navSettings, "page"},
+	} {
+		if got := tc.page.AriaCurrent(tc.link); got != tc.want {
+			t.Errorf("%+v.AriaCurrent(%q) = %q, want %q", tc.page.nav, tc.link, got, tc.want)
+		}
+	}
+}
+
+func newPage(at navPlace) appPage {
+	return appPage{nav: at}
 }
 
 func TestComingSoon(t *testing.T) {

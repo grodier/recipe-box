@@ -14,8 +14,8 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 		LinkError                 string
 		Photos                    []template.URL
 	}{
-		RecipesPage:  appPage{Account: sam, Path: "/dev/parts", RecipesPath: "/dev/parts"},
-		SettingsPage: appPage{Account: sam, Path: "/settings", RecipesPath: "/dev/parts"},
+		RecipesPage:  appPage{Account: sam, RecipesPath: "/dev/parts", nav: pageAt(navRecipes)},
+		SettingsPage: appPage{Account: sam, RecipesPath: "/dev/parts", nav: pageAt(navSettings)},
 		LinkError:    "That isn't a web address. Paste the link to the recipe.",
 		// Why: drawn inline, so no sample image ships with the app.
 		Photos: []template.URL{
