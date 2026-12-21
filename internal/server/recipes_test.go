@@ -152,6 +152,9 @@ func TestRecipesShowsEverySpaceWithTheSameLinkAsOneRow(t *testing.T) {
 	if strings.Contains(p.body, "Only you can see") {
 		t.Errorf("Recipes says only you can see it while showing a shared space:\n%s", p.body)
 	}
+	if add := find(p.doc(t), linkTo("/spaces/self/recipes/new")); add == nil {
+		t.Errorf("showing every space, Add recipe doesn't add to your default space, Personal:\n%s", p.body)
+	}
 }
 
 func TestRecipesFilteredToOneSpace(t *testing.T) {
@@ -181,6 +184,9 @@ func TestRecipesFilteredToOneSpace(t *testing.T) {
 	}
 	if add := find(p.doc(t), linkTo("/spaces/"+k.key+"/recipes/new")); add == nil {
 		t.Errorf("filtered to the kitchen, Add recipe doesn't add to it:\n%s", p.body)
+	}
+	if strings.Contains(p.body, "Only you can see") {
+		t.Errorf("filtered to a shared space, Recipes says only you can see it:\n%s", p.body)
 	}
 }
 

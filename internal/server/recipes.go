@@ -68,7 +68,7 @@ func (s *Server) recipesHandler(w http.ResponseWriter, r *http.Request) {
 		appPage:      page,
 		Spaces:       spaces,
 		DefaultSpace: defaultSpace,
-		Recipes:      recipeRows(recipes, shown, defaultSpaceKey(r)),
+		Recipes:      recipeRows(recipes, shown, defaultSpace.Key),
 	})
 }
 
