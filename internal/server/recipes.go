@@ -17,9 +17,17 @@ import (
 
 type recipesPage struct {
 	appPage
-	Spaces       []space.Space
-	DefaultSpace space.Space
-	Recipes      []recipeRow
+	Spaces  []space.Space
+	Recipes []recipeRow
+}
+
+func (p recipesPage) DefaultSpace() space.Space {
+	for _, sp := range p.Spaces {
+		if sp.Default {
+			return sp
+		}
+	}
+	return space.Space{}
 }
 
 func (p recipesPage) OnlyYouCanSee() bool {
@@ -58,21 +66,14 @@ func (s *Server) recipesHandler(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-
-	defaultSpace, err := findSpace(spaces, defaultSpaceKey(r))
-	if err != nil {
-		s.serverError(w, r, err)
-		return
-	}
 	s.render(w, r, http.StatusOK, "recipes.html", recipesPage{
-		appPage:      page,
-		Spaces:       spaces,
-		DefaultSpace: defaultSpace,
-		Recipes:      recipeRows(recipes, shown, defaultSpace.Key),
+		appPage: page,
+		Spaces:  spaces,
+		Recipes: recipeRows(recipes, shown),
 	})
 }
 
-func recipeRows(recipes []recipe.Recipe, spaces []space.Space, defaultKey string) []recipeRow {
+func recipeRows(recipes []recipe.Recipe, spaces []space.Space) []recipeRow {
 	place := make(map[string]int, len(spaces))
 	for i, sp := range spaces {
 		place[sp.ID] = i
@@ -109,7 +110,7 @@ func recipeRows(recipes []recipe.Recipe, spaces []space.Space, defaultKey string
 		for j, rec := range dish {
 			sp := spaces[place[rec.SpaceID]]
 			names[j] = sp.Name
-			if sp.Key == defaultKey {
+			if sp.Default {
 				open = rec
 			}
 		}

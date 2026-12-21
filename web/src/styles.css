@@ -530,7 +530,8 @@ input[type="checkbox"]:checked {
   background: var(--success-soft);
 }
 
-.page--app > main {
+/* :where makes this weaker than the computer layout's padding, where the tab bar is hidden. */
+:where(.page--app:has(> .tabbar)) > main {
   padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
 }
 
@@ -565,7 +566,7 @@ input[type="checkbox"]:checked {
   font-size: var(--text-base);
 }
 
-.topbar__account[aria-current="page"] .avatar {
+.topbar__account[aria-current] .avatar {
   outline: var(--rim-width) solid var(--success);
   outline-offset: 2px;
 }
@@ -619,6 +620,61 @@ input[type="checkbox"]:checked {
 
 .settings__logout {
   margin-top: var(--space-xl);
+}
+
+/* Task bar: Cancel at the left, where iPhone forms put it, and the app's name in the middle. */
+.topbar--task {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+}
+
+.topbar__cancel {
+  justify-self: start;
+}
+
+.rows {
+  margin: 0;
+  list-style: none;
+}
+
+.section-label + .plate.rows {
+  padding: calc(var(--space-s) + var(--overlap)) var(--space-l) var(--space-s);
+}
+
+.rows > li + li {
+  border-top: var(--rim-width) dashed var(--line);
+}
+
+.rows a,
+.rows__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-m);
+  min-height: 3rem;
+  color: var(--text);
+  font-family: var(--font-round);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.rows a:hover {
+  color: var(--link);
+}
+
+.rows__chev {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: var(--text-lg);
+  line-height: 1;
+}
+
+.rows a.rows__new {
+  color: var(--link);
+}
+
+.space__default {
+  margin-top: var(--space-l);
 }
 
 .avatar {
@@ -769,6 +825,10 @@ input[type="checkbox"]:checked {
 
 .section-label + .plate {
   padding-top: calc(var(--space-xl) + var(--overlap));
+}
+
+.section-label:not(:first-child) {
+  margin-top: var(--space-2xl);
 }
 
 .plate > :first-child {

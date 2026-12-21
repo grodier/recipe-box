@@ -6,6 +6,8 @@ Amended (2026-12-17, #86): log-in and sign-up now send you straight to your defa
 
 Amended (2026-12-21, #60): you land on Recipes, `/recipes`, which shows every space you're in, with recipes sharing a link shown as one. Sign-up, log-in and `/` each redirect straight to `/recipes`, so no one function decides where you land any more. A space's own Recipes page, `/spaces/<key>/recipes`, is gone, with no redirect: the app has no users whose links it would break. `/spaces/<key>` is now only the start of its records' addresses, not a page, until #56 gives it one. A shared space's key is its TID.
 
+Amended (2026-12-21, #56): `/spaces/<key>` is the space's page, under Settings, and `/spaces/self` is Personal's.
+
 ## Context
 #1 gave each person one household. Two people who signed up before inviting each other had no clean way to join, and nobody could be in a household and a recipe club at once. atproto's Spaces proposal (bluesky-social/proposals 0016) now defines personal spaces and member spaces. Each record lives in its author's own storage, in exactly one space, and only its author can change it.
 

@@ -4,20 +4,21 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/grodier/recipe-box/internal/account"
 	"github.com/grodier/recipe-box/internal/space"
 	"github.com/grodier/recipe-box/internal/tid"
+	"github.com/grodier/recipe-box/internal/validator"
 )
-
-// Why: a function, not the constant, so #56 can return the space you chose
-// as your default.
-func defaultSpaceKey(*http.Request) string {
-	return space.PersonalKey
-}
 
 func keyInAddress(r *http.Request) string {
 	return chi.URLParam(r, "key")
+}
+
+func spacePath(key string) string {
+	return "/spaces/" + key
 }
 
 func addRecipePath(key string) string {
@@ -72,4 +73,101 @@ func (s *Server) loadSpace(key func(*http.Request) string) func(http.Handler) ht
 
 func (s *Server) homeHandler(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/recipes", http.StatusSeeOther)
+}
+
+type spaceForm struct {
+	TID     tid.TID
+	Name    string
+	Default bool
+	validator.Validator
+}
+
+type newSpacePage struct {
+	appPage
+	Form spaceForm
+}
+
+func (s *Server) newSpaceHandler(w http.ResponseWriter, r *http.Request) {
+	page := newAppPage(r, pageUnder(navSettings))
+	spaces, err := s.spaces.List(r.Context(), page.Account.ID)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	// Why: your first shared space usually becomes where your things go, but
+	// a later one shouldn't take over unless you say so.
+	onlyPersonal := len(spaces) == 1
+	form := spaceForm{TID: tid.New(), Default: onlyPersonal}
+	s.render(w, r, http.StatusOK, "new_space.html", newSpacePage{appPage: page, Form: form})
+}
+
+func (s *Server) newSpaceFormHandler(w http.ResponseWriter, r *http.Request) {
+	page := newAppPage(r, pageUnder(navSettings))
+	if err := parseForm(w, r); err != nil {
+		formError(w, err)
+		return
+	}
+	id, err := tid.Parse(r.PostForm.Get("tid"))
+	if err != nil {
+		http.Error(w, "That form couldn't be read.", http.StatusBadRequest)
+		return
+	}
+	form := spaceForm{TID: id, Name: strings.TrimSpace(r.PostForm.Get("name")), Default: r.PostForm.Get("default") == "yes"}
+	form.CheckField(validator.NotBlank(form.Name), "name", "Give the space a name.")
+	form.CheckField(validator.MaxChars(form.Name, 100), "name", "Make the name 100 characters or fewer.")
+	if !form.Valid() {
+		s.render(w, r, http.StatusUnprocessableEntity, "new_space.html", newSpacePage{appPage: page, Form: form})
+		return
+	}
+
+	err = s.spaces.CreateShared(r.Context(), page.Account.ID, id, form.Name, form.Default)
+	if errors.Is(err, space.ErrDuplicateTID) {
+		// Why: the same person saving the same form again, after a double
+		// tap or a retry, gets the space they already made.
+		_, err := s.spaceByKey(r, string(id))
+		if err == nil {
+			http.Redirect(w, r, spacePath(string(id)), http.StatusSeeOther)
+			return
+		}
+		if !errors.Is(err, space.ErrNotFound) {
+			s.serverError(w, r, err)
+			return
+		}
+		form.TID = tid.New()
+		form.AddNonFieldError("That didn't save. Please save again.")
+		s.render(w, r, http.StatusConflict, "new_space.html", newSpacePage{appPage: page, Form: form})
+		return
+	}
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	http.Redirect(w, r, spacePath(string(id)), http.StatusSeeOther)
+}
+
+type spacePage struct {
+	appPage
+	Members []account.Account
+}
+
+func (s *Server) spaceHandler(w http.ResponseWriter, r *http.Request) {
+	page := spacePage{appPage: newAppPage(r, pageUnder(navSettings))}
+	if page.Space.Kind == space.Shared {
+		var err error
+		page.Members, err = s.spaces.Members(r.Context(), page.Space.ID)
+		if err != nil {
+			s.serverError(w, r, err)
+			return
+		}
+	}
+	s.render(w, r, http.StatusOK, "space.html", page)
+}
+
+func (s *Server) makeDefaultHandler(w http.ResponseWriter, r *http.Request) {
+	page := newAppPage(r, pageUnder(navSettings))
+	if err := s.spaces.SetDefault(r.Context(), page.Account.ID, page.Space.ID); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	http.Redirect(w, r, spacePath(page.Space.Key), http.StatusSeeOther)
 }

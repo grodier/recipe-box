@@ -48,6 +48,19 @@ const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Pag
     },
   },
   { name: "settings", status: 200, loggedIn: true, open: (page) => page.goto("/settings") },
+  { name: "new-space", status: 200, loggedIn: true, open: (page) => page.goto("/spaces/new") },
+  { name: "new-space-error", status: 422, loggedIn: true, open: (page) => submit(page, "/spaces/new", { name: "" }) },
+  {
+    name: "space",
+    status: 200,
+    loggedIn: true,
+    open: async (page) => {
+      await page.goto("/settings");
+      await page.getByRole("link", { name: /^Rodier kitchen/ }).click();
+      await page.waitForLoadState("load");
+    },
+  },
+  { name: "space-personal", status: 200, loggedIn: true, open: (page) => page.goto("/spaces/self") },
   { name: "calendar", status: 200, loggedIn: true, open: (page) => page.goto("/calendar") },
   { name: "discover", status: 200, loggedIn: true, open: (page) => page.goto("/discover") },
 ];
@@ -105,6 +118,7 @@ try {
     for (const p of PAGES.filter((p) => !p.loggedIn)) await capture(page, p, width);
     await logInSample(page);
     await saveSampleRecipes(page);
+    await saveSampleSpace(page);
     for (const p of PAGES.filter((p) => p.loggedIn)) await capture(page, p, width);
     await context.close();
   }
@@ -189,6 +203,13 @@ async function saveSampleRecipes(page: Page) {
   const saved = await Promise.all(oldestFirst.map((r) => page.getByRole("link", { name: r.title }).count()));
   if (saved.every((n) => n > 0)) return;
   for (const r of oldestFirst) await submit(page, "/spaces/self/recipes/new", r);
+}
+
+// Why: an earlier width or run may have made the sample space.
+async function saveSampleSpace(page: Page) {
+  await page.goto("/settings");
+  if ((await page.getByRole("link", { name: /^Rodier kitchen/ }).count()) > 0) return;
+  await submit(page, "/spaces/new", { name: "Rodier kitchen" });
 }
 
 // Playwright's own Chromium, downloaded if missing; where the download is

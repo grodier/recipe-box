@@ -2,11 +2,15 @@ package psql
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"io"
 	"log/slog"
 	"slices"
+	"strings"
 	"testing"
 
+	"github.com/grodier/recipe-box/internal/account"
 	"github.com/grodier/recipe-box/internal/psql/psqltest"
 	"github.com/grodier/recipe-box/internal/space"
 	"github.com/grodier/recipe-box/internal/tid"
@@ -184,5 +188,155 @@ func TestSpacesMigrationGivesExistingAccountsAPersonalSpace(t *testing.T) {
 	}
 	if len(members) != 1 || members[0] != id {
 		t.Errorf("an account made before the migration has personal space members %v after it, want only %s", members, id)
+	}
+}
+
+func defaultOf(t *testing.T, store *SpaceStore, accountID string) string {
+	t.Helper()
+	spaces, err := store.List(context.Background(), accountID)
+	if err != nil {
+		t.Fatalf("List() error = %v", err)
+	}
+	var defaults []string
+	for _, sp := range spaces {
+		if sp.Default {
+			defaults = append(defaults, sp.Name)
+		}
+	}
+	if len(defaults) != 1 {
+		t.Fatalf("List() marks %q as the default, want exactly one", defaults)
+	}
+	return defaults[0]
+}
+
+func TestSpaceStoreDefaultSpace(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	db := psqltest.NewDB(t)
+	store := &SpaceStore{DB: db}
+	newAccount := func(name string) string {
+		t.Helper()
+		id, err := (&AccountStore{DB: db}).CreateWithPassword(ctx, name, uniqueEmail(), "correct horse battery")
+		if err != nil {
+			t.Fatal(err)
+		}
+		deleteAccount(t, db, id)
+		return id
+	}
+	newSpace := func(accountID, name string, makeDefault bool) (id string, key tid.TID) {
+		t.Helper()
+		key = tid.New()
+		if err := store.CreateShared(ctx, accountID, key, name, makeDefault); err != nil {
+			t.Fatalf("CreateShared(%q) error = %v", name, err)
+		}
+		t.Cleanup(func() {
+			if _, err := db.Exec(`DELETE FROM spaces WHERE tid = $1`, key); err != nil {
+				t.Errorf("delete shared space: %v", err)
+			}
+		})
+		if err := db.QueryRow(`SELECT id FROM spaces WHERE tid = $1`, key).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		return id, key
+	}
+
+	ada := newAccount("Ada")
+	if got := defaultOf(t, store, ada); got != "Personal" {
+		t.Errorf("a new account's default is %q, want Personal", got)
+	}
+
+	newSpace(ada, "Club", false)
+	if got := defaultOf(t, store, ada); got != "Personal" {
+		t.Errorf("after creating a shared space without making it the default, the default is %q, want Personal", got)
+	}
+	kitchen, kitchenKey := newSpace(ada, "Rodier kitchen", true)
+	if got := defaultOf(t, store, ada); got != "Rodier kitchen" {
+		t.Errorf("after creating a shared space as the default, the default is %q, want it", got)
+	}
+	if err := store.CreateShared(ctx, ada, kitchenKey, "Again", true); !errors.Is(err, space.ErrDuplicateTID) {
+		t.Errorf("CreateShared() with a TID in use = %v, want space.ErrDuplicateTID", err)
+	}
+
+	spaces, err := store.List(ctx, ada)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.SetDefault(ctx, ada, spaces[0].ID); err != nil {
+		t.Fatalf("SetDefault(Personal) error = %v", err)
+	}
+	if got := defaultOf(t, store, ada); got != "Personal" {
+		t.Errorf("after SetDefault(Personal), the default is %q", got)
+	}
+	var stored sql.NullString
+	if err := db.QueryRow(`SELECT default_space_id FROM accounts WHERE id = $1`, ada).Scan(&stored); err != nil {
+		t.Fatal(err)
+	}
+	if stored.Valid {
+		t.Errorf("SetDefault(Personal) stored %q, want NULL, the one way Personal is stored", stored.String)
+	}
+
+	alex := newAccount("Alex")
+	theirs, _ := newSpace(alex, "Alex's own", true)
+	err = store.SetDefault(ctx, ada, theirs)
+	if e := pq.As(err, pqerror.ForeignKeyViolation); e == nil || e.Constraint != "default_space_is_one_of_yours" {
+		t.Errorf("SetDefault() to a space Ada isn't in = %v, want default_space_is_one_of_yours refusing it", err)
+	}
+	if err := store.SetDefault(ctx, ada, "00000000-0000-0000-0000-000000000000"); !errors.Is(err, space.ErrNotFound) {
+		t.Errorf("SetDefault() to no space = %v, want space.ErrNotFound", err)
+	}
+	alexsSpaces, err := store.List(ctx, alex)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = store.SetDefault(ctx, ada, alexsSpaces[0].ID)
+	if e := pq.As(err, pqerror.ForeignKeyViolation); e == nil || e.Constraint != "default_space_is_one_of_yours" {
+		t.Errorf("SetDefault() to Alex's Personal = %v, want default_space_is_one_of_yours refusing it", err)
+	}
+
+	if err := store.SetDefault(ctx, ada, kitchen); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`DELETE FROM space_members WHERE space_id = $1 AND account_id = $2`, kitchen, ada); err != nil {
+		t.Fatal(err)
+	}
+	if got := defaultOf(t, store, ada); got != "Personal" {
+		t.Errorf("after leaving her default space, Ada's default is %q, want Personal", got)
+	}
+	if _, err := db.Exec(`DELETE FROM accounts WHERE id = $1`, alex); err != nil {
+		t.Errorf("deleting an account whose default is a shared space: %v", err)
+	}
+}
+
+func TestSpaceStoreMembersInTheOrderTheyJoined(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	db := psqltest.NewDB(t)
+	var ids []string
+	for _, name := range []string{"Zed", "Ada"} {
+		id, err := (&AccountStore{DB: db}).CreateWithPassword(ctx, name, uniqueEmail(), "correct horse battery")
+		if err != nil {
+			t.Fatal(err)
+		}
+		deleteAccount(t, db, id)
+		ids = append(ids, id)
+	}
+	spaceID, _ := psqltest.NewSharedSpace(t, db, "Home", ids...)
+
+	got, err := (&SpaceStore{DB: db}).Members(ctx, spaceID)
+	if err != nil {
+		t.Fatalf("Members() error = %v", err)
+	}
+	want := []account.Account{{ID: ids[0], Name: "Zed"}, {ID: ids[1], Name: "Ada"}}
+	if !slices.Equal(got, want) {
+		t.Errorf("Members() = %+v, want %+v", got, want)
+	}
+}
+
+func TestSharedSpaceNameLength(t *testing.T) {
+	t.Parallel()
+	db := psqltest.NewDB(t)
+	_, err := db.Exec(`INSERT INTO spaces (kind, tid, name) VALUES ('shared', $1, $2)`, string(tid.New()), strings.Repeat("é", 101))
+	if e := pq.As(err, pqerror.CheckViolation); e == nil || e.Constraint != "space_name_length" {
+		t.Errorf("a name of 101 characters: got %v, want space_name_length refusing it", err)
 	}
 }

@@ -121,13 +121,28 @@ func (p page) wantAccount(t *testing.T, name string) {
 	}
 }
 
-func (p page) formValue(t *testing.T, name string) string {
+func (p page) input(t *testing.T, name string) *xhtml.Node {
 	t.Helper()
 	in := find(p.doc(t), func(n *xhtml.Node) bool { return n.Data == "input" && attr(n, "name") == name })
 	if in == nil {
 		t.Fatalf("%s has no input named %q:\n%s", p.path, name, p.body)
 	}
-	return attr(in, "value")
+	return in
+}
+
+func (p page) formValue(t *testing.T, name string) string {
+	t.Helper()
+	return attr(p.input(t, name), "value")
+}
+
+func (p page) checked(t *testing.T, name string) bool {
+	t.Helper()
+	for _, a := range p.input(t, name).Attr {
+		if a.Key == "checked" {
+			return true
+		}
+	}
+	return false
 }
 
 func (p page) fieldError(t *testing.T, name string) string {
@@ -156,4 +171,25 @@ func byline(t *testing.T, p page) string {
 		t.Fatalf("%s doesn't say when the recipe was added:\n%s", p.path, p.body)
 	}
 	return strings.Join(strings.Fields(textOf(added.Parent)), " ")
+}
+
+// Why: returns nil rather than failing, so a test can check that a page
+// lacks the list.
+func listAfter(t *testing.T, p page, heading string) *xhtml.Node {
+	t.Helper()
+	h := find(p.doc(t), func(n *xhtml.Node) bool {
+		return n.Data == "h2" && strings.TrimSpace(textOf(n)) == heading
+	})
+	if h == nil {
+		return nil
+	}
+	for n := h.NextSibling; n != nil; n = n.NextSibling {
+		if n.Type == xhtml.ElementNode {
+			if n.Data == "ul" {
+				return n
+			}
+			return nil
+		}
+	}
+	return nil
 }

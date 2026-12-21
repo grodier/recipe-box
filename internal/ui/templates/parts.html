@@ -23,8 +23,26 @@
     </section>
 
     <section>
+      <h2>Task bar</h2>
+      <p class="hint">Takes the top bar's place on a form that is its own task, like New shared space. Cancel goes back to where the form was opened. There's no tab bar or avatar.</p>
+      {{template "taskbar" "/dev/parts"}}
+    </section>
+
+    <section>
       <h2>Account plate</h2>
       {{template "account" .SettingsPage.Account}}
+    </section>
+
+    <section>
+      <h2>Rows</h2>
+      <p class="hint">One-line links on a plate, like Your spaces on Settings. A chip marks your default space.</p>
+      {{template "your-spaces" .Spaces}}
+      <p class="hint">Without links, as a shared space's members.</p>
+      <h3 class="section-label">Members</h3>
+      <ul class="plate rows">
+        <li class="rows__item"><span class="avatar" aria-hidden="true">S</span>Sam (you)</li>
+        <li class="rows__item"><span class="avatar" aria-hidden="true">A</span>Alex</li>
+      </ul>
     </section>
 
     <section>

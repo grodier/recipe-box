@@ -2,8 +2,11 @@ package server
 
 import (
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/grodier/recipe-box/internal/psql/psqltest"
 
 	xhtml "golang.org/x/net/html"
 )
@@ -51,4 +54,38 @@ func TestTopBarAndSettings(t *testing.T) {
 	b.post(attr(form, "action"), nil).wantAt(t, "/login")
 	b.get("/settings").wantAt(t, "/login")
 	b.get("/spaces/self/recipes/new").wantAt(t, "/login")
+}
+
+func yourSpaces(t *testing.T, b *browser) []string {
+	t.Helper()
+	p := b.get("/settings")
+	list := listAfter(t, p, "Your spaces")
+	if list == nil {
+		t.Fatalf("Settings has no Your spaces list:\n%s", p.body)
+	}
+	var rows []string
+	for _, a := range findAll(list, tag("a")) {
+		rows = append(rows, screenReaderText(a)+" "+attr(a, "href"))
+	}
+	return rows
+}
+
+func TestYourSpacesOnSettings(t *testing.T) {
+	b, ada := signedUpWithID(t, "Ada")
+	want := []string{"Personal, your default space /spaces/self", "New shared space /spaces/new"}
+	if got := yourSpaces(t, b); !slices.Equal(got, want) {
+		t.Errorf("Your spaces for a new account:\n%q\nwant\n%q", got, want)
+	}
+
+	_, alex := signedUpWithID(t, "Alex")
+	_, club := psqltest.NewSharedSpace(t, psqltest.NewDB(t), "recipe club", ada, alex)
+	psqltest.NewSharedSpace(t, psqltest.NewDB(t), "Alex's own", alex)
+	want = []string{
+		"Personal, your default space /spaces/self",
+		"recipe club /spaces/" + club,
+		"New shared space /spaces/new",
+	}
+	if got := yourSpaces(t, b); !slices.Equal(got, want) {
+		t.Errorf("Your spaces:\n%q\nwant Personal, then each shared space Ada is in, then New shared space:\n%q", got, want)
+	}
 }

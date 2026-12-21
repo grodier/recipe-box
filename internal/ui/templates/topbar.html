@@ -13,6 +13,14 @@
   </header>
 {{end}}
 
+{{/* A task, like a form, has Cancel in place of the tabs and your avatar. The data is Cancel's address. */}}
+{{define "taskbar"}}
+  <header class="topbar topbar--task">
+    <a class="btn btn--secondary topbar__cancel" href="{{.}}">Cancel</a>
+    <span class="topbar__brand">{{template "logo"}}<span>Recipe box</span></span>
+  </header>
+{{end}}
+
 {{define "tabbar"}}
   <nav class="tabbar" aria-label="Main">
     <a href="/recipes"{{with .AriaCurrent "recipes"}} aria-current="{{.}}"{{end}}><span class="tabbar__pill">{{template "icon-recipes"}}</span>Recipes</a>
@@ -36,3 +44,5 @@
 {{define "icon-calendar"}}<svg class="icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5" /><path d="M3 10h18M8 3v4M16 3v4" /><path d="M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01" /></svg>{{end}}
 
 {{define "icon-discover"}}<svg class="icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M15.5 8.5l-2 5-5 2 2-5z" /></svg>{{end}}
+
+{{define "icon-plus"}}<svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>{{end}}
