@@ -182,16 +182,6 @@ func TestRecipesFilteredToOneSpace(t *testing.T) {
 	if add := find(p.doc(t), linkTo("/spaces/"+k.key+"/recipes/new")); add == nil {
 		t.Errorf("filtered to the kitchen, Add recipe doesn't add to it:\n%s", p.body)
 	}
-
-	for from, to := range map[string]string{
-		"/spaces/self/recipes":          "/recipes?space=self",
-		"/spaces/self":                  "/recipes?space=self",
-		"/spaces/" + k.key + "/recipes": "/recipes?space=" + k.key,
-	} {
-		if status, got := k.b.unfollowed(http.MethodGet, from, nil); status != http.StatusSeeOther || got != to {
-			t.Errorf("%s answers %d to %q, want 303 to %s", from, status, got, to)
-		}
-	}
 }
 
 func TestRecipesInOneSpaceHasNoFilterOrLabels(t *testing.T) {

@@ -72,7 +72,7 @@ func (s *Server) recipesHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if len(spaces) > 1 {
-		data.Filter = append(data.Filter, spaceChoice{Name: "All", Path: recipesPath, Current: page.Space.Key == ""})
+		data.Filter = append(data.Filter, spaceChoice{Name: "All", Path: "/recipes", Current: page.Space.Key == ""})
 		for _, sp := range spaces {
 			data.Filter = append(data.Filter, spaceChoice{Name: sp.Name, Path: filteredRecipesPath(sp.Key), Current: sp.Key == page.Space.Key})
 		}

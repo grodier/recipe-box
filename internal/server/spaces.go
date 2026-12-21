@@ -21,10 +21,8 @@ func keyInAddress(r *http.Request) string {
 	return chi.URLParam(r, "key")
 }
 
-const recipesPath = "/recipes"
-
 func filteredRecipesPath(key string) string {
-	return recipesPath + "?space=" + url.QueryEscape(key)
+	return "/recipes?space=" + url.QueryEscape(key)
 }
 
 func spaceRecipesPath(key string) string {
@@ -82,11 +80,5 @@ func (s *Server) loadSpace(key func(*http.Request) string) func(http.Handler) ht
 }
 
 func (s *Server) homeHandler(w http.ResponseWriter, r *http.Request) {
-	http.Redirect(w, r, recipesPath, http.StatusSeeOther)
-}
-
-// Why: a space's own Recipes page became Recipes filtered to it, so old
-// links and bookmarks still open that space's recipes.
-func (s *Server) spaceRedirectHandler(w http.ResponseWriter, r *http.Request) {
-	http.Redirect(w, r, filteredRecipesPath(currentSpace(r).Key), http.StatusSeeOther)
+	http.Redirect(w, r, "/recipes", http.StatusSeeOther)
 }

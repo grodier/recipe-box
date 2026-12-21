@@ -36,3 +36,8 @@ How this repo's Go and templates are written. Review checks them, since no linte
 
 8. **Page tests find elements by what they do:** a link's `href` (`linkTo`), a form's button text, what a screen reader hears (`screenReaderText`). Not by class names, element order or ids added for the test. The HTML helpers live in `internal/server/html_test.go`; add new ones there.
    *Why:* tests should fail when behaviour breaks and survive a markup change that keeps it. *Source:* PR #81, review pass; Settings finds Log out by its text, so more forms can join the page.
+
+## Paths
+
+9. **Write a fixed path as a literal**, as in `http.Redirect(w, r, "/recipes", http.StatusSeeOther)` and `href="/calendar"`. Only a path built from values gets a function, like `recipePath(key, id)`. Don't name one path with a constant.
+   *Why:* the reader sees where a link or redirect goes without looking up a name, and a constant for one route asks for a constant for every route. *Source:* PR #113, review.

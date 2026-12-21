@@ -81,9 +81,9 @@ func TestUnknownSpacesAnswer404(t *testing.T) {
 	_, alexs := psqltest.NewSharedSpace(t, psqltest.NewDB(t), "Alex's kitchen", alex)
 
 	for _, path := range []string{
-		"/spaces/someone/recipes", "/spaces/someone", "/spaces/Self/recipes", "/spaces//recipes",
+		"/spaces/someone/recipes/new", "/spaces/Self/recipes/new", "/spaces//recipes/new",
 		"/recipes?space=someone", "/recipes?space=Self", "/recipes?space=",
-		"/spaces/" + alexs + "/recipes", "/recipes?space=" + alexs,
+		"/spaces/" + alexs + "/recipes/new", "/recipes?space=" + alexs,
 	} {
 		if status, _ := b.unfollowed(http.MethodGet, path, nil); status != http.StatusNotFound {
 			t.Errorf("%s answers %d, want 404", path, status)

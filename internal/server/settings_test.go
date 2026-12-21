@@ -50,5 +50,5 @@ func TestTopBarAndSettings(t *testing.T) {
 	}
 	b.post(attr(form, "action"), nil).wantAt(t, "/login")
 	b.get("/settings").wantAt(t, "/login")
-	b.get("/spaces/self").wantAt(t, "/login")
+	b.get("/spaces/self/recipes/new").wantAt(t, "/login")
 }
