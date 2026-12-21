@@ -238,8 +238,8 @@ func (s *Server) addRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, recipePath(sp.Key, id), http.StatusSeeOther)
 }
 
-// Why: from comes from the address, so Cancel only goes to a Recipes list
-// you can open; anything else could send it off the site.
+// Why: from comes from the address, so it's only ever a Recipes list you
+// can open; anything else could send the back link and Cancel off the site.
 func knownFrom(from string, spaces []space.Space) string {
 	if key, ok := strings.CutPrefix(from, "/recipes?space="); ok {
 		if sp, err := findSpace(spaces, key); err == nil {

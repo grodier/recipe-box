@@ -90,30 +90,6 @@ func startingSpace(t *testing.T, p page) (key string, shown bool) {
 	return "", true
 }
 
-func cancelLink(t *testing.T, p page) string {
-	t.Helper()
-	save := find(p.doc(t), func(n *xhtml.Node) bool {
-		return n.Data == "button" && attr(n, "type") == "submit" && strings.TrimSpace(textOf(n)) == "Save"
-	})
-	if save == nil {
-		t.Fatalf("%s has no Save button:\n%s", p.path, p.body)
-	}
-	cancel := find(save.Parent, func(n *xhtml.Node) bool { return n.Data == "a" && strings.TrimSpace(textOf(n)) == "Cancel" })
-	if cancel == nil {
-		t.Fatalf("%s has no Cancel beside Save:\n%s", p.path, p.body)
-	}
-	return attr(cancel, "href")
-}
-
-func backLink(t *testing.T, p page) (href, text string) {
-	t.Helper()
-	back := find(find(p.doc(t), tag("main")), tag("a"))
-	if back == nil || attr(back, "class") != "back" {
-		t.Fatalf("%s doesn't start with a back link:\n%s", p.path, p.body)
-	}
-	return attr(back, "href"), strings.TrimSpace(textOf(back))
-}
-
 func (b *browser) addRecipe(t *testing.T, title, link string) string {
 	t.Helper()
 	id := b.openAddRecipe(t, "/recipes").formValue(t, "tid")
@@ -274,8 +250,8 @@ func TestAddRecipeWithAndWithoutALink(t *testing.T) {
 	if h1 := find(p.doc(t), tag("h1")); strings.TrimSpace(textOf(h1)) != "Chicken thighs with lemon" {
 		t.Errorf("heading is %q, want the title", textOf(h1))
 	}
-	if back := find(find(p.doc(t), tag("main")), linkTo("/recipes")); back == nil || strings.TrimSpace(textOf(back)) != "Recipes" {
-		t.Errorf("the recipe page has no back link to Recipes:\n%s", p.body)
+	if href, text := backLink(t, p); href != "/recipes" || text != "Recipes" {
+		t.Errorf("the recipe page's back link is %q to %q, want Recipes to /recipes", text, href)
 	}
 	wantAdded(t, p, "bonappetit.com · ")
 	if site := find(p.doc(t), linkTo("https://www.bonappetit.com/recipe/lemon-chicken")); site == nil || textOf(site) != "bonappetit.com" {
@@ -509,9 +485,6 @@ func TestAddRecipeSpaceStartsOnTheFilteredSpaceElseYourDefault(t *testing.T) {
 		if got := cancelLink(t, form); got != tt.recipes {
 			t.Errorf("from %s, Cancel goes to %q, want back there", tt.recipes, got)
 		}
-		if got, _ := backLink(t, form); got != tt.recipes {
-			t.Errorf("from %s, the back link goes to %q, want back there", tt.recipes, got)
-		}
 	}
 
 	id := b.openAddRecipe(t, "/recipes").formValue(t, "tid")
@@ -554,6 +527,9 @@ func TestAddRecipeCancelGoesBackWhereItWasOpened(t *testing.T) {
 			p.wantAt(t, "/recipes/new")
 			if got := cancelLink(t, p); got != tt.want {
 				t.Errorf("Cancel goes to %q, want %q", got, tt.want)
+			}
+			if got, _ := backLink(t, p); got != tt.want {
+				t.Errorf("the back link goes to %q, want %q", got, tt.want)
 			}
 			again := b.post("/recipes/new", url.Values{"space": {"self"}, "tid": {p.formValue(t, "tid")}, "title": {""}, "from": {p.formValue(t, "from")}})
 			if again.status != http.StatusUnprocessableEntity {

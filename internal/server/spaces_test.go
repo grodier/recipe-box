@@ -224,9 +224,8 @@ func TestASpacesPage(t *testing.T) {
 		p := b.get(path)
 		p.wantAt(t, path)
 		p.wantBars(t, "", "", "true")
-		main := find(p.doc(t), tag("main"))
-		if back := find(main, tag("a")); back == nil || attr(back, "href") != "/settings" || screenReaderText(back) != "Settings" {
-			t.Errorf("%s doesn't start with a back link to Settings:\n%s", path, p.body)
+		if href, text := backLink(t, p); href != "/settings" || text != "Settings" {
+			t.Errorf("%s's back link is %q to %q, want Settings to /settings", path, text, href)
 		}
 	}
 
