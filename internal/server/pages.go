@@ -9,12 +9,10 @@ import (
 )
 
 type appPage struct {
-	Account account.Account
-	Space   space.Space
-	Section string
-	// Why: a page under a tab, like a recipe under Recipes, marks the tab
-	// "true", not "page".
-	Under       bool
+	Account     account.Account
+	Space       space.Space
+	Section     string
+	UnderTab    bool
 	RecipesPath string
 }
 
@@ -23,11 +21,14 @@ func newAppPage(r *http.Request, section string) appPage {
 	return appPage{Account: a, Space: currentSpace(r), Section: section, RecipesPath: landingPath(r)}
 }
 
+// Current is the aria-current value for a link to section: "page" on its
+// own page, "true" on a page under it, like a recipe under Recipes, and
+// empty elsewhere.
 func (p appPage) Current(section string) string {
 	switch {
 	case p.Section != section:
 		return ""
-	case p.Under:
+	case p.UnderTab:
 		return "true"
 	default:
 		return "page"

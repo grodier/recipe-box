@@ -62,8 +62,9 @@ func TestTabsMarkWhereYouAre(t *testing.T) {
 }
 
 func TestComingSoon(t *testing.T) {
+	soon := []struct{ name, path string }{{"Calendar", "/calendar"}, {"Discover", "/discover"}}
 	b := signedUp(t, "Ada")
-	for _, tab := range tabs[1:] {
+	for _, tab := range soon {
 		p := b.get(tab.path)
 		p.wantAt(t, tab.path)
 		p.wantText(t, "<title>"+tab.name+" - Recipe box</title>")
@@ -71,13 +72,13 @@ func TestComingSoon(t *testing.T) {
 			t.Errorf("%s has no h1 saying %s:\n%s", tab.path, tab.name, p.body)
 		}
 		p.wantText(t, "Coming soon")
-		if back := find(p.doc(t), func(n *xhtml.Node) bool { return attr(n, "class") == "back" }); back != nil {
+		if back := find(find(p.doc(t), tag("main")), tag("a")); back != nil {
 			t.Errorf("%s has a back link; pages the tabs link to have none:\n%s", tab.path, p.body)
 		}
 	}
 
 	out := newBrowser(t, "")
-	for _, tab := range tabs[1:] {
+	for _, tab := range soon {
 		out.get(tab.path).wantAt(t, "/login")
 	}
 }

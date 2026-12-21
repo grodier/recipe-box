@@ -482,8 +482,7 @@ input[type="checkbox"]:checked {
   display: none;
 }
 
-/* Below 768px the tabs sit at the foot of the screen, edged by the ink rim.
-   The page pads its foot so the last row scrolls clear of them. */
+/* Below 768px. The page pads its foot so the last row scrolls clear of it. */
 .tabbar {
   position: fixed;
   right: 0;
@@ -673,6 +672,20 @@ input[type="checkbox"]:checked {
     display: none;
   }
 
+  .parts .tabbar {
+    display: grid;
+  }
+
+  /* The parts page's bars sit in the column, so they lose the names. */
+  .parts .topbar :is(.topbar__brand span, .topbar__name) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   .topbar__brand {
     min-height: 64px;
     font-size: var(--text-lg);
@@ -727,22 +740,10 @@ input[type="checkbox"]:checked {
   }
 }
 
-/* Tablets: the names go so the bar fits; the logo and avatar stay. The parts
-   page's bars sit in the column, so they always lose the names. */
+/* Tablets: the names go so the bar fits. */
 @media (min-width: 48rem) and (max-width: 63.9375rem) {
   .topbar__brand span,
   .topbar__name {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-
-@media (min-width: 48rem) {
-  .parts .topbar :is(.topbar__brand span, .topbar__name) {
     position: absolute;
     width: 1px;
     height: 1px;

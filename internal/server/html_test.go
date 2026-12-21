@@ -103,10 +103,6 @@ func tag(name string) func(*xhtml.Node) bool {
 	return func(n *xhtml.Node) bool { return n.Data == name }
 }
 
-func backLink(n *xhtml.Node) *xhtml.Node {
-	return find(n, func(n *xhtml.Node) bool { return n.Data == "a" && attr(n, "class") == "back" })
-}
-
 func linkTo(href string) func(*xhtml.Node) bool {
 	return func(n *xhtml.Node) bool { return n.Data == "a" && attr(n, "href") == href }
 }
