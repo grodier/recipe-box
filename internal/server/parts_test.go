@@ -32,7 +32,7 @@ func TestPartsPage(t *testing.T) {
 			"Only you can see this space.", "Chicken thighs with lemon", "Password", "At least 8 characters.", "Sort by", "Last cooked",
 			"What you changed", "Who cooked", "Sam", "Alex", `href="/settings"`, `aria-current="page"`, `id="account-plate-name"`,
 			"Your note", "4.5 stars from 6 people", "No stars", "Personal", "Thursday 12 March · cooked by Sam and Alex",
-			"Best version yet.", "Too salty.", "Add recipe", "added by Sam",
+			"Best version yet.", "Too salty.", "Add recipe", "added by Sam", `class="tabbar"`, `href="/calendar"`, `href="/discover"`,
 		} {
 			if !strings.Contains(page, part) {
 				t.Errorf("parts page lacks %s", part)

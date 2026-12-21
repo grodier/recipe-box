@@ -15,9 +15,6 @@ func TestSignUpCreatesPersonalSpace(t *testing.T) {
 
 	p := b.post("/signup", url.Values{"name": {"Ada Lovelace"}, "email": {email}, "password": {pw}})
 	p.wantAt(t, "/spaces/self/recipes")
-	if space := find(topBar(t, p), linkTo("/")); space == nil || strings.TrimSpace(textOf(space)) != "Personal" {
-		t.Errorf("top bar doesn't name the space Personal:\n%s", p.body)
-	}
 	if strings.Contains(p.body, "Members") {
 		t.Errorf("Personal lists members, but only its owner can be in it:\n%s", p.body)
 	}

@@ -41,7 +41,9 @@ func (s *Server) Handler() http.Handler {
 				r.Post("/recipes/new", s.addRecipeFormHandler)
 				r.Get("/recipes/{tid}", s.recipeHandler)
 			})
-			r.With(s.loadSpace(defaultSpaceKey)).Get("/settings", s.settingsHandler)
+			r.Get("/calendar", s.comingSoon(navCalendar, "Calendar"))
+			r.Get("/discover", s.comingSoon(navDiscover, "Discover"))
+			r.Get("/settings", s.settingsHandler)
 		})
 	})
 	return r

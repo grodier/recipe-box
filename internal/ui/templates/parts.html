@@ -10,10 +10,16 @@
 
     <section>
       <h2>Top bar</h2>
-      <p class="hint">On every logged-in page. The avatar opens Settings.</p>
-      {{template "topbar" .SpacePage}}
+      <p class="hint">On every logged-in page. The logo opens Recipes and the avatar opens Settings. From 768px it holds the tabs, and camp green marks where you are.</p>
+      {{template "topbar" .RecipesPage}}
       <p class="hint">On Settings, a camp-green ring marks where you are.</p>
       {{template "topbar" .SettingsPage}}
+    </section>
+
+    <section>
+      <h2>Tab bar</h2>
+      <p class="hint">Fixed to the foot of every logged-in page below 768px. A page under a tab, like a recipe, marks it too.</p>
+      {{template "tabbar" .RecipesPage}}
     </section>
 
     <section>

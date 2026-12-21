@@ -31,6 +31,9 @@ func (p page) element(t *testing.T, id string) (text string, links []string) {
 }
 
 func find(n *xhtml.Node, match func(*xhtml.Node) bool) *xhtml.Node {
+	if n == nil {
+		return nil
+	}
 	for d := range n.Descendants() {
 		if d.Type == xhtml.ElementNode && match(d) {
 			return d
@@ -113,7 +116,7 @@ func (p page) wantAccount(t *testing.T, name string) {
 	if link == nil {
 		t.Fatalf("%s's top bar has no link to /settings:\n%s", p.path, p.body)
 	}
-	if got, want := screenReaderText(link), name+", Settings"; got != want {
+	if got, want := screenReaderText(link), name+": spaces and settings"; got != want {
 		t.Errorf("top bar's settings link says %q, want %q", got, want)
 	}
 }

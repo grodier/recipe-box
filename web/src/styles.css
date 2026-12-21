@@ -141,7 +141,9 @@ a:hover {
   margin: 0;
 }
 
+/* Box sizing and font are set so a link with .btn matches a <button>. */
 .btn {
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -152,6 +154,7 @@ a:hover {
   background: var(--speckle), var(--accent);
   color: var(--accent-text);
   box-shadow: var(--shadow-button);
+  font-family: var(--font-round);
   font-size: var(--text-base);
   font-weight: 800;
   line-height: 1.2;
@@ -431,20 +434,109 @@ input[type="checkbox"]:checked {
   border-bottom: var(--rim);
 }
 
-.topbar__space {
+.topbar__brand {
   display: inline-flex;
   align-items: center;
-  min-width: 0;
+  gap: var(--space-s);
   min-height: var(--tap);
-  padding: 0 var(--space-xs);
-  overflow: hidden;
   color: var(--text);
   font-family: var(--font-round);
   font-size: var(--text-md);
   font-weight: 800;
+  letter-spacing: -0.01em;
   text-decoration: none;
-  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.topbar__brand .logo {
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+
+.logo__card {
+  fill: var(--surface);
+  stroke: var(--border);
+}
+
+.logo__line {
+  stroke: var(--border);
+}
+
+.logo__box {
+  fill: var(--accent);
+  stroke: var(--border);
+}
+
+.logo__lid {
+  fill: var(--label);
+  stroke: var(--border);
+}
+
+.icon {
+  display: block;
+  flex: none;
+}
+
+.topbar__links {
+  display: none;
+}
+
+/* Below 768px this bar is fixed to the foot, so the page pads its foot to keep the last row clear of it. */
+.tabbar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: var(--space-xs) env(safe-area-inset-right) calc(var(--space-xs) + env(safe-area-inset-bottom))
+    env(safe-area-inset-left);
+  background: var(--surface);
+  border-top: var(--rim);
+}
+
+.tabbar a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: var(--tap);
+  padding: var(--space-xs) 0 2px;
+  color: var(--muted);
+  font-family: var(--font-round);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.tabbar__pill {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 2rem;
+  border: var(--rim-width) solid transparent;
+  border-radius: var(--radius-pill);
+}
+
+.tabbar a[aria-current] {
+  color: var(--success);
+  font-weight: 800;
+}
+
+.tabbar a[aria-current] .tabbar__pill {
+  border-color: var(--success);
+  background: var(--success-soft);
+}
+
+.page--app > main {
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+}
+
+.parts .tabbar {
+  position: static;
+  border: var(--rim);
 }
 
 .topbar__account {
@@ -485,6 +577,18 @@ input[type="checkbox"]:checked {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* Narrow phones, or big text: the logo stays, the name goes. */
+@media (max-width: 22.4375rem) {
+  .topbar__brand span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 @media (max-width: 30rem) {
@@ -552,17 +656,96 @@ input[type="checkbox"]:checked {
     );
   }
 
+  /* The logo, three tabs and you need more room than the column, so the bar spans the window. */
   .page--app > .topbar {
-    box-sizing: border-box;
-    width: calc(var(--column) + 2 * var(--rim-width));
-    margin: 0 auto;
-    padding: calc(env(safe-area-inset-top) + var(--space-s)) var(--space-2xl) var(--space-s);
-    border-inline: var(--rim);
+    gap: var(--space-xl);
+    margin: 0;
+    padding: env(safe-area-inset-top) max(var(--space-2xl), calc((100% - 72rem) / 2)) 0;
   }
 
   .page--app > main {
     max-width: var(--column);
     padding: var(--space-2xl) var(--space-2xl) var(--space-3xl);
+  }
+
+  .page--app > .tabbar {
+    display: none;
+  }
+
+  /* The parts page's bars sit in the column, so they lose the names. */
+  .parts .topbar :is(.topbar__brand span, .topbar__name) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .topbar__brand {
+    min-height: 64px;
+    font-size: var(--text-lg);
+  }
+
+  .topbar__brand .logo {
+    width: 36px;
+    height: 36px;
+  }
+
+  .topbar__links {
+    display: flex;
+    align-self: stretch;
+    gap: var(--space-xs);
+  }
+
+  .topbar__links a {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-s);
+    padding: 0 var(--space-m);
+    color: var(--text);
+    font-family: var(--font-round);
+    font-weight: 800;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .topbar__links .icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  .topbar__links a:hover {
+    color: var(--link);
+  }
+
+  .topbar__links a[aria-current] {
+    color: var(--success);
+  }
+
+  .topbar__links a[aria-current]::after {
+    content: "";
+    position: absolute;
+    right: var(--space-s);
+    bottom: calc(-1 * var(--rim-width));
+    left: var(--space-s);
+    height: 4px;
+    border-radius: 2px 2px 0 0;
+    background: var(--success);
+  }
+}
+
+/* Tablets: the names go so the bar fits. */
+@media (min-width: 48rem) and (max-width: 63.9375rem) {
+  .topbar__brand span,
+  .topbar__name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
