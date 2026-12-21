@@ -85,9 +85,8 @@ func TestUnknownSpacesAnswer404(t *testing.T) {
 	_, alexs := psqltest.NewSharedSpace(t, psqltest.NewDB(t), "Alex's kitchen", alex)
 
 	for _, path := range []string{
-		"/spaces/someone/recipes/new", "/spaces/Self/recipes/new", "/spaces//recipes/new",
-		"/recipes?space=someone", "/recipes?space=Self", "/recipes?space=",
-		"/spaces/" + alexs + "/recipes/new", "/recipes?space=" + alexs,
+		"/recipes?space=someone", "/recipes?space=Self", "/recipes?space=", "/recipes?space=" + alexs,
+		"/recipes/new?space=someone", "/recipes/new?space=Self", "/recipes/new?space=", "/recipes/new?space=" + alexs,
 	} {
 		if status, _ := b.unfollowed(http.MethodGet, path, nil); status != http.StatusNotFound {
 			t.Errorf("%s answers %d, want 404", path, status)
@@ -140,7 +139,7 @@ func TestNewSharedSpaceIsYourDefaultIfYouTickIt(t *testing.T) {
 	if got := members(t, p); !slices.Equal(got, []string{"George (you)"}) {
 		t.Errorf("the new space's members are %q, want only George", got)
 	}
-	if add := find(b.get("/recipes").doc(t), linkTo("/spaces/"+kitchen+"/recipes/new")); add == nil {
+	if got, _ := startingSpace(t, b.openAddRecipe(t, "/recipes")); got != kitchen {
 		t.Errorf("Recipes' Add recipe doesn't start on Rodier kitchen, which George made his default")
 	}
 
@@ -160,7 +159,7 @@ func TestNewSharedSpaceIsYourDefaultIfYouTickIt(t *testing.T) {
 	}
 
 	home := b.saveSpace(t, b.get("/spaces/new"), "Home", true)
-	if add := find(b.get("/recipes").doc(t), linkTo("/spaces/"+home+"/recipes/new")); add == nil {
+	if got, _ := startingSpace(t, b.openAddRecipe(t, "/recipes")); got != home {
 		t.Errorf("Recipes' Add recipe doesn't start on Home, saved with the box ticked")
 	}
 }
@@ -168,7 +167,7 @@ func TestNewSharedSpaceIsYourDefaultIfYouTickIt(t *testing.T) {
 func TestNewSharedSpaceUntickedKeepsPersonalYourDefault(t *testing.T) {
 	b := signedUp(t, "George")
 	b.saveSpace(t, b.get("/spaces/new"), "Rodier kitchen", false)
-	if add := find(b.get("/recipes").doc(t), linkTo("/spaces/self/recipes/new")); add == nil {
+	if got, _ := startingSpace(t, b.openAddRecipe(t, "/recipes")); got != "self" {
 		t.Errorf("Recipes' Add recipe doesn't start on Personal after a first space saved unticked")
 	}
 }
@@ -189,7 +188,7 @@ func TestMakeDefault(t *testing.T) {
 		t.Errorf("Personal's page still offers Make default after it was made the default:\n%s", self.body)
 	}
 	self.wantText(t, "Your default space")
-	if add := find(b.get("/recipes").doc(t), linkTo("/spaces/self/recipes/new")); add == nil {
+	if got, _ := startingSpace(t, b.openAddRecipe(t, "/recipes")); got != "self" {
 		t.Errorf("Recipes' Add recipe doesn't start on Personal after Make default")
 	}
 
@@ -225,9 +224,8 @@ func TestASpacesPage(t *testing.T) {
 		p := b.get(path)
 		p.wantAt(t, path)
 		p.wantBars(t, "", "", "true")
-		main := find(p.doc(t), tag("main"))
-		if back := find(main, tag("a")); back == nil || attr(back, "href") != "/settings" || screenReaderText(back) != "Settings" {
-			t.Errorf("%s doesn't start with a back link to Settings:\n%s", path, p.body)
+		if href, text := backLink(t, p); href != "/settings" || text != "Settings" {
+			t.Errorf("%s's back link is %q to %q, want Settings to /settings", path, text, href)
 		}
 	}
 
@@ -271,27 +269,22 @@ func TestSomeoneWhoIsNotAMemberGets404ForASpace(t *testing.T) {
 	if status, _ := b.unfollowed(http.MethodPost, "/spaces/"+theirs+"/default", url.Values{}); status != http.StatusNotFound {
 		t.Errorf("Ada making Alex's kitchen her default gets %d, want 404", status)
 	}
-	if add := find(b.get("/recipes").doc(t), linkTo("/spaces/self/recipes/new")); add == nil {
+	if got, _ := startingSpace(t, b.openAddRecipe(t, "/recipes")); got != "self" {
 		t.Errorf("Ada's default changed after she was refused Alex's kitchen")
 	}
 }
 
-func TestNewSharedSpaceIsATask(t *testing.T) {
+func TestNewSharedSpaceHasSaveAndCancelTogether(t *testing.T) {
 	b := signedUp(t, "Ada")
 	p := b.get("/spaces/new")
 	p.wantAt(t, "/spaces/new")
 	p.wantText(t, "<title>New shared space - Recipe box</title>")
 
-	bar := topBar(t, p)
-	first := find(bar, tag("a"))
-	if first == nil || screenReaderText(first) != "Cancel" || attr(first, "href") != "/settings" {
-		t.Errorf("the task bar doesn't start with Cancel back to Settings:\n%s", p.body)
+	if href, text := backLink(t, p); href != "/settings" || text != "Settings" {
+		t.Errorf("the back link is %q to %q, want Settings to /settings", text, href)
 	}
-	if len(findAll(bar, tag("a"))) != 1 {
-		t.Errorf("the task bar has links besides Cancel, like the logo or the avatar:\n%s", p.body)
-	}
-	if nav := find(p.doc(t), tag("nav")); nav != nil {
-		t.Errorf("New shared space has a tab bar or links; a task has only Cancel:\n%s", p.body)
+	if got := cancelLink(t, p); got != "/settings" {
+		t.Errorf("Cancel goes to %q, want Settings", got)
 	}
 	if h1 := find(p.doc(t), tag("h1")); h1 == nil || strings.TrimSpace(textOf(h1)) != "New shared space" {
 		t.Errorf("the form isn't headed New shared space:\n%s", p.body)
@@ -322,8 +315,8 @@ func TestNewSharedSpaceFieldErrors(t *testing.T) {
 			if got := p.formValue(t, "tid"); got != id {
 				t.Errorf("the form came back with tid %q, want %q kept so saving it again makes one space", got, id)
 			}
-			if first := find(topBar(t, p), tag("a")); first == nil || screenReaderText(first) != "Cancel" {
-				t.Errorf("the form came back without its task bar:\n%s", p.body)
+			if got := cancelLink(t, p); got != "/settings" {
+				t.Errorf("after a field error, Cancel goes to %q, want Settings", got)
 			}
 		})
 	}

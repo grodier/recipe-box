@@ -27,12 +27,12 @@ const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Pag
   { name: "invite-only", status: 403, loggedIn: false, open: (page) => signUp(page, "outsider@example.com") },
   { name: "parts", status: 200, loggedIn: false, open: (page) => page.goto("/dev/parts") },
   { name: "recipes", status: 200, loggedIn: true, open: (page) => page.goto("/recipes") },
-  { name: "add-recipe", status: 200, loggedIn: true, open: (page) => page.goto("/spaces/self/recipes/new") },
+  { name: "add-recipe", status: 200, loggedIn: true, open: (page) => page.goto("/recipes/new") },
   {
     name: "add-recipe-error",
     status: 422,
     loggedIn: true,
-    open: (page) => submit(page, "/spaces/self/recipes/new", { title: "", link: "Grandma's dal" }),
+    open: (page) => submit(page, "/recipes/new", { title: "", link: "Grandma's dal" }),
   },
   {
     name: "recipe",
@@ -202,7 +202,7 @@ async function saveSampleRecipes(page: Page) {
   await page.goto("/recipes?space=self");
   const saved = await Promise.all(oldestFirst.map((r) => page.getByRole("link", { name: r.title }).count()));
   if (saved.every((n) => n > 0)) return;
-  for (const r of oldestFirst) await submit(page, "/spaces/self/recipes/new", r);
+  for (const r of oldestFirst) await submit(page, "/recipes/new?space=self", r);
 }
 
 // Why: an earlier width or run may have made the sample space.

@@ -102,6 +102,30 @@ func topBar(t *testing.T, p page) *xhtml.Node {
 	return bar
 }
 
+func cancelLink(t *testing.T, p page) string {
+	t.Helper()
+	save := find(p.doc(t), func(n *xhtml.Node) bool {
+		return n.Data == "button" && attr(n, "type") == "submit" && strings.TrimSpace(textOf(n)) == "Save"
+	})
+	if save == nil {
+		t.Fatalf("%s has no Save button:\n%s", p.path, p.body)
+	}
+	cancel := find(save.Parent, func(n *xhtml.Node) bool { return n.Data == "a" && strings.TrimSpace(textOf(n)) == "Cancel" })
+	if cancel == nil {
+		t.Fatalf("%s has no Cancel beside Save:\n%s", p.path, p.body)
+	}
+	return attr(cancel, "href")
+}
+
+func backLink(t *testing.T, p page) (href, text string) {
+	t.Helper()
+	back := find(find(p.doc(t), tag("main")), tag("a"))
+	if back == nil {
+		t.Fatalf("%s doesn't start with a back link:\n%s", p.path, p.body)
+	}
+	return attr(back, "href"), screenReaderText(back)
+}
+
 func tag(name string) func(*xhtml.Node) bool {
 	return func(n *xhtml.Node) bool { return n.Data == name }
 }

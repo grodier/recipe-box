@@ -13,14 +13,6 @@
   </header>
 {{end}}
 
-{{/* A task, like a form, has Cancel in place of the tabs and your avatar. The data is Cancel's address. */}}
-{{define "taskbar"}}
-  <header class="topbar topbar--task">
-    <a class="btn btn--secondary topbar__cancel" href="{{.}}">Cancel</a>
-    <span class="topbar__brand">{{template "logo"}}<span>Recipe box</span></span>
-  </header>
-{{end}}
-
 {{define "tabbar"}}
   <nav class="tabbar" aria-label="Main">
     <a href="/recipes"{{with .AriaCurrent "recipes"}} aria-current="{{.}}"{{end}}><span class="tabbar__pill">{{template "icon-recipes"}}</span>Recipes</a>

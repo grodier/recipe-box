@@ -622,16 +622,6 @@ input[type="checkbox"]:checked {
   margin-top: var(--space-xl);
 }
 
-/* Task bar: Cancel at the left, where iPhone forms put it, and the app's name in the middle. */
-.topbar--task {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-}
-
-.topbar__cancel {
-  justify-self: start;
-}
-
 .rows {
   margin: 0;
   list-style: none;
