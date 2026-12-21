@@ -19,7 +19,7 @@
     {{if .OnlyYouCanSee}}<p class="alert">Only you can see this space.</p>{{end}}
     {{with .Recipes}}
     <ul class="list">
-      {{range $row := .}}<li><a class="list__link" href="{{.Path}}">
+      {{range .}}<li><a class="list__link" href="{{.Path}}">
         <span class="photo photo--thumb photo--none" aria-hidden="true"></span>
         <span class="list__title">{{.Title}}</span>
         <span class="list__stars stars stars--none">No stars</span>
@@ -30,7 +30,7 @@
             {{- else if eq .CookCount 1}}cooked once
             {{- else if eq .CookCount 2}}cooked twice
             {{- else}}cooked {{.CookCount}} times{{end -}}
-          </span>{{with .LastCooked}} · {{if gt $row.CookCount 1}}last {{end}}{{.}}{{end}}</span>
+          </span>{{if .CookCount}} · {{if gt .CookCount 1}}last {{end}}{{.LastCooked}}{{end}}</span>
           {{- with .SpaceNames}}
           <span class="list__spaces">{{.}}</span>
           {{- end}}

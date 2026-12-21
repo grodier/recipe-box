@@ -342,6 +342,7 @@ func TestLogACookFieldErrors(t *testing.T) {
 		{"not a link", "link", url.Values{"link": {"Grandma's dal"}}, "That isn't a web address. Paste the link to the recipe."},
 		{"no date", "date", url.Values{"date": {""}}, "Pick the day it was cooked."},
 		{"not a day", "date", url.Values{"date": {"2026-02-30"}}, "Pick the day it was cooked."},
+		{"a future date", "date", url.Values{"date": {time.Now().UTC().AddDate(0, 0, 2).Format(time.DateOnly)}}, "Pick today or an earlier day."},
 		{"nobody cooked", "cooked_by", url.Values{"cooked_by": nil}, "Pick who cooked."},
 		{"a stranger cooked", "cooked_by", url.Values{"cooked_by": {"00000000-0000-0000-0000-000000000000"}}, "Pick who cooked."},
 		{"long changes", "changes", url.Values{"changes": {strings.Repeat("a", 2001)}}, "Make the changes 2,000 characters or fewer."},
@@ -366,7 +367,8 @@ func TestLogACookFieldErrors(t *testing.T) {
 	}
 
 	longest := strings.Repeat("a\r\n", 999) + "aa"
-	values := with(b.openLogCook(t, dal).filled(t), url.Values{"changes": {longest}})
+	tomorrow := time.Now().UTC().AddDate(0, 0, 1).Format(time.DateOnly)
+	values := with(b.openLogCook(t, dal).filled(t), url.Values{"changes": {longest}, "date": {tomorrow}})
 	b.post("/cooks/new", values).wantAt(t, dal)
 }
 

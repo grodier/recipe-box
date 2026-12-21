@@ -194,6 +194,8 @@ func (s *Server) logCookFormHandler(w http.ResponseWriter, r *http.Request) {
 
 	date, err := time.Parse(time.DateOnly, form.Date)
 	form.CheckField(err == nil, "date", "Pick the day it was cooked.")
+	// Why: the reader's day can be one ahead of the server's.
+	form.CheckField(!date.After(time.Now().UTC().AddDate(0, 0, 1)), "date", "Pick today or an earlier day.")
 	form.CheckField(len(form.CookedBy) > 0, "cooked_by", "Pick who cooked.")
 	form.CheckField(validator.MaxChars(form.Changes, 2000), "changes", "Make the changes 2,000 characters or fewer.")
 	c := cook.Cook{
