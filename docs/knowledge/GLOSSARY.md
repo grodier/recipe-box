@@ -19,7 +19,7 @@
 - **Author**: the member who created a record. Every record has one, and only its author edits or deletes it. Shown as "added by". `recipe.Recipe.AuthorID`; the database requires the author to be a member of the record's space.
 - **TID**: atproto timestamp ID, 13 characters, made by the client when a record is created. Identifies a record together with its author and record type, never alone. Not a DID. `tid.TID`.
 - **DID**: atproto account ID, linked to an account when atproto sign-in arrives. Not a TID. Not in code yet.
-- **Account**: one person's login: a name and one or more sign-in methods. Its ID is internal, never shown. A member is an account in a space. Not a "user" or "profile". `account.Account`, the `accounts` table.
+- **Account**: one person's login: a name and one or more sign-in methods. Its ID is internal, never shown, though Log a cook's form carries members' IDs. A member is an account in a space. Not a "user" or "profile". `account.Account`, the `accounts` table.
 - **Sign-in method**: one way into an account (email and password now; Apple, Google, atproto later), identified by its kind and subject, e.g. kind `email`, subject the lowercased email. An account can have several. The `sign_in_methods` table.
 - **Sign-up list**: the emails allowed to sign up without an invite, set on the server. Sign-up is invite-only otherwise. `RECIPEBOX_SIGNUP_EMAILS`, `server.Config.SignupEmails`.
 - **Log in / log out**: what a person does at /login and /logout. "Sign-in method" stays the name for the ways in. Not "sign in" in page text.

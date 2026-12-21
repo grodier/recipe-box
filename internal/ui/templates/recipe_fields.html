@@ -1,0 +1,17 @@
+{{define "recipe-fields"}}
+  <div class="field">
+    <label for="title">Title</label>
+    <input type="text" id="title" name="title" value="{{.Title}}" required maxlength="200"
+      {{with .FieldErrors.title}}aria-invalid="true" aria-describedby="title-error"{{end}}
+      {{if eq (.FirstError "title" "link") "title"}}autofocus{{end}} />
+    {{with .FieldErrors.title}}<span class="error" id="title-error">{{.}}</span>{{end}}
+  </div>
+  <div class="field">
+    <label for="link">Link <span class="hint">(optional)</span></label>
+    <input type="url" id="link" name="link" value="{{.Link}}" maxlength="2000"
+      inputmode="url" autocapitalize="none" spellcheck="false"
+      {{with .FieldErrors.link}}aria-invalid="true" aria-describedby="link-error"{{end}}
+      {{if eq (.FirstError "title" "link") "link"}}autofocus{{end}} />
+    {{with .FieldErrors.link}}<span class="error" id="link-error">{{.}}</span>{{end}}
+  </div>
+{{end}}

@@ -81,7 +81,7 @@ func (s *RecipeStore) List(ctx context.Context, spaceIDs []string) ([]recipe.Rec
 		var r recipe.Recipe
 		var link sql.NullString
 		var lastCooked sql.NullTime
-		if err := rows.Scan(&r.SpaceID, &r.TID, &r.AuthorID, &r.Title, &link, &r.CreatedAt, &r.Cooks, &lastCooked); err != nil {
+		if err := rows.Scan(&r.SpaceID, &r.TID, &r.AuthorID, &r.Title, &link, &r.CreatedAt, &r.CookCount, &lastCooked); err != nil {
 			return nil, fmt.Errorf("list recipes: %w", err)
 		}
 		r.Link, r.LastCooked = link.String, lastCooked.Time

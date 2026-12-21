@@ -208,7 +208,9 @@ a:hover {
   display: inline-flex;
   align-items: center;
   gap: var(--space-xs);
-  min-height: 2.25rem;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: 2.5rem;
   margin: 0;
   padding: 0 var(--space-m) 0 var(--space-s);
   border: var(--rim);
@@ -238,12 +240,6 @@ a:hover {
   background: var(--back-arrow) center / contain no-repeat;
 }
 
-/* A long recipe title stays on one line, as in the Recipes list. */
-.back:has(> .back__name) {
-  box-sizing: border-box;
-  max-width: 100%;
-}
-
 .back__name {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -270,7 +266,6 @@ a:hover {
   background: var(--success-soft);
 }
 
-/* Text someone typed, with their line breaks. */
 .typed {
   overflow-wrap: anywhere;
   white-space: pre-line;
@@ -290,13 +285,7 @@ a:hover {
   margin-top: var(--space-l);
 }
 
-.form__new-recipe {
-  display: grid;
-  gap: var(--space-xl);
-}
-
-/* Picking a saved recipe puts away the fields for a new one. */
-.form:has(.recipe-menu option:checked:not([value=""])) > .form__new-recipe {
+.form:has([name="recipe"] option:checked:not([value=""])) > .stack {
   display: none;
 }
 
@@ -308,6 +297,7 @@ a:hover {
   padding: 0;
   border: 0;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .field > label,
@@ -352,10 +342,6 @@ select {
 [aria-invalid="true"] {
   border-color: var(--danger);
   background-color: var(--danger-soft);
-}
-
-.field__fixed {
-  overflow-wrap: anywhere;
 }
 
 .checks {
@@ -579,7 +565,6 @@ input[type="checkbox"]:checked {
   flex: none;
   gap: var(--space-xs);
   min-height: 2.5rem;
-  margin-left: auto;
   padding: 0 var(--space-m) 0 var(--space-s);
   white-space: nowrap;
 }
@@ -591,8 +576,8 @@ input[type="checkbox"]:checked {
   inset: -4px 0;
 }
 
-.topbar__log + .topbar__account {
-  margin-left: 0;
+.topbar__links + * {
+  margin-left: auto;
 }
 
 .topbar__account {
@@ -604,7 +589,6 @@ input[type="checkbox"]:checked {
   gap: var(--space-s);
   min-width: var(--tap);
   min-height: var(--tap);
-  margin-left: auto;
   border-radius: var(--radius-pill);
   color: var(--text);
   font-weight: 600;

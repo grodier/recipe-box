@@ -40,8 +40,7 @@ func newAppPage(r *http.Request, at navPlace) appPage {
 	return appPage{Account: a, Space: currentSpace(r), address: r.URL.RequestURI(), nav: at}
 }
 
-// LogCookPath is where the top bar's Log a cook goes. It's empty on a form,
-// whose one blue button is Save.
+// LogCookPath is empty on a form, whose one blue button is Save.
 func (p appPage) LogCookPath() string {
 	if p.nav.form {
 		return ""

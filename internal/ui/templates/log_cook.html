@@ -6,7 +6,7 @@
 <body class="page--app">
   {{template "topbar" .}}
   <main>
-    <p><a class="back" href="{{.Origin.Path}}"><span class="back__name">{{.Origin.Name}}</span></a></p>
+    <p><a class="back" href="{{.OpenedFrom.Path}}"><span class="back__name">{{.OpenedFrom.Name}}</span></a></p>
     <h1>Log a cook</h1>
     {{$focus := .Form.FirstError "recipe" "title" "link" "date" "cooked_by" "changes"}}
     <form class="plate form" action="/cooks/new" method="post" novalidate>
@@ -14,15 +14,15 @@
       <p class="alert alert--error" role="alert">{{.}}</p>
       {{end}}
       {{if .SpaceChanged}}
-      <p class="alert" role="status">Showing {{.Space.Name}}'s recipes and members. Not saved yet.</p>
+      <p class="alert" role="status" id="space-changed">Showing {{.Space.Name}}'s recipes and members. Not saved yet.</p>
       {{end}}
       <input type="hidden" name="tid" value="{{.Form.TID}}" />
-      <input type="hidden" name="from" value="{{.Origin.Path}}" />
+      <input type="hidden" name="from" value="{{.OpenedFrom.Path}}" />
       <input type="hidden" name="shown_space" value="{{.Space.Key}}" />
-      {{if and (gt (len .Spaces) 1) (not .Origin.Recipe.TID)}}
+      {{if and (gt (len .Spaces) 1) (not .OpenedFrom.Recipe.TID)}}
       <div class="field">
         <label for="space">Space</label>
-        <select id="space" name="space" data-submit-on-change{{if .SpaceChanged}} autofocus{{end}}>
+        <select id="space" name="space" data-submit-on-change{{if .SpaceChanged}} aria-describedby="space-changed" autofocus{{end}}>
           {{- range .Spaces}}
           <option value="{{.Key}}"{{if eq .Key $.Space.Key}} selected{{end}}>{{.Name}}</option>
           {{- end}}
@@ -31,32 +31,32 @@
       {{else}}
       <input type="hidden" name="space" value="{{.Space.Key}}" />
       {{end}}
-      {{if .Origin.Recipe.TID}}
-      <input type="hidden" name="recipe" value="{{.Origin.Recipe.TID}}" />
-      <p class="field"><span class="field__name">Recipe</span> <span class="field__fixed">{{.Origin.Recipe.Title}}</span></p>
+      {{if .OpenedFrom.Recipe.TID}}
+      <input type="hidden" name="recipe" value="{{.OpenedFrom.Recipe.TID}}" />
+      <p class="field"><span class="field__name">Recipe</span> <span>{{.OpenedFrom.Recipe.Title}}</span></p>
       {{if gt (len .Spaces) 1}}
-      <p class="field"><span class="field__name">Space</span> <span class="field__fixed">{{.Space.Name}}</span></p>
+      <p class="field"><span class="field__name">Space</span> <span>{{.Space.Name}}</span></p>
       {{end}}
       {{else}}
       <div class="field">
         <label for="recipe">Recipe</label>
-        <select id="recipe" class="recipe-menu" name="recipe"
+        <select id="recipe" name="recipe"
           {{with .Form.FieldErrors.recipe}}aria-invalid="true" aria-describedby="recipe-error"{{end}}
           {{if eq $focus "recipe"}}autofocus{{end}}>
           <option value="">A new recipe…</option>
           {{- range .Recipes}}
-          <option value="{{.TID}}"{{if eq .TID $.Form.Recipe}} selected{{end}}>{{.Title}}</option>
+          <option value="{{.TID}}"{{if eq .TID $.Form.RecipeTID}} selected{{end}}>{{.Title}}</option>
           {{- end}}
         </select>
         {{with .Form.FieldErrors.recipe}}<span class="error" id="recipe-error">{{.}}</span>{{end}}
       </div>
-      <div class="form__new-recipe">
+      <div class="stack">
         {{template "recipe-fields" .Form}}
       </div>
       {{end}}
       <div class="field">
         <label for="date">Date</label>
-        <input type="date" id="date" name="date" value="{{.Form.Date}}"{{if .DateIsUTC}} data-local-today{{end}} required
+        <input type="date" id="date" name="date" value="{{.Form.Date}}"{{if .DateIsDefault}} data-local-today{{end}} required
           {{with .Form.FieldErrors.date}}aria-invalid="true" aria-describedby="date-error"{{end}}
           {{if eq $focus "date"}}autofocus{{end}} />
         {{with .Form.FieldErrors.date}}<span class="error" id="date-error">{{.}}</span>{{end}}
@@ -82,7 +82,7 @@
       </div>
       <p class="actions">
         <button class="btn" type="submit">Save</button>
-        <a class="btn btn--secondary" href="{{.Origin.Path}}">Cancel</a>
+        <a class="btn btn--secondary" href="{{.OpenedFrom.Path}}">Cancel</a>
       </p>
     </form>
   </main>

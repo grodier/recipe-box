@@ -23,9 +23,9 @@ type Recipe struct {
 	// Link is "" for a recipe without one.
 	Link      string
 	CreatedAt time.Time
-	// Cooks is how many times its space has cooked it, and LastCooked the
+	// CookCount is how many times its space has cooked it, and LastCooked the
 	// latest day, or zero. Only lists of recipes fill them.
-	Cooks      int
+	CookCount  int
 	LastCooked time.Time
 }
 

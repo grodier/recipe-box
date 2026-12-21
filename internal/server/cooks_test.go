@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"maps"
 	"net/http"
 	"net/url"
 	"slices"
@@ -66,9 +67,8 @@ func (p page) filled(t *testing.T) url.Values {
 }
 
 func with(values url.Values, changes url.Values) url.Values {
-	for name, v := range changes {
-		values[name] = v
-	}
+	values = maps.Clone(values)
+	maps.Copy(values, changes)
 	return values
 }
 
@@ -189,6 +189,9 @@ func TestLogACookWithANewRecipe(t *testing.T) {
 	if got, want := menu(t, form, "recipe"), []string{"A new recipe…"}; !slices.Equal(got, want) {
 		t.Errorf("the recipe menu offers %q, want %q", got, want)
 	}
+	if got := menu(t, form, "space"); got != nil {
+		t.Errorf("in only Personal, the form asks for a space: %q", got)
+	}
 	if labels, _ := whoCooked(t, form); labels != nil {
 		t.Errorf("alone in Personal, the form asks who cooked: %q", labels)
 	}
@@ -257,15 +260,18 @@ func TestChangingSpaceShowsItsRecipesAndMembersBeforeSaving(t *testing.T) {
 		t.Errorf("after changing space, Who cooked offers %q", labels)
 	}
 	kept := again.filled(t)
-	for _, name := range []string{"tid", "from", "date", "changes", "cooked_by"} {
+	for _, name := range []string{"from", "date", "changes", "cooked_by"} {
 		if !slices.Equal(kept[name], values[name]) {
 			t.Errorf("after changing space, %s is %q, want %q kept", name, kept[name], values[name])
 		}
 	}
 
 	b.post("/cooks/new", with(kept, url.Values{"title": {"Dal"}})).wantAt(t, "/recipes")
-	if rows := listed(t, b.get("/recipes?space="+kitchen)); len(rows) != 2 || !strings.Contains(rows[0], "Dal No stars No link cooked once") {
-		t.Errorf("Rodier kitchen lists %q, want the new dal, cooked once", rows)
+	// Why: Back after saving asks the browser to send the space change again.
+	back := b.post("/cooks/new", values)
+	b.post("/cooks/new", with(back.filled(t), url.Values{"title": {"Second dish"}})).wantAt(t, "/recipes")
+	if rows := listed(t, b.get("/recipes?space="+kitchen)); len(rows) != 3 || !strings.Contains(rows[0], "Second dish No stars No link cooked once") || !strings.Contains(rows[1], "Dal No stars No link cooked once") {
+		t.Errorf("Rodier kitchen lists %q, want the new dal and then the second dish, each cooked once", rows)
 	}
 }
 
@@ -307,7 +313,7 @@ func TestLogACookGoesBackWhereItWasOpened(t *testing.T) {
 
 	for _, from := range []string{
 		"", "https://example.com/recipes", "//example.com/recipes", "javascript:alert(1)", "/recipes?space=someone", "/recipes?space=self&x=1",
-		"/spaces/someone", "/spaces/new", "/spaces/self/recipes/" + string(tid.New()), "/spaces/self/recipes/x", "/spaces/self/photos/" + string(tid.New()), "/logout",
+		"/spaces/someone", "/spaces/new", "/spaces/self/recipes/" + string(tid.New()), "/spaces/self/recipes/x", "/spaces/self/cooks/" + string(tid.New()), "/spaces/self/photos/" + string(tid.New()), "/logout",
 	} {
 		if got := cancelLink(t, b.get("/cooks/new?"+url.Values{"from": {from}}.Encode())); got != "/recipes" {
 			t.Errorf("from %q, Cancel goes to %q, want Recipes", from, got)

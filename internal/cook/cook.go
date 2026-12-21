@@ -12,12 +12,11 @@ import (
 
 // A Cook is identified by its space and TID.
 type Cook struct {
-	SpaceID  string
-	TID      tid.TID
-	AuthorID string
-	// RecipeTID names a recipe in the same space.
+	SpaceID   string
+	TID       tid.TID
+	AuthorID  string
 	RecipeTID tid.TID
-	// Date is the day it was cooked, as midnight UTC. It has no time of day.
+	// Date is the day it was cooked, as midnight UTC.
 	Date time.Time
 	// CookedBy is one or more members of the space, in the order they joined it.
 	CookedBy []account.Account

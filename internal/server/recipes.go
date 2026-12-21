@@ -48,7 +48,8 @@ func (p recipesPage) OnlyYouCanSee() bool {
 
 type recipeRow struct {
 	Path, Title, Site, SpaceNames string
-	CookCount, LastCooked         string
+	CookCount                     int
+	LastCooked                    string
 }
 
 func (s *Server) recipesHandler(w http.ResponseWriter, r *http.Request) {
@@ -117,11 +118,11 @@ func recipeRows(recipes []recipe.Recipe, spaces []space.Space) []recipeRow {
 		slices.SortFunc(dish, func(a, b recipe.Recipe) int { return place[a.SpaceID] - place[b.SpaceID] })
 		open := dish[0]
 		spaceNames := make([]string, len(dish))
-		cooks, lastCooked := 0, time.Time{}
+		cookCount, lastCooked := 0, time.Time{}
 		for j, rec := range dish {
 			sp := spaces[place[rec.SpaceID]]
 			spaceNames[j] = sp.Name
-			cooks += rec.Cooks
+			cookCount += rec.CookCount
 			if rec.LastCooked.After(lastCooked) {
 				lastCooked = rec.LastCooked
 			}
@@ -129,12 +130,9 @@ func recipeRows(recipes []recipe.Recipe, spaces []space.Space) []recipeRow {
 				open = rec
 			}
 		}
-		rows[i] = recipeRow{Path: recipePath(spaces[place[open.SpaceID]].Key, open.TID), Title: open.Title, Site: site(open.Link), CookCount: cookCount(cooks)}
-		if cooks > 0 {
+		rows[i] = recipeRow{Path: recipePath(spaces[place[open.SpaceID]].Key, open.TID), Title: open.Title, Site: site(open.Link), CookCount: cookCount}
+		if cookCount > 0 {
 			rows[i].LastCooked = shownDate(lastCooked, time.Now().UTC())
-			if cooks > 1 {
-				rows[i].LastCooked = "last " + rows[i].LastCooked
-			}
 		}
 		if len(spaces) > 1 {
 			rows[i].SpaceNames = strings.Join(spaceNames, " · ")
@@ -174,7 +172,7 @@ func (s *Server) addRecipeHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	page.From = knownFrom(q.Get("from"), page.Spaces)
+	page.From, _ = knownFrom(q.Get("from"), page.Spaces)
 	page.Form = recipeForm{TID: tid.New(), Space: start.Key}
 	s.render(w, r, http.StatusOK, "add_recipe.html", page)
 }
@@ -200,7 +198,7 @@ func (s *Server) addRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "That form couldn't be read.", http.StatusBadRequest)
 		return
 	}
-	page.From = knownFrom(r.PostForm.Get("from"), page.Spaces)
+	page.From, _ = knownFrom(r.PostForm.Get("from"), page.Spaces)
 	form := recipeForm{
 		TID:   id,
 		Space: sp.Key,
@@ -256,13 +254,13 @@ func checkRecipe(v *validator.Validator, title, typedLink string) (link string) 
 
 // Why: from comes from the address, so it's only ever a Recipes list you
 // can open; anything else could send the back link and Cancel off the site.
-func knownFrom(from string, spaces []space.Space) string {
+func knownFrom(from string, spaces []space.Space) (path string, filter space.Space) {
 	if key, ok := strings.CutPrefix(from, "/recipes?space="); ok {
 		if sp, err := findSpace(spaces, key); err == nil {
-			return filteredRecipesPath(sp.Key)
+			return filteredRecipesPath(sp.Key), sp
 		}
 	}
-	return "/recipes"
+	return "/recipes", space.Space{}
 }
 
 type recipePage struct {
@@ -301,7 +299,7 @@ func (s *Server) recipeHandler(w http.ResponseWriter, r *http.Request) {
 	now := time.Now().UTC()
 	rows := make([]cookRow, len(cooks))
 	for i, c := range cooks {
-		rows[i] = cookRow{Path: cookPath(page.Space.Key, c.TID), Date: shownDate(c.Date, now), CookedBy: names(c.CookedBy)}
+		rows[i] = cookRow{Path: cookPath(page.Space.Key, c.TID), Date: shownDate(c.Date, now), CookedBy: joinNames(c.CookedBy)}
 	}
 	s.render(w, r, http.StatusOK, "recipe.html", recipePage{
 		appPage:   page,

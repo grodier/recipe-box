@@ -1,7 +1,6 @@
 -- +goose Up
 CREATE TABLE cooks (
     space_id   UUID NOT NULL REFERENCES spaces (id) ON DELETE CASCADE,
-    -- Made by the client when it opens the form, so a repeat save is spotted.
     tid        TEXT NOT NULL CHECK (tid ~ '^[234567a-j][234567a-z]{12}$'),
     author_id  UUID NOT NULL,
     recipe_tid TEXT NOT NULL,
@@ -15,9 +14,7 @@ CREATE TABLE cooks (
         FOREIGN KEY (space_id, recipe_tid) REFERENCES recipes (space_id, tid)
 );
 
-CREATE INDEX cooks_recipe_idx ON cooks (space_id, recipe_tid);
-
--- Who cooked. The app requires at least one person; no rule here does.
+-- The app requires at least one person; no rule here does.
 CREATE TABLE cooked_by (
     -- Deleted with the space directly. Through cooks alone, the member rule
     -- below would stop the space being deleted.

@@ -75,11 +75,11 @@ func TestCookStoreCreateGetAndList(t *testing.T) {
 	if err != nil || len(listed) != 2 {
 		t.Fatalf("recipes.List() = %v, %v, want both recipes", listed, err)
 	}
-	if r := listed[0]; r.Cooks != 0 || !r.LastCooked.IsZero() {
-		t.Errorf("the uncooked recipe has %d cooks, last on %v, want none", r.Cooks, r.LastCooked)
+	if r := listed[0]; r.CookCount != 0 || !r.LastCooked.IsZero() {
+		t.Errorf("the uncooked recipe has %d cooks, last on %v, want none", r.CookCount, r.LastCooked)
 	}
-	if r := listed[1]; r.Cooks != 2 || !r.LastCooked.Equal(december(17)) {
-		t.Errorf("the dal has %d cooks, last on %v, want 2, last on 17 December", r.Cooks, r.LastCooked)
+	if r := listed[1]; r.CookCount != 2 || !r.LastCooked.Equal(december(17)) {
+		t.Errorf("the dal has %d cooks, last on %v, want 2, last on 17 December", r.CookCount, r.LastCooked)
 	}
 }
 
