@@ -303,7 +303,8 @@ func TestNewSharedSpaceIsATask(t *testing.T) {
 
 func TestNewSharedSpaceFieldErrors(t *testing.T) {
 	b := signedUp(t, "Ada")
-	id := b.get("/spaces/new").formValue(t, "tid")
+	form := b.get("/spaces/new")
+	id := form.formValue(t, "tid")
 	deleteSpaceAfter(t, id)
 
 	for name, tt := range map[string]struct{ name, want string }{
@@ -329,7 +330,7 @@ func TestNewSharedSpaceFieldErrors(t *testing.T) {
 	for _, ticked := range []bool{true, false} {
 		values := url.Values{"tid": {id}, "name": {""}}
 		if ticked {
-			values.Set("default", "yes")
+			values.Set("default", form.formValue(t, "default"))
 		}
 		if got := b.post("/spaces/new", values).checked(t, "default"); got != ticked {
 			t.Errorf("a form sent with the default box ticked=%v came back ticked=%v, want it as sent", ticked, got)
