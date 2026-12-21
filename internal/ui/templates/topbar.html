@@ -6,6 +6,7 @@
       <a href="/calendar"{{with .AriaCurrent "calendar"}} aria-current="{{.}}"{{end}}>{{template "icon-calendar"}}Calendar</a>
       <a href="/discover"{{with .AriaCurrent "discover"}} aria-current="{{.}}"{{end}}>{{template "icon-discover"}}Discover</a>
     </nav>
+    {{with .LogCookPath}}<a class="btn topbar__log" href="{{.}}">{{template "icon-plus"}}Log a cook</a>{{end}}
     <a class="topbar__account" href="/settings"{{with .AriaCurrent "settings"}} aria-current="{{.}}"{{end}}>
       <span class="avatar" aria-hidden="true">{{avatarLetter .Account.Name}}</span>
       <span class="topbar__name">{{.Account.Name}}</span><span class="visually-hidden">: spaces and settings</span>

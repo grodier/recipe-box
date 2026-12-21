@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  {{template "head" (printf "%s, %s" .Recipe.Title .Date)}}
+</head>
+<body class="page--app">
+  {{template "topbar" .}}
+  <main>
+    <p><a class="back" href="/spaces/{{.Space.Key}}/recipes/{{.Recipe.TID}}"><span class="back__name">{{.Recipe.Title}}</span></a></p>
+    <h1>{{.Date}}</h1>
+    <p class="byline">Cooked by {{.CookedBy}} in {{.Space.Name}}</p>
+    <h2 class="section-label">Changes</h2>
+    <div class="plate">
+      {{with .Cook.Changes}}<p class="typed">{{.}}</p>{{else}}<p class="hint">None noted.</p>{{end}}
+    </div>
+  </main>
+  {{template "tabbar" .}}
+</body>
+</html>

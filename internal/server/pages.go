@@ -2,6 +2,7 @@ package server
 
 import (
 	"net/http"
+	"net/url"
 	"unicode"
 
 	"github.com/grodier/recipe-box/internal/account"
@@ -20,20 +21,32 @@ const (
 type navPlace struct {
 	link  navLink
 	under bool
+	form  bool
 }
 
 func pageAt(l navLink) navPlace    { return navPlace{link: l} }
 func pageUnder(l navLink) navPlace { return navPlace{link: l, under: true} }
+func formUnder(l navLink) navPlace { return navPlace{link: l, under: true, form: true} }
 
 type appPage struct {
 	Account account.Account
 	Space   space.Space
+	address string
 	nav     navPlace
 }
 
 func newAppPage(r *http.Request, at navPlace) appPage {
 	a, _ := currentAccount(r)
-	return appPage{Account: a, Space: currentSpace(r), nav: at}
+	return appPage{Account: a, Space: currentSpace(r), address: r.URL.RequestURI(), nav: at}
+}
+
+// LogCookPath is where the top bar's Log a cook goes. It's empty on a form,
+// whose one blue button is Save.
+func (p appPage) LogCookPath() string {
+	if p.nav.form {
+		return ""
+	}
+	return "/cooks/new?" + url.Values{"from": {p.address}}.Encode()
 }
 
 // AriaCurrent is the aria-current value for the bar link l: "page" on l's

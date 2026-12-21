@@ -1,0 +1,439 @@
+package server
+
+import (
+	"context"
+	"net/http"
+	"net/url"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/grodier/recipe-box/internal/cook"
+	"github.com/grodier/recipe-box/internal/psql/psqltest"
+	"github.com/grodier/recipe-box/internal/recipe"
+	"github.com/grodier/recipe-box/internal/tid"
+
+	xhtml "golang.org/x/net/html"
+)
+
+func logCookLink(t *testing.T, p page) string {
+	t.Helper()
+	link := find(topBar(t, p), func(n *xhtml.Node) bool { return n.Data == "a" && screenReaderText(n) == "Log a cook" })
+	if link == nil {
+		return ""
+	}
+	return attr(link, "href")
+}
+
+func (b *browser) openLogCook(t *testing.T, from string) page {
+	t.Helper()
+	link := logCookLink(t, b.get(from))
+	if link == "" {
+		t.Fatalf("%s has no Log a cook in the top bar", from)
+	}
+	form := b.get(link)
+	form.wantAt(t, "/cooks/new")
+	return form
+}
+
+func (p page) filled(t *testing.T) url.Values {
+	t.Helper()
+	values := url.Values{}
+	form := find(find(p.doc(t), tag("main")), tag("form"))
+	has := func(n *xhtml.Node, key string) bool {
+		return slices.ContainsFunc(n.Attr, func(a xhtml.Attribute) bool { return a.Key == key })
+	}
+	for _, n := range findAll(form, func(n *xhtml.Node) bool { return attr(n, "name") != "" }) {
+		name := attr(n, "name")
+		switch {
+		case n.Data == "textarea":
+			values.Add(name, textOf(n))
+		case n.Data == "select":
+			options := findAll(n, tag("option"))
+			chosen := options[0]
+			for _, o := range options {
+				if has(o, "selected") {
+					chosen = o
+				}
+			}
+			values.Add(name, attr(chosen, "value"))
+		case attr(n, "type") != "checkbox" || has(n, "checked"):
+			values.Add(name, attr(n, "value"))
+		}
+	}
+	return values
+}
+
+func with(values url.Values, changes url.Values) url.Values {
+	for name, v := range changes {
+		values[name] = v
+	}
+	return values
+}
+
+func menu(t *testing.T, p page, name string) []string {
+	t.Helper()
+	field := find(p.doc(t), func(n *xhtml.Node) bool { return n.Data == "select" && attr(n, "name") == name })
+	if field == nil {
+		return nil
+	}
+	var options []string
+	for _, o := range findAll(field, tag("option")) {
+		options = append(options, screenReaderText(o))
+	}
+	return options
+}
+
+func whoCooked(t *testing.T, p page) (labels []string, ids map[string]string) {
+	t.Helper()
+	ids = map[string]string{}
+	for _, l := range findAll(p.doc(t), tag("label")) {
+		if box := find(l, func(n *xhtml.Node) bool { return attr(n, "name") == "cooked_by" }); box != nil {
+			labels = append(labels, screenReaderText(l))
+			ids[screenReaderText(l)] = attr(box, "value")
+		}
+	}
+	return labels, ids
+}
+
+func cooksOnRecipe(t *testing.T, p page) (rows, links []string) {
+	t.Helper()
+	list := listAfter(t, p, "Cooks")
+	if list == nil {
+		return nil, nil
+	}
+	for _, a := range findAll(list, tag("a")) {
+		rows, links = append(rows, screenReaderText(a)), append(links, attr(a, "href"))
+	}
+	return rows, links
+}
+
+func kitchenOfTwo(t *testing.T) (george *browser, key string) {
+	t.Helper()
+	george, georgeID := signedUpWithID(t, "George")
+	_, alexID := signedUpWithID(t, "Alex")
+	_, key = psqltest.NewSharedSpace(t, psqltest.NewDB(t), "Rodier kitchen", georgeID, alexID)
+	return george, key
+}
+
+func TestLogACookFromARecipesPage(t *testing.T) {
+	b, kitchen := kitchenOfTwo(t)
+	chicken := b.postRecipe(t, kitchen, "Chicken thighs with lemon", "")
+
+	form := b.openLogCook(t, chicken)
+	if got := menu(t, form, "recipe"); got != nil {
+		t.Errorf("from a recipe's page the form offers other recipes: %q", got)
+	}
+	if got := menu(t, form, "space"); got != nil {
+		t.Errorf("from a recipe's page the form offers other spaces: %q", got)
+	}
+	form.wantText(t, "Chicken thighs with lemon")
+	if href, text := backLink(t, form); href != chicken || text != "Chicken thighs with lemon" {
+		t.Errorf("the form's back link is %q to %q, want the recipe", text, href)
+	}
+	if got := cancelLink(t, form); got != chicken {
+		t.Errorf("Cancel goes to %q, want the recipe %q", got, chicken)
+	}
+	values := form.filled(t)
+	today := time.Now().UTC().Format(time.DateOnly)
+	if d := values.Get("date"); d != today {
+		t.Errorf("the date starts on %q, want today %s", d, today)
+	}
+	labels, ids := whoCooked(t, form)
+	if want := []string{"George (you)", "Alex"}; !slices.Equal(labels, want) {
+		t.Fatalf("Who cooked offers %q, want %q", labels, want)
+	}
+	if got := values["cooked_by"]; !slices.Equal(got, []string{ids["George (you)"]}) {
+		t.Errorf("Who cooked starts on %q, want only you", got)
+	}
+
+	saved := b.post("/cooks/new", with(values, url.Values{
+		"date": {"2025-03-12"}, "cooked_by": {ids["George (you)"], ids["Alex"]}, "changes": {" Used thighs.\r\nDoubled garlic. "}}))
+	saved.wantAt(t, chicken)
+	rows, links := cooksOnRecipe(t, saved)
+	if want := []string{"12 March 2025 · George and Alex"}; !slices.Equal(rows, want) {
+		t.Fatalf("the recipe lists cooks %q, want %q", rows, want)
+	}
+	if want := "/spaces/" + kitchen + "/cooks/" + values.Get("tid"); links[0] != want {
+		t.Errorf("the cook links to %q, want %q", links[0], want)
+	}
+
+	p := b.get(links[0])
+	p.wantAt(t, links[0])
+	p.wantText(t, "Chicken thighs with lemon")
+	p.wantText(t, "Wednesday 12 March 2025")
+	p.wantText(t, "Cooked by George and Alex in Rodier kitchen")
+	p.wantText(t, "Used thighs.\nDoubled garlic.")
+}
+
+func TestACooksPageSitsUnderItsRecipe(t *testing.T) {
+	b, kitchen := kitchenOfTwo(t)
+	chicken := b.postRecipe(t, kitchen, "Chicken thighs with lemon", "")
+	recipePage := b.post("/cooks/new", b.openLogCook(t, chicken).filled(t))
+	_, links := cooksOnRecipe(t, recipePage)
+	if len(links) != 1 {
+		t.Fatalf("the recipe lists %d cooks, want 1", len(links))
+	}
+
+	p := b.get(links[0])
+	p.wantBars(t, "Recipes", "true", "")
+	if href, text := backLink(t, p); href != chicken || text != "Chicken thighs with lemon" {
+		t.Errorf("the cook's back link is %q to %q, want the recipe in Rodier kitchen, %q", text, href, chicken)
+	}
+}
+
+func TestLogACookWithANewRecipe(t *testing.T) {
+	b := signedUp(t, "Ada")
+	form := b.openLogCook(t, "/recipes")
+	if got, want := menu(t, form, "recipe"), []string{"A new recipe…"}; !slices.Equal(got, want) {
+		t.Errorf("the recipe menu offers %q, want %q", got, want)
+	}
+	if labels, _ := whoCooked(t, form); labels != nil {
+		t.Errorf("alone in Personal, the form asks who cooked: %q", labels)
+	}
+	b.post("/cooks/new", with(form.filled(t), url.Values{"title": {" Grandma's dal "}, "link": {"example.com/dal"}, "date": {"2025-03-12"}})).wantAt(t, "/recipes")
+
+	rows := listed(t, b.get("/recipes"))
+	if len(rows) != 1 || !strings.HasSuffix(rows[0], " Grandma's dal No stars example.com cooked once · 12 March 2025") {
+		t.Fatalf("Recipes lists %q, want the new recipe, cooked once", rows)
+	}
+	dal, _, _ := strings.Cut(rows[0], " ")
+	if got, _ := cooksOnRecipe(t, b.get(dal)); !slices.Equal(got, []string{"12 March 2025 · Ada"}) {
+		t.Errorf("the new recipe lists cooks %q", got)
+	}
+}
+
+func TestSavingTheSameCookFormTwiceMakesOneCookAndOneRecipe(t *testing.T) {
+	b := signedUp(t, "George")
+	values := with(b.openLogCook(t, "/recipes").filled(t), url.Values{"title": {"Dal"}})
+	for range 2 {
+		b.post("/cooks/new", values).wantAt(t, "/recipes")
+	}
+	db := psqltest.NewDB(t)
+	for _, table := range []string{"cooks", "recipes"} {
+		var n int
+		err := db.QueryRow(`SELECT count(*) FROM `+table+` WHERE author_id = (SELECT author_id FROM cooks WHERE tid = $1)`, values.Get("tid")).Scan(&n)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if n != 1 {
+			t.Errorf("saving the form twice left %d %s, want 1", n, table)
+		}
+	}
+}
+
+func TestPickingARecipeIgnoresWhatWasTypedForANewOne(t *testing.T) {
+	b := signedUp(t, "George")
+	dal := b.postRecipe(t, "self", "Dal", "")
+	form := b.openLogCook(t, "/recipes?space=self")
+	if got, want := menu(t, form, "recipe"), []string{"A new recipe…", "Dal"}; !slices.Equal(got, want) {
+		t.Fatalf("the recipe menu offers %q, want %q", got, want)
+	}
+	id := strings.TrimPrefix(dal, "/spaces/self/recipes/")
+	b.post("/cooks/new", with(form.filled(t), url.Values{"recipe": {id}, "title": {"Chick"}, "link": {"not a link"}})).wantAt(t, "/recipes")
+	if rows := listed(t, b.get("/recipes")); len(rows) != 1 || !strings.Contains(rows[0], "cooked once") {
+		t.Errorf("Recipes lists %q, want only the dal, cooked once", rows)
+	}
+}
+
+func TestChangingSpaceShowsItsRecipesAndMembersBeforeSaving(t *testing.T) {
+	b, kitchen := kitchenOfTwo(t)
+	b.postRecipe(t, "self", "My dal", "")
+	b.postRecipe(t, kitchen, "Kitchen noodles", "")
+
+	form := b.openLogCook(t, "/recipes")
+	if got, want := menu(t, form, "recipe"), []string{"A new recipe…", "My dal"}; !slices.Equal(got, want) {
+		t.Fatalf("the recipe menu offers %q, want Personal's, the default space: %q", got, want)
+	}
+	values := with(form.filled(t), url.Values{"space": {kitchen}, "date": {"2025-03-12"}, "changes": {"Doubled garlic."}})
+	again := b.post("/cooks/new", values)
+	again.wantAt(t, "/cooks/new")
+	again.wantText(t, "Showing Rodier kitchen's recipes and members. Not saved yet.")
+	if got, want := menu(t, again, "recipe"), []string{"A new recipe…", "Kitchen noodles"}; !slices.Equal(got, want) {
+		t.Errorf("after changing space the recipe menu offers %q, want %q", got, want)
+	}
+	if labels, _ := whoCooked(t, again); !slices.Equal(labels, []string{"George (you)", "Alex"}) {
+		t.Errorf("after changing space, Who cooked offers %q", labels)
+	}
+	kept := again.filled(t)
+	for _, name := range []string{"tid", "from", "date", "changes", "cooked_by"} {
+		if !slices.Equal(kept[name], values[name]) {
+			t.Errorf("after changing space, %s is %q, want %q kept", name, kept[name], values[name])
+		}
+	}
+
+	b.post("/cooks/new", with(kept, url.Values{"title": {"Dal"}})).wantAt(t, "/recipes")
+	if rows := listed(t, b.get("/recipes?space="+kitchen)); len(rows) != 2 || !strings.Contains(rows[0], "Dal No stars No link cooked once") {
+		t.Errorf("Rodier kitchen lists %q, want the new dal, cooked once", rows)
+	}
+}
+
+func TestLogACookGoesBackWhereItWasOpened(t *testing.T) {
+	b := signedUp(t, "George")
+	club := b.saveSpace(t, b.get("/spaces/new"), "Recipe club", false)
+	kitchen := b.saveSpace(t, b.get("/spaces/new"), "Rodier kitchen", true)
+	dal := b.postRecipe(t, club, "Dal", "")
+	_, links := cooksOnRecipe(t, b.post("/cooks/new", b.openLogCook(t, dal).filled(t)))
+
+	for _, tt := range []struct{ from, name, space string }{
+		{"/recipes", "Recipes", kitchen},
+		{"/recipes?space=" + club, "Recipes", club},
+		{"/calendar", "Calendar", kitchen},
+		{"/discover", "Discover", kitchen},
+		{"/settings", "Settings", kitchen},
+		{"/spaces/" + club, "Recipe club", club},
+		{dal, "Dal", club},
+		{links[0], "Cook", club},
+	} {
+		form := b.openLogCook(t, tt.from)
+		if href, text := backLink(t, form); href != tt.from || text != tt.name {
+			t.Errorf("from %s, the back link is %q to %q, want %q back there", tt.from, text, href, tt.name)
+		}
+		if got := cancelLink(t, form); got != tt.from {
+			t.Errorf("from %s, Cancel goes to %q", tt.from, got)
+		}
+		values := form.filled(t)
+		if got := values.Get("space"); got != tt.space {
+			t.Errorf("from %s, the Space field starts on %q, want %q", tt.from, got, tt.space)
+		}
+		if values.Get("recipe") == "" {
+			values.Set("title", "From "+tt.from)
+		}
+		if _, to := b.unfollowed(http.MethodPost, "/cooks/new", values); to != tt.from {
+			t.Errorf("from %s, Save goes to %q", tt.from, to)
+		}
+	}
+
+	for _, from := range []string{
+		"", "https://example.com/recipes", "//example.com/recipes", "javascript:alert(1)", "/recipes?space=someone", "/recipes?space=self&x=1",
+		"/spaces/someone", "/spaces/new", "/spaces/self/recipes/" + string(tid.New()), "/spaces/self/recipes/x", "/spaces/self/photos/" + string(tid.New()), "/logout",
+	} {
+		if got := cancelLink(t, b.get("/cooks/new?"+url.Values{"from": {from}}.Encode())); got != "/recipes" {
+			t.Errorf("from %q, Cancel goes to %q, want Recipes", from, got)
+		}
+	}
+}
+
+func TestFormsLeaveLogACookOutOfTheTopBar(t *testing.T) {
+	b := signedUp(t, "Ada")
+	for _, path := range []string{"/recipes/new", "/spaces/new", "/cooks/new"} {
+		if link := logCookLink(t, b.get(path)); link != "" {
+			t.Errorf("%s has a second blue button, to %s, beside Save", path, link)
+		}
+	}
+}
+
+func TestLogACookFieldErrors(t *testing.T) {
+	b, kitchen := kitchenOfTwo(t)
+	dal := b.postRecipe(t, "self", "My dal", "")
+	for _, tt := range []struct {
+		name, field string
+		change      url.Values
+		want        string
+	}{
+		{"no title", "title", url.Values{"title": {" "}}, "Give the recipe a title."},
+		{"not a link", "link", url.Values{"link": {"Grandma's dal"}}, "That isn't a web address. Paste the link to the recipe."},
+		{"no date", "date", url.Values{"date": {""}}, "Pick the day it was cooked."},
+		{"not a day", "date", url.Values{"date": {"2026-02-30"}}, "Pick the day it was cooked."},
+		{"nobody cooked", "cooked_by", url.Values{"cooked_by": nil}, "Pick who cooked."},
+		{"a stranger cooked", "cooked_by", url.Values{"cooked_by": {"00000000-0000-0000-0000-000000000000"}}, "Pick who cooked."},
+		{"long changes", "changes", url.Values{"changes": {strings.Repeat("a", 2001)}}, "Make the changes 2,000 characters or fewer."},
+		{"another space's recipe", "recipe", url.Values{"recipe": {strings.TrimPrefix(dal, "/spaces/self/recipes/")}}, "That recipe isn't in this space any more. Pick another."},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			values := with(b.openLogCook(t, "/recipes?space="+kitchen).filled(t), url.Values{"title": {"Dal"}})
+			p := b.post("/cooks/new", with(values, tt.change))
+			if p.status != http.StatusUnprocessableEntity {
+				t.Fatalf("landed on %s with %d, want the form again with 422", p.path, p.status)
+			}
+			if got := p.fieldError(t, tt.field); got != tt.want {
+				t.Errorf("%s error = %q, want %q", tt.field, got, tt.want)
+			}
+			if got := p.formValue(t, "tid"); got != values.Get("tid") {
+				t.Errorf("the form came back with tid %q, want %q kept", got, values.Get("tid"))
+			}
+		})
+	}
+	if rows := listed(t, b.get("/recipes?space="+kitchen)); rows != nil {
+		t.Errorf("forms with errors saved recipes: %q", rows)
+	}
+
+	longest := strings.Repeat("a\r\n", 999) + "aa"
+	values := with(b.openLogCook(t, dal).filled(t), url.Values{"changes": {longest}})
+	b.post("/cooks/new", values).wantAt(t, dal)
+}
+
+func TestLogACookRefusesAFormItDidntMake(t *testing.T) {
+	b := signedUp(t, "George")
+	for _, change := range []url.Values{{"tid": {"not-a-tid"}}, {"space": {"someone"}}} {
+		values := with(b.openLogCook(t, "/recipes").filled(t), url.Values{"title": {"Dal"}})
+		if status, _ := b.unfollowed(http.MethodPost, "/cooks/new", with(values, change)); status != http.StatusBadRequest {
+			t.Errorf("a form with %v answers %d, want 400", change, status)
+		}
+	}
+}
+
+func TestOnlyTheSpacesMembersSeeItsCooks(t *testing.T) {
+	sam := signedUp(t, "Sam")
+	dal := sam.postRecipe(t, "self", "Sam's dal", "")
+	_, links := cooksOnRecipe(t, sam.post("/cooks/new", sam.openLogCook(t, dal).filled(t)))
+	alex := signedUp(t, "Alex")
+	for _, path := range []string{links[0], "/spaces/self/cooks/not-a-tid"} {
+		if status, _ := alex.unfollowed(http.MethodGet, path, nil); status != http.StatusNotFound {
+			t.Errorf("Alex opening %s gets %d, want 404", path, status)
+		}
+	}
+}
+
+type someoneElsesCook struct{ CookStore }
+
+func (someoneElsesCook) Create(context.Context, cook.Cook, *recipe.Recipe) error {
+	return cook.ErrDuplicateTID
+}
+
+func (someoneElsesCook) Get(_ context.Context, spaceID string, id tid.TID) (cook.Cook, error) {
+	return cook.Cook{SpaceID: spaceID, TID: id, AuthorID: "00000000-0000-0000-0000-000000000000"}, nil
+}
+
+func TestSavingACookWithATIDSomeoneElseUsedAsksToSaveAgain(t *testing.T) {
+	email := newEmail(t)
+	b := newBrowserWith(t, Config{Env: "development", SignupEmails: email},
+		browserOptions{cooks: func(s CookStore) CookStore { return someoneElsesCook{s} }})
+	b.post("/signup", url.Values{"name": {"George"}, "email": {email}, "password": {pw}})
+	values := with(b.openLogCook(t, "/recipes").filled(t), url.Values{"title": {"Dal"}})
+
+	p := b.post("/cooks/new", values)
+	if p.status != http.StatusConflict {
+		t.Fatalf("landed on %s with %d, want the form again with 409", p.path, p.status)
+	}
+	p.wantText(t, "That didn't save. Please save again.")
+	if again := p.filled(t); again.Get("tid") == values.Get("tid") || again.Get("title") != "Dal" {
+		t.Errorf("the form came back with tid %q and title %q, want a fresh tid and what was typed", again.Get("tid"), again.Get("title"))
+	}
+}
+
+func TestRecipesCountsCooksAcrossSpaces(t *testing.T) {
+	k := newKitchen(t)
+	for _, c := range []struct{ recipe, date string }{
+		{k.myChicken, "2025-03-12"}, {k.myChicken, "2025-02-24"}, {k.kitchenChicken, "2025-05-02"},
+		{k.kitchenDal, "2025-03-02"}, {k.kitchenDal, "2025-01-05"},
+	} {
+		k.b.post("/cooks/new", with(k.b.openLogCook(t, c.recipe).filled(t), url.Values{"date": {c.date}})).wantAt(t, c.recipe)
+	}
+	want := []string{
+		k.kitchenDal + " Grandma's dal No stars No link cooked twice · last 2 March 2025 Rodier kitchen",
+		k.myDal + " Grandma's dal No stars No link not cooked yet Personal",
+		k.myChicken + " Chicken thighs with lemon No stars bonappetit.com cooked 3 times · last 2 May 2025 Personal · Rodier kitchen",
+	}
+	if got := listed(t, k.b.get("/recipes")); !slices.Equal(got, want) {
+		t.Errorf("rows:\n%q\nwant\n%q", got, want)
+	}
+	want = []string{
+		k.myDal + " Grandma's dal No stars No link not cooked yet",
+		k.myChicken + " Chicken thighs with lemon No stars bonappetit.com cooked twice · last 12 March 2025",
+	}
+	if got := listed(t, k.b.get("/recipes?space=self")); !slices.Equal(got, want) {
+		t.Errorf("rows on ?space=self:\n%q\nwant only Personal's cooks:\n%q", got, want)
+	}
+}

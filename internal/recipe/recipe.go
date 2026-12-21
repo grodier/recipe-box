@@ -23,6 +23,10 @@ type Recipe struct {
 	// Link is "" for a recipe without one.
 	Link      string
 	CreatedAt time.Time
+	// Cooks is how many times its space has cooked it, and LastCooked the
+	// latest day, or zero. Only lists of recipes fill them.
+	Cooks      int
+	LastCooked time.Time
 }
 
 var hasScheme = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9+.-]*://`)

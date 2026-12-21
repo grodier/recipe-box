@@ -231,10 +231,23 @@ a:hover {
 
 .back::before {
   content: "";
+  flex: none;
   width: 0.5rem;
   height: 0.75rem;
   margin: 0 0.125rem 0 0.25rem;
   background: var(--back-arrow) center / contain no-repeat;
+}
+
+/* A long recipe title stays on one line, as in the Recipes list. */
+.back:has(> .back__name) {
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+.back__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .back:hover {
@@ -257,6 +270,12 @@ a:hover {
   background: var(--success-soft);
 }
 
+/* Text someone typed, with their line breaks. */
+.typed {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
 .stack {
   display: grid;
   gap: var(--space-xl);
@@ -271,6 +290,16 @@ a:hover {
   margin-top: var(--space-l);
 }
 
+.form__new-recipe {
+  display: grid;
+  gap: var(--space-xl);
+}
+
+/* Picking a saved recipe puts away the fields for a new one. */
+.form:has(.recipe-menu option:checked:not([value=""])) > .form__new-recipe {
+  display: none;
+}
+
 .field {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -282,7 +311,8 @@ a:hover {
 }
 
 .field > label,
-.field > legend {
+.field > legend,
+.field__name {
   padding: 0;
   font-family: var(--font-round);
   font-weight: 800;
@@ -322,6 +352,10 @@ select {
 [aria-invalid="true"] {
   border-color: var(--danger);
   background-color: var(--danger-soft);
+}
+
+.field__fixed {
+  overflow-wrap: anywhere;
 }
 
 .checks {
@@ -538,6 +572,27 @@ input[type="checkbox"]:checked {
 .parts .tabbar {
   position: static;
   border: var(--rim);
+}
+
+.topbar__log {
+  position: relative;
+  flex: none;
+  gap: var(--space-xs);
+  min-height: 2.5rem;
+  margin-left: auto;
+  padding: 0 var(--space-m) 0 var(--space-s);
+  white-space: nowrap;
+}
+
+/* Grows the tap area past 44px. */
+.topbar__log::after {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+}
+
+.topbar__log + .topbar__account {
+  margin-left: 0;
 }
 
 .topbar__account {
@@ -760,6 +815,11 @@ input[type="checkbox"]:checked {
   .topbar__links .icon {
     width: 20px;
     height: 20px;
+  }
+
+  .topbar__log {
+    min-height: var(--tap);
+    padding: 0 var(--space-xl) 0 var(--space-l);
   }
 
   .topbar__links a:hover {

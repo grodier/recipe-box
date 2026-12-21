@@ -10,7 +10,7 @@
 
     <section>
       <h2>Top bar</h2>
-      <p class="hint">On every logged-in page. The logo opens Recipes and the avatar opens Settings. From 768px it holds the tabs, and camp green marks where you are.</p>
+      <p class="hint">On every logged-in page. The logo opens Recipes, the avatar opens Settings, and Log a cook is the page's one blue button. A form's bar leaves it out, as Save is blue there. From 768px it holds the tabs, and camp green marks where you are.</p>
       {{template "topbar" .RecipesPage}}
       <p class="hint">On Settings, a camp-green ring marks where you are.</p>
       {{template "topbar" .SettingsPage}}
@@ -48,6 +48,7 @@
           <button class="btn btn--delete" type="button">Delete recipe</button>
           <button class="btn" type="button" disabled>Saving…</button>
           <a class="back" href="/dev/parts">Recipes</a>
+          <a class="back" href="/dev/parts"><span class="back__name">Sheet-pan gnocchi with peppers and a very long title cut to one line</span></a>
         </p>
       </div>
     </section>
@@ -62,10 +63,10 @@
 
     <section>
       <h2>Page heading and byline</h2>
-      <p class="hint">A page's one blue button sits beside its heading. A record's byline says where it came from and who added it.</p>
+      <p class="hint">A page's own button sits beside its heading. A record's byline says where it came from and who added it.</p>
       <div class="page-head">
         <h1>Recipes</h1>
-        <a class="btn" href="/dev/parts">Add recipe</a>
+        <a class="btn btn--secondary" href="/dev/parts">Add recipe</a>
       </div>
       <p class="byline"><a href="/dev/parts">bonappetit.com</a> · added by Sam, <time datetime="2026-12-17T03:30:00Z">17 December</time></p>
     </section>
@@ -93,6 +94,11 @@
         <div class="field">
           <label for="p-title">Title</label>
           <input id="p-title" type="text" value="Chicken thighs with lemon" />
+        </div>
+        <p class="field"><span class="field__name">Recipe</span> <span class="field__fixed">Fixed, as on Log a cook from a recipe's page</span></p>
+        <div class="field">
+          <label for="p-date">Date</label>
+          <input id="p-date" type="date" value="2026-12-17" />
         </div>
         <div class="field">
           <label for="p-link">Link</label>
