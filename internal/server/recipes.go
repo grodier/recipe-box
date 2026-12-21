@@ -17,19 +17,14 @@ import (
 
 type recipesPage struct {
 	appPage
-	Recipes []recipeRow
-	// Filter is empty when you're in one space.
-	Filter []spaceChoice
-	// AddTo is the space Add recipe adds to.
-	AddTo space.Space
-	// OnlyYou is set when every recipe listed is in your personal space.
-	OnlyYou bool
+	Recipes       []recipeRow
+	Filter        []spaceChoice
+	AddTo         space.Space
+	OnlyYouCanSee bool
 }
 
 type recipeRow struct {
-	Path, Title, Site string
-	// Spaces names each space the dish is in, like "Personal · Rodier kitchen".
-	Spaces string
+	Path, Title, Site, SpaceNames string
 }
 
 type spaceChoice struct {
@@ -37,9 +32,6 @@ type spaceChoice struct {
 	Current    bool
 }
 
-// Why: page.Space is the space ?space= names, as it is the space a
-// /spaces/<key> address names on other pages, and empty when Recipes shows
-// every space.
 func (s *Server) recipesHandler(w http.ResponseWriter, r *http.Request) {
 	page := newAppPage(r, pageAt(navRecipes))
 	spaces, err := s.spaces.List(r.Context(), page.Account.ID)
@@ -67,10 +59,10 @@ func (s *Server) recipesHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	data := recipesPage{
-		appPage: page,
-		Recipes: recipeRows(recipes, spaces, defaultSpaceKey(r)),
-		AddTo:   page.Space,
-		OnlyYou: len(shown) == 1 && shown[0].Kind == space.Personal,
+		appPage:       page,
+		Recipes:       recipeRows(recipes, spaces, defaultSpaceKey(r)),
+		AddTo:         page.Space,
+		OnlyYouCanSee: len(shown) == 1 && shown[0].Kind == space.Personal,
 	}
 	if data.AddTo.Key == "" {
 		data.AddTo, err = findSpace(spaces, defaultSpaceKey(r))
@@ -80,7 +72,7 @@ func (s *Server) recipesHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if len(spaces) > 1 {
-		data.Filter = append(data.Filter, spaceChoice{Name: "All", Path: landingPath(r), Current: page.Space.Key == ""})
+		data.Filter = append(data.Filter, spaceChoice{Name: "All", Path: page.RecipesPath, Current: page.Space.Key == ""})
 		for _, sp := range spaces {
 			data.Filter = append(data.Filter, spaceChoice{Name: sp.Name, Path: filteredRecipesPath(sp.Key), Current: sp.Key == page.Space.Key})
 		}
@@ -94,18 +86,24 @@ func recipeRows(recipes []recipe.Recipe, spaces []space.Space, defaultKey string
 		place[sp.ID] = i
 	}
 	var dishes [][]recipe.Recipe
-	byLink := map[string]int{}
+	byLink := map[string][]int{}
 	for _, rec := range recipes {
-		key := recipe.LinkKey(rec.Link)
-		if i, ok := byLink[key]; ok && rec.Link != "" && !slices.ContainsFunc(dishes[i], func(d recipe.Recipe) bool { return d.SpaceID == rec.SpaceID }) {
-			dishes[i] = append(dishes[i], rec)
+		if rec.Link == "" {
+			dishes = append(dishes, []recipe.Recipe{rec})
 			continue
 		}
-		// Why: a second recipe with the same link in one space gets its own
-		// row, or Recipes would have no way to open it.
-		if rec.Link != "" {
-			byLink[key] = len(dishes)
+		key := recipe.LinkKey(rec.Link)
+		// Why: a dish holds one recipe per space. A second recipe with the
+		// same link in one space starts its own row, or Recipes would have no
+		// way to open it.
+		i := slices.IndexFunc(byLink[key], func(i int) bool {
+			return !slices.ContainsFunc(dishes[i], func(d recipe.Recipe) bool { return d.SpaceID == rec.SpaceID })
+		})
+		if i >= 0 {
+			dishes[byLink[key][i]] = append(dishes[byLink[key][i]], rec)
+			continue
 		}
+		byLink[key] = append(byLink[key], len(dishes))
 		dishes = append(dishes, []recipe.Recipe{rec})
 	}
 
@@ -121,8 +119,10 @@ func recipeRows(recipes []recipe.Recipe, spaces []space.Space, defaultKey string
 				open = rec
 			}
 		}
-		key := spaces[place[open.SpaceID]].Key
-		rows[i] = recipeRow{Path: recipePath(key, open.TID), Title: open.Title, Site: site(open.Link), Spaces: strings.Join(names, " · ")}
+		rows[i] = recipeRow{Path: recipePath(spaces[place[open.SpaceID]].Key, open.TID), Title: open.Title, Site: site(open.Link)}
+		if len(spaces) > 1 {
+			rows[i].SpaceNames = strings.Join(names, " · ")
+		}
 	}
 	return rows
 }

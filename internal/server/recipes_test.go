@@ -13,7 +13,6 @@ import (
 	"github.com/grodier/recipe-box/internal/account"
 	"github.com/grodier/recipe-box/internal/psql/psqltest"
 	"github.com/grodier/recipe-box/internal/recipe"
-	"github.com/grodier/recipe-box/internal/space"
 	"github.com/grodier/recipe-box/internal/tid"
 
 	xhtml "golang.org/x/net/html"
@@ -44,7 +43,7 @@ func accountID(t *testing.T, email string) string {
 	return id
 }
 
-func (b *browser) saveRecipe(t *testing.T, key, title, link string) string {
+func (b *browser) postRecipe(t *testing.T, key, title, link string) string {
 	t.Helper()
 	id := string(tid.New())
 	path := "/spaces/" + key + "/recipes/" + id
@@ -72,15 +71,13 @@ func (b *browser) addRecipe(t *testing.T, title, link string) string {
 	return path
 }
 
-// Why: a row links to its recipe's page, /spaces/<key>/recipes/<TID>; Add
-// recipe's link ends in /new instead.
-var recipeLink = regexp.MustCompile(`^/spaces/[^/]+/recipes/[^/]+$`)
+var recipeLink = regexp.MustCompile(`^/spaces/[^/]+/recipes/[2-7a-z]{13}$`)
 
 func listed(t *testing.T, p page) []string {
 	t.Helper()
 	var rows []string
 	for _, a := range findAll(p.doc(t), tag("a")) {
-		if href := attr(a, "href"); recipeLink.MatchString(href) && !strings.HasSuffix(href, "/new") {
+		if href := attr(a, "href"); recipeLink.MatchString(href) {
 			rows = append(rows, href+" "+screenReaderText(a))
 		}
 	}
@@ -105,9 +102,6 @@ func TestRecipesListsTheSpacesRecipesNewestFirst(t *testing.T) {
 	}
 }
 
-// Why: George saves each dish in Personal and in Rodier kitchen. The
-// chicken's links differ only by utm_source, so it's one dish; the dals have
-// no link, so they never are.
 type kitchen struct {
 	b                                            *browser
 	key                                          string
@@ -119,10 +113,10 @@ func newKitchen(t *testing.T) kitchen {
 	b, george := signedUpWithID(t, "George")
 	_, key := psqltest.NewSharedSpace(t, psqltest.NewDB(t), "Rodier kitchen", george)
 	k := kitchen{b: b, key: key}
-	k.myChicken = b.saveRecipe(t, "self", "Chicken thighs with lemon", "https://www.bonappetit.com/recipe/lemon-chicken?utm_source=instagram")
-	k.kitchenChicken = b.saveRecipe(t, key, "Lemon chicken", "https://www.bonappetit.com/recipe/lemon-chicken?utm_source=newsletter")
-	k.myDal = b.saveRecipe(t, "self", "Grandma's dal", "")
-	k.kitchenDal = b.saveRecipe(t, key, "Grandma's dal", "")
+	k.myChicken = b.postRecipe(t, "self", "Chicken thighs with lemon", "https://www.bonappetit.com/recipe/lemon-chicken?utm_source=instagram")
+	k.kitchenChicken = b.postRecipe(t, key, "Lemon chicken", "https://www.bonappetit.com/recipe/lemon-chicken?utm_source=newsletter")
+	k.myDal = b.postRecipe(t, "self", "Grandma's dal", "")
+	k.kitchenDal = b.postRecipe(t, key, "Grandma's dal", "")
 	return k
 }
 
@@ -202,7 +196,7 @@ func TestRecipesFilteredToOneSpace(t *testing.T) {
 
 func TestRecipesInOneSpaceHasNoFilterOrLabels(t *testing.T) {
 	b := signedUp(t, "Ada")
-	dal := b.saveRecipe(t, "self", "Grandma's dal", "")
+	dal := b.postRecipe(t, "self", "Grandma's dal", "")
 
 	p := b.get("/recipes")
 	if got := filterLinks(t, p); got != nil {
@@ -406,30 +400,26 @@ func TestShownDate(t *testing.T) {
 	}
 }
 
-func TestRecipeRowsOpenTheDefaultSpacesRecipeElseTheFirstListed(t *testing.T) {
-	personal := space.Space{ID: "p", Key: "self", Kind: space.Personal, Name: "Personal"}
-	club := space.Space{ID: "c", Key: "club", Kind: space.Shared, Name: "A club"}
-	home := space.Space{ID: "h", Key: "home", Kind: space.Shared, Name: "Home"}
-	spaces := []space.Space{personal, club, home}
-	link := "https://example.com/dal"
-	newestFirst := []recipe.Recipe{
-		{SpaceID: "h", TID: "2222222222225", Title: "Home's gnocchi", Link: "https://example.com/gnocchi#print"},
-		{SpaceID: "c", TID: "2222222222224", Title: "Club's gnocchi", Link: "https://example.com/gnocchi"},
-		{SpaceID: "p", TID: "2222222222223", Title: "My second dal", Link: link},
-		{SpaceID: "h", TID: "2222222222222", Title: "Home's dal", Link: link},
-		{SpaceID: "p", TID: "222222222222a", Title: "My dal", Link: link},
-	}
+func TestRecipesOpensADishInPersonalElseTheFirstSpaceListed(t *testing.T) {
+	b, george := signedUpWithID(t, "George")
+	db := psqltest.NewDB(t)
+	_, club := psqltest.NewSharedSpace(t, db, "A club", george)
+	_, home := psqltest.NewSharedSpace(t, db, "Home", george)
+	dal := "https://example.com/dal"
+	b.postRecipe(t, home, "Home's gnocchi", "https://example.com/gnocchi#print")
+	clubGnocchi := b.postRecipe(t, club, "Club's gnocchi", "https://example.com/gnocchi")
+	b.postRecipe(t, club, "Club's dal", dal)
+	myDal := b.postRecipe(t, "self", "My dal", dal)
+	b.postRecipe(t, home, "Home's dal", dal)
+	mySecondDal := b.postRecipe(t, "self", "My second dal", dal)
 
-	var got []string
-	for _, r := range recipeRows(newestFirst, spaces, "self") {
-		got = append(got, r.Path+" "+r.Title+" ("+r.Spaces+")")
-	}
 	want := []string{
-		"/spaces/club/recipes/2222222222224 Club's gnocchi (A club · Home)",
-		"/spaces/self/recipes/2222222222223 My second dal (Personal · Home)",
-		"/spaces/self/recipes/222222222222a My dal (Personal)",
+		mySecondDal + " My second dal No stars example.com not cooked yet Personal · A club · Home",
+		myDal + " My dal No stars example.com not cooked yet Personal",
+		clubGnocchi + " Club's gnocchi No stars example.com not cooked yet A club · Home",
 	}
-	if !slices.Equal(got, want) {
-		t.Errorf("rows:\n%q\nwant the gnocchi opening the first space listed, as Personal doesn't have it, and the second dal in Personal as its own row:\n%q", got, want)
+	if got := listed(t, b.get("/recipes")); !slices.Equal(got, want) {
+		t.Errorf("rows:\n%q\nwant the dal in every space as one row opening Personal's, Personal's other dal alone, "+
+			"and the gnocchi opening the first space listed:\n%q", got, want)
 	}
 }

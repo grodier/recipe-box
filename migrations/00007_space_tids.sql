@@ -1,5 +1,5 @@
--- A shared space's TID names it in addresses, /spaces/<TID>, as the personal
--- space's key "self" does. The form that creates a shared space makes it.
+-- Why: a shared space's TID is its key in addresses, /spaces/<TID>. The form
+-- that creates a shared space makes it, so the column has no default.
 -- +goose Up
 ALTER TABLE spaces
     ADD COLUMN tid TEXT CHECK (tid ~ '^[234567a-j][234567a-z]{12}$'),

@@ -15,7 +15,7 @@
       {{range .}}<a href="{{.Path}}"{{if .Current}} aria-current="page"{{end}}>{{.Name}}</a>{{end}}
     </nav>
     {{end}}
-    {{if .OnlyYou}}<p class="alert">Only you can see this space.</p>{{end}}
+    {{if .OnlyYouCanSee}}<p class="alert">Only you can see this space.</p>{{end}}
     {{with .Recipes}}
     <ul class="list">
       {{range .}}<li><a class="list__link" href="{{.Path}}">
@@ -25,8 +25,8 @@
         <span class="list__meta">
           <span class="list__source">{{or .Site "No link"}}</span>
           <span class="list__cooks"><span class="list__count">not cooked yet</span></span>
-          {{- if $.Filter}}
-          <span class="list__spaces">{{.Spaces}}</span>
+          {{- with .SpaceNames}}
+          <span class="list__spaces">{{.}}</span>
           {{- end}}
         </span>
       </a></li>

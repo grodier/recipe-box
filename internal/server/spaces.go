@@ -21,7 +21,7 @@ func keyInAddress(r *http.Request) string {
 	return chi.URLParam(r, "key")
 }
 
-func landingPath(*http.Request) string {
+func landingPath() string {
 	return "/recipes"
 }
 
@@ -84,7 +84,7 @@ func (s *Server) loadSpace(key func(*http.Request) string) func(http.Handler) ht
 }
 
 func (s *Server) homeHandler(w http.ResponseWriter, r *http.Request) {
-	http.Redirect(w, r, landingPath(r), http.StatusSeeOther)
+	http.Redirect(w, r, landingPath(), http.StatusSeeOther)
 }
 
 // Why: a space's own Recipes page became Recipes filtered to it, so old

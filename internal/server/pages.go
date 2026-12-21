@@ -34,7 +34,7 @@ type appPage struct {
 
 func newAppPage(r *http.Request, at navPlace) appPage {
 	a, _ := currentAccount(r)
-	return appPage{Account: a, Space: currentSpace(r), RecipesPath: landingPath(r), nav: at}
+	return appPage{Account: a, Space: currentSpace(r), RecipesPath: landingPath(), nav: at}
 }
 
 // AriaCurrent is the aria-current value for the bar link l: "page" on l's

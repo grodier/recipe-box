@@ -901,8 +901,6 @@ input[type="checkbox"]:checked {
   }
 }
 
-/* The space filter: a kitchen-tan tray of links, one per space, with camp
-   green on the one shown. It scrolls sideways when the names don't fit. */
 .filter {
   display: flex;
   gap: var(--space-xs);

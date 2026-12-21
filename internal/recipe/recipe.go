@@ -52,9 +52,9 @@ func ParseLink(s string) (string, bool) {
 }
 
 // LinkKey returns what recipes' links are compared by: recipes whose links
-// have the same key are the same dish, shown as one row on Recipes. It drops
-// what only tracks a visit, the utm_ parameters and anything after #, and
-// the case of the scheme and host. Callers never compare recipes without a
+// have the same key are the same dish, shown as one row on Recipes. It
+// lowercases the scheme and host and drops the utm_ parameters and anything
+// after #, which only track a visit. Callers never compare recipes without a
 // link: those are never the same dish.
 func LinkKey(link string) string {
 	u, err := url.Parse(link)

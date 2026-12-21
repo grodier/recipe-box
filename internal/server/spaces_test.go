@@ -44,7 +44,7 @@ func TestEveryWayInLandsOnRecipesInOneRedirect(t *testing.T) {
 		t.Helper()
 		status, to := b.unfollowed(method, path, form)
 		if status != http.StatusSeeOther || to != "/recipes" {
-			t.Errorf("%s answers %d to %q, want 303 to /spaces/self/recipes", name, status, to)
+			t.Errorf("%s answers %d to %q, want 303 to /recipes", name, status, to)
 			return
 		}
 		if status, again := b.unfollowed(http.MethodGet, to, nil); status != http.StatusOK {
@@ -77,9 +77,8 @@ func TestRecipesPageWhileEmpty(t *testing.T) {
 
 func TestUnknownSpacesAnswer404(t *testing.T) {
 	b := signedUp(t, "Ada")
-	alexEmail := newEmail(t)
-	newBrowser(t, alexEmail).post("/signup", url.Values{"name": {"Alex"}, "email": {alexEmail}, "password": {pw}})
-	_, alexs := psqltest.NewSharedSpace(t, psqltest.NewDB(t), "Alex's kitchen", accountID(t, alexEmail))
+	_, alex := signedUpWithID(t, "Alex")
+	_, alexs := psqltest.NewSharedSpace(t, psqltest.NewDB(t), "Alex's kitchen", alex)
 
 	for _, path := range []string{
 		"/spaces/someone/recipes", "/spaces/someone", "/spaces/Self/recipes", "/spaces//recipes",
