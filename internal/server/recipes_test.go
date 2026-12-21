@@ -188,10 +188,6 @@ func TestRecipesShowsEverySpaceWithTheSameLinkAsOneRow(t *testing.T) {
 	if strings.Contains(p.body, "Only you can see") {
 		t.Errorf("Recipes says only you can see it while showing a shared space:\n%s", p.body)
 	}
-	form := k.b.get(addRecipeLink(t, p))
-	if key, _ := startingSpace(t, form); key != "self" || cancelLink(t, form) != "/recipes" {
-		t.Errorf("showing every space, Add recipe starts on %q with Cancel to %q; want Personal, your default, and Recipes", key, cancelLink(t, form))
-	}
 }
 
 func TestRecipesFilteredToOneSpace(t *testing.T) {
@@ -218,10 +214,6 @@ func TestRecipesFilteredToOneSpace(t *testing.T) {
 	}
 	if got := listed(t, p); !slices.Equal(got, want) {
 		t.Errorf("rows on ?space=<kitchen>:\n%q\nwant only the kitchen's:\n%q", got, want)
-	}
-	form := k.b.get(addRecipeLink(t, p))
-	if key, _ := startingSpace(t, form); key != k.key || cancelLink(t, form) != "/recipes?space="+k.key {
-		t.Errorf("filtered to the kitchen, Add recipe starts on %q with Cancel to %q; want the kitchen and back to its filter", key, cancelLink(t, form))
 	}
 	if strings.Contains(p.body, "Only you can see") {
 		t.Errorf("filtered to a shared space, Recipes says only you can see it:\n%s", p.body)
@@ -498,6 +490,9 @@ func TestAddRecipeSpaceStartsOnTheFilteredSpaceElseYourDefault(t *testing.T) {
 		form := b.openAddRecipe(t, tt.recipes)
 		if key, shown := startingSpace(t, form); key != tt.want || !shown {
 			t.Errorf("from %s, the Space field starts on %q, shown=%v; want %q, shown", tt.recipes, key, shown, tt.want)
+		}
+		if got := cancelLink(t, form); got != tt.recipes {
+			t.Errorf("from %s, Cancel goes to %q, want back there", tt.recipes, got)
 		}
 	}
 
