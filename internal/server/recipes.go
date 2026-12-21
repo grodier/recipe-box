@@ -60,7 +60,7 @@ func (s *Server) recipesHandler(w http.ResponseWriter, r *http.Request) {
 
 	data := recipesPage{
 		appPage:       page,
-		Recipes:       recipeRows(recipes, spaces, defaultSpaceKey(r)),
+		Recipes:       recipeRows(recipes, shown, defaultSpaceKey(r)),
 		AddTo:         page.Space,
 		OnlyYouCanSee: len(shown) == 1 && shown[0].Kind == space.Personal,
 	}
@@ -87,19 +87,19 @@ func recipeRows(recipes []recipe.Recipe, spaces []space.Space, defaultKey string
 	}
 	var dishes [][]recipe.Recipe
 	byLink := map[string][]int{}
-	seen := map[[2]string]int{}
+	placed := map[[2]string]int{}
 	for _, rec := range recipes {
 		if rec.Link == "" {
 			dishes = append(dishes, []recipe.Recipe{rec})
 			continue
 		}
 		key := recipe.LinkKey(rec.Link)
-		// Why: a row opens one recipe per space, so a space's nth recipe with
-		// a link joins the nth row with that link, the newest without that
-		// space. A second one in the same space gets its own row, or Recipes
-		// would have no way to open it.
-		n := seen[[2]string{key, rec.SpaceID}]
-		seen[[2]string{key, rec.SpaceID}]++
+		// Why: a row opens one recipe per space, so a space's nth copy of a
+		// link goes in the link's nth row, starting it if there's none yet.
+		// Otherwise Recipes could not open a second copy in one space.
+		inSpace := [2]string{key, rec.SpaceID}
+		n := placed[inSpace]
+		placed[inSpace]++
 		if n < len(byLink[key]) {
 			d := byLink[key][n]
 			dishes[d] = append(dishes[d], rec)

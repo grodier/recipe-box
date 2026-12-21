@@ -159,11 +159,11 @@ func TestRecipesFilteredToOneSpace(t *testing.T) {
 
 	p := k.b.get("/recipes?space=self")
 	want := []string{
-		k.myDal + " Grandma's dal No stars No link not cooked yet Personal",
-		k.myChicken + " Chicken thighs with lemon No stars bonappetit.com not cooked yet Personal",
+		k.myDal + " Grandma's dal No stars No link not cooked yet",
+		k.myChicken + " Chicken thighs with lemon No stars bonappetit.com not cooked yet",
 	}
 	if got := listed(t, p); !slices.Equal(got, want) {
-		t.Errorf("rows on ?space=self:\n%q\nwant only Personal's:\n%q", got, want)
+		t.Errorf("rows on ?space=self:\n%q\nwant only Personal's, without space labels:\n%q", got, want)
 	}
 	wantFilter := []string{"All /recipes ", "Personal /recipes?space=self page", "Rodier kitchen /recipes?space=" + k.key + " "}
 	if got := filterLinks(t, p); !slices.Equal(got, wantFilter) {
@@ -173,8 +173,8 @@ func TestRecipesFilteredToOneSpace(t *testing.T) {
 
 	p = k.b.get("/recipes?space=" + k.key)
 	want = []string{
-		k.kitchenDal + " Grandma's dal No stars No link not cooked yet Rodier kitchen",
-		k.kitchenChicken + " Lemon chicken No stars bonappetit.com not cooked yet Rodier kitchen",
+		k.kitchenDal + " Grandma's dal No stars No link not cooked yet",
+		k.kitchenChicken + " Lemon chicken No stars bonappetit.com not cooked yet",
 	}
 	if got := listed(t, p); !slices.Equal(got, want) {
 		t.Errorf("rows on ?space=<kitchen>:\n%q\nwant only the kitchen's:\n%q", got, want)
@@ -406,6 +406,7 @@ func TestRecipesOpensADishInPersonalElseTheFirstSpaceListed(t *testing.T) {
 	_, club := psqltest.NewSharedSpace(t, db, "A club", george)
 	_, home := psqltest.NewSharedSpace(t, db, "Home", george)
 	dal := "https://example.com/dal"
+	b.postRecipe(t, home, "Home's first dal", dal)
 	b.postRecipe(t, home, "Home's gnocchi", "https://example.com/gnocchi#print")
 	clubGnocchi := b.postRecipe(t, club, "Club's gnocchi", "https://example.com/gnocchi")
 	b.postRecipe(t, club, "Club's dal", dal)
@@ -415,11 +416,11 @@ func TestRecipesOpensADishInPersonalElseTheFirstSpaceListed(t *testing.T) {
 
 	want := []string{
 		mySecondDal + " My second dal No stars example.com not cooked yet Personal · A club · Home",
-		myDal + " My dal No stars example.com not cooked yet Personal",
+		myDal + " My dal No stars example.com not cooked yet Personal · Home",
 		clubGnocchi + " Club's gnocchi No stars example.com not cooked yet A club · Home",
 	}
 	if got := listed(t, b.get("/recipes")); !slices.Equal(got, want) {
-		t.Errorf("rows:\n%q\nwant the dal in every space as one row opening Personal's, Personal's other dal alone, "+
+		t.Errorf("rows:\n%q\nwant the dal in every space as one row opening Personal's, each space's second dal in a second row, "+
 			"and the gnocchi opening the first space listed:\n%q", got, want)
 	}
 }
