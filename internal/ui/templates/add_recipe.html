@@ -4,16 +4,16 @@
   {{template "head" "Add recipe"}}
 </head>
 <body class="page--app">
-  {{template "topbar" .}}
+  {{template "taskbar" .Cancel}}
   <main>
-    <p><a class="back" href="/recipes">Recipes</a></p>
     <h1>Add recipe</h1>
     {{$focus := .Form.FirstError "title" "link"}}
-    <form class="plate form" action="{{addRecipePath .Space.Key}}" method="post" novalidate>
+    <form class="plate form" action="/recipes/new" method="post" novalidate>
       {{range .Form.NonFieldErrors}}
       <p class="alert alert--error" role="alert">{{.}}</p>
       {{end}}
       <input type="hidden" name="tid" value="{{.Form.TID}}" />
+      <input type="hidden" name="from" value="{{.Cancel}}" />
       <div class="field">
         <label for="title">Title</label>
         <input type="text" id="title" name="title" value="{{.Form.Title}}" required maxlength="200"
@@ -29,9 +29,20 @@
           {{if eq $focus "link"}}autofocus{{end}} />
         {{with .Form.FieldErrors.link}}<span class="error" id="link-error">{{.}}</span>{{end}}
       </div>
+      {{if gt (len .Spaces) 1}}
+      <div class="field">
+        <label for="space">Space</label>
+        <select id="space" name="space">
+          {{- range .Spaces}}
+          <option value="{{.Key}}"{{if eq .Key $.Form.Space}} selected{{end}}>{{.Name}}</option>
+          {{- end}}
+        </select>
+      </div>
+      {{else}}
+      <input type="hidden" name="space" value="{{.Form.Space}}" />
+      {{end}}
       <p class="actions"><button class="btn" type="submit">Save</button></p>
     </form>
   </main>
-  {{template "tabbar" .}}
 </body>
 </html>

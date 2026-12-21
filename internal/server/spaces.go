@@ -21,8 +21,8 @@ func spacePath(key string) string {
 	return "/spaces/" + key
 }
 
-func addRecipePath(key string) string {
-	return "/spaces/" + key + "/recipes/new"
+func filteredRecipesPath(key string) string {
+	return "/recipes?space=" + key
 }
 
 func recipePath(key string, id tid.TID) string {

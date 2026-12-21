@@ -8,7 +8,7 @@
   <main>
     <div class="page-head">
       <h1>Recipes</h1>
-      <a class="btn" href="{{addRecipePath (or .Space.Key .DefaultSpace.Key)}}">Add recipe</a>
+      <a class="btn" href="{{.AddRecipePath}}">Add recipe</a>
     </div>
     {{if gt (len .Spaces) 1}}
     <nav class="filter" aria-label="Spaces">

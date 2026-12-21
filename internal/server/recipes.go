@@ -21,8 +21,19 @@ type recipesPage struct {
 	Recipes []recipeRow
 }
 
-func (p recipesPage) DefaultSpace() space.Space {
-	for _, sp := range p.Spaces {
+// AddRecipePath opens Add recipe on the space Recipes is filtered to, else
+// on your default space, with Cancel back here.
+func (p recipesPage) AddRecipePath() string {
+	q := url.Values{"from": {"/recipes"}}
+	if p.Space.Key != "" {
+		q.Set("space", p.Space.Key)
+		q.Set("from", filteredRecipesPath(p.Space.Key))
+	}
+	return "/recipes/new?" + q.Encode()
+}
+
+func defaultSpace(spaces []space.Space) space.Space {
+	for _, sp := range spaces {
 		if sp.Default {
 			return sp
 		}
@@ -124,22 +135,42 @@ func recipeRows(recipes []recipe.Recipe, spaces []space.Space) []recipeRow {
 
 type recipeForm struct {
 	TID         tid.TID
+	Space       string
 	Title, Link string
 	validator.Validator
 }
 
 type addRecipePage struct {
 	appPage
-	Form recipeForm
+	Spaces []space.Space
+	Cancel string
+	Form   recipeForm
 }
 
 func (s *Server) addRecipeHandler(w http.ResponseWriter, r *http.Request) {
-	page := newAppPage(r, pageUnder(navRecipes))
-	s.render(w, r, http.StatusOK, "add_recipe.html", addRecipePage{appPage: page, Form: recipeForm{TID: tid.New()}})
+	page := addRecipePage{appPage: newAppPage(r, pageUnder(navRecipes))}
+	var err error
+	page.Spaces, err = s.spaces.List(r.Context(), page.Account.ID)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	q := r.URL.Query()
+	start := defaultSpace(page.Spaces)
+	if q.Has("space") {
+		start, err = findSpace(page.Spaces, q.Get("space"))
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+	}
+	page.Cancel = cancelPath(q.Get("from"), page.Spaces)
+	page.Form = recipeForm{TID: tid.New(), Space: start.Key}
+	s.render(w, r, http.StatusOK, "add_recipe.html", page)
 }
 
 func (s *Server) addRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
-	page := newAppPage(r, pageUnder(navRecipes))
+	page := addRecipePage{appPage: newAppPage(r, pageUnder(navRecipes))}
 	if err := parseForm(w, r); err != nil {
 		formError(w, err)
 		return
@@ -149,8 +180,20 @@ func (s *Server) addRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "That form couldn't be read.", http.StatusBadRequest)
 		return
 	}
+	page.Spaces, err = s.spaces.List(r.Context(), page.Account.ID)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	sp, err := findSpace(page.Spaces, r.PostForm.Get("space"))
+	if err != nil {
+		http.Error(w, "That form couldn't be read.", http.StatusBadRequest)
+		return
+	}
+	page.Cancel = cancelPath(r.PostForm.Get("from"), page.Spaces)
 	form := recipeForm{
 		TID:   id,
+		Space: sp.Key,
 		Title: strings.TrimSpace(r.PostForm.Get("title")),
 		Link:  strings.TrimSpace(r.PostForm.Get("link")),
 	}
@@ -164,15 +207,16 @@ func (s *Server) addRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
 		form.CheckField(validator.MaxChars(form.Link, 2000), "link", "That link is too long. Paste a link of 2,000 characters or fewer.")
 	}
 	if !form.Valid() {
-		s.render(w, r, http.StatusUnprocessableEntity, "add_recipe.html", addRecipePage{appPage: page, Form: form})
+		page.Form = form
+		s.render(w, r, http.StatusUnprocessableEntity, "add_recipe.html", page)
 		return
 	}
 
 	err = s.recipes.Create(r.Context(), recipe.Recipe{
-		SpaceID: page.Space.ID, TID: id, AuthorID: page.Account.ID, Title: form.Title, Link: link,
+		SpaceID: sp.ID, TID: id, AuthorID: page.Account.ID, Title: form.Title, Link: link,
 	})
 	if errors.Is(err, recipe.ErrDuplicateTID) {
-		saved, err := s.recipes.Get(r.Context(), page.Space.ID, id)
+		saved, err := s.recipes.Get(r.Context(), sp.ID, id)
 		if err != nil {
 			s.serverError(w, r, err)
 			return
@@ -180,19 +224,36 @@ func (s *Server) addRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
 		// Why: the same person saving the same form again, after a double
 		// tap or a retry, gets the recipe they already saved.
 		if saved.AuthorID == page.Account.ID {
-			http.Redirect(w, r, recipePath(page.Space.Key, id), http.StatusSeeOther)
+			http.Redirect(w, r, recipePath(sp.Key, id), http.StatusSeeOther)
 			return
 		}
 		form.TID = tid.New()
 		form.AddNonFieldError("That didn't save. Please save again.")
-		s.render(w, r, http.StatusConflict, "add_recipe.html", addRecipePage{appPage: page, Form: form})
+		page.Form = form
+		s.render(w, r, http.StatusConflict, "add_recipe.html", page)
 		return
 	}
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
-	http.Redirect(w, r, recipePath(page.Space.Key, id), http.StatusSeeOther)
+	http.Redirect(w, r, recipePath(sp.Key, id), http.StatusSeeOther)
+}
+
+func (s *Server) oldAddRecipeHandler(w http.ResponseWriter, r *http.Request) {
+	http.Redirect(w, r, "/recipes/new?"+url.Values{"space": {currentSpace(r).Key}}.Encode(), http.StatusSeeOther)
+}
+
+// Why: from comes from the address, so Cancel goes there only when it's a
+// page the form is opened from. Any other value could send Cancel off the
+// site or to a page you can't open.
+func cancelPath(from string, spaces []space.Space) string {
+	if key, ok := strings.CutPrefix(from, "/recipes?space="); ok {
+		if sp, err := findSpace(spaces, key); err == nil {
+			return filteredRecipesPath(sp.Key)
+		}
+	}
+	return "/recipes"
 }
 
 type recipePage struct {

@@ -88,6 +88,7 @@ func TestUnknownSpacesAnswer404(t *testing.T) {
 		"/spaces/someone/recipes/new", "/spaces/Self/recipes/new", "/spaces//recipes/new",
 		"/recipes?space=someone", "/recipes?space=Self", "/recipes?space=",
 		"/spaces/" + alexs + "/recipes/new", "/recipes?space=" + alexs,
+		"/recipes/new?space=someone", "/recipes/new?space=", "/recipes/new?space=" + alexs,
 	} {
 		if status, _ := b.unfollowed(http.MethodGet, path, nil); status != http.StatusNotFound {
 			t.Errorf("%s answers %d, want 404", path, status)
@@ -140,7 +141,7 @@ func TestNewSharedSpaceIsYourDefaultIfYouTickIt(t *testing.T) {
 	if got := members(t, p); !slices.Equal(got, []string{"George (you)"}) {
 		t.Errorf("the new space's members are %q, want only George", got)
 	}
-	if add := find(b.get("/recipes").doc(t), linkTo("/spaces/"+kitchen+"/recipes/new")); add == nil {
+	if got, _ := startingSpace(t, b.openAddRecipe(t, "/recipes")); got != kitchen {
 		t.Errorf("Recipes' Add recipe doesn't start on Rodier kitchen, which George made his default")
 	}
 
@@ -160,7 +161,7 @@ func TestNewSharedSpaceIsYourDefaultIfYouTickIt(t *testing.T) {
 	}
 
 	home := b.saveSpace(t, b.get("/spaces/new"), "Home", true)
-	if add := find(b.get("/recipes").doc(t), linkTo("/spaces/"+home+"/recipes/new")); add == nil {
+	if got, _ := startingSpace(t, b.openAddRecipe(t, "/recipes")); got != home {
 		t.Errorf("Recipes' Add recipe doesn't start on Home, saved with the box ticked")
 	}
 }
@@ -168,7 +169,7 @@ func TestNewSharedSpaceIsYourDefaultIfYouTickIt(t *testing.T) {
 func TestNewSharedSpaceUntickedKeepsPersonalYourDefault(t *testing.T) {
 	b := signedUp(t, "George")
 	b.saveSpace(t, b.get("/spaces/new"), "Rodier kitchen", false)
-	if add := find(b.get("/recipes").doc(t), linkTo("/spaces/self/recipes/new")); add == nil {
+	if got, _ := startingSpace(t, b.openAddRecipe(t, "/recipes")); got != "self" {
 		t.Errorf("Recipes' Add recipe doesn't start on Personal after a first space saved unticked")
 	}
 }
@@ -189,7 +190,7 @@ func TestMakeDefault(t *testing.T) {
 		t.Errorf("Personal's page still offers Make default after it was made the default:\n%s", self.body)
 	}
 	self.wantText(t, "Your default space")
-	if add := find(b.get("/recipes").doc(t), linkTo("/spaces/self/recipes/new")); add == nil {
+	if got, _ := startingSpace(t, b.openAddRecipe(t, "/recipes")); got != "self" {
 		t.Errorf("Recipes' Add recipe doesn't start on Personal after Make default")
 	}
 
@@ -271,7 +272,7 @@ func TestSomeoneWhoIsNotAMemberGets404ForASpace(t *testing.T) {
 	if status, _ := b.unfollowed(http.MethodPost, "/spaces/"+theirs+"/default", url.Values{}); status != http.StatusNotFound {
 		t.Errorf("Ada making Alex's kitchen her default gets %d, want 404", status)
 	}
-	if add := find(b.get("/recipes").doc(t), linkTo("/spaces/self/recipes/new")); add == nil {
+	if got, _ := startingSpace(t, b.openAddRecipe(t, "/recipes")); got != "self" {
 		t.Errorf("Ada's default changed after she was refused Alex's kitchen")
 	}
 }

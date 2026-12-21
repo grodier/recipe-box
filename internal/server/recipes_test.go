@@ -47,27 +47,54 @@ func (b *browser) postRecipe(t *testing.T, key, title, link string) string {
 	t.Helper()
 	id := string(tid.New())
 	path := "/spaces/" + key + "/recipes/" + id
-	b.post("/spaces/"+key+"/recipes/new", url.Values{"tid": {id}, "title": {title}, "link": {link}}).wantAt(t, path)
+	b.post("/recipes/new", url.Values{"space": {key}, "tid": {id}, "title": {title}, "link": {link}}).wantAt(t, path)
 	return path
 }
 
-func (b *browser) openAddRecipe(t *testing.T) page {
+func addRecipeLink(t *testing.T, p page) string {
 	t.Helper()
-	recipes := b.get("/recipes")
-	add := find(recipes.doc(t), linkTo("/spaces/self/recipes/new"))
-	if add == nil || strings.TrimSpace(textOf(add)) != "Add recipe" {
-		t.Fatalf("Recipes has no Add recipe link to /spaces/self/recipes/new:\n%s", recipes.body)
+	add := find(find(p.doc(t), tag("main")), func(n *xhtml.Node) bool {
+		return n.Data == "a" && strings.TrimSpace(textOf(n)) == "Add recipe"
+	})
+	if add == nil {
+		t.Fatalf("%s has no Add recipe link:\n%s", p.path, p.body)
 	}
-	form := b.get("/spaces/self/recipes/new")
-	form.wantAt(t, "/spaces/self/recipes/new")
+	return attr(add, "href")
+}
+
+func (b *browser) openAddRecipe(t *testing.T, recipesPath string) page {
+	t.Helper()
+	form := b.get(addRecipeLink(t, b.get(recipesPath)))
+	form.wantAt(t, "/recipes/new")
 	return form
+}
+
+func startingSpace(t *testing.T, p page) (key string, shown bool) {
+	t.Helper()
+	field := find(p.doc(t), func(n *xhtml.Node) bool { return n.Data == "select" && attr(n, "name") == "space" })
+	if field == nil {
+		in := p.input(t, "space")
+		if attr(in, "type") != "hidden" {
+			t.Fatalf("the space input isn't a menu or hidden:\n%s", p.body)
+		}
+		return attr(in, "value"), false
+	}
+	for _, o := range findAll(field, tag("option")) {
+		for _, a := range o.Attr {
+			if a.Key == "selected" {
+				return attr(o, "value"), true
+			}
+		}
+	}
+	t.Fatalf("the Space field has no option selected:\n%s", p.body)
+	return "", true
 }
 
 func (b *browser) addRecipe(t *testing.T, title, link string) string {
 	t.Helper()
-	id := b.openAddRecipe(t).formValue(t, "tid")
+	id := b.openAddRecipe(t, "/recipes").formValue(t, "tid")
 	path := "/spaces/self/recipes/" + id
-	b.post("/spaces/self/recipes/new", url.Values{"tid": {id}, "title": {title}, "link": {link}}).wantAt(t, path)
+	b.post("/recipes/new", url.Values{"space": {"self"}, "tid": {id}, "title": {title}, "link": {link}}).wantAt(t, path)
 	return path
 }
 
@@ -152,8 +179,8 @@ func TestRecipesShowsEverySpaceWithTheSameLinkAsOneRow(t *testing.T) {
 	if strings.Contains(p.body, "Only you can see") {
 		t.Errorf("Recipes says only you can see it while showing a shared space:\n%s", p.body)
 	}
-	if add := find(p.doc(t), linkTo("/spaces/self/recipes/new")); add == nil {
-		t.Errorf("showing every space, Add recipe doesn't add to your default space, Personal:\n%s", p.body)
+	if got, want := addRecipeLink(t, p), "/recipes/new?from=%2Frecipes"; got != want {
+		t.Errorf("showing every space, Add recipe links to %q, want %q, which starts on your default space", got, want)
 	}
 }
 
@@ -182,8 +209,8 @@ func TestRecipesFilteredToOneSpace(t *testing.T) {
 	if got := listed(t, p); !slices.Equal(got, want) {
 		t.Errorf("rows on ?space=<kitchen>:\n%q\nwant only the kitchen's:\n%q", got, want)
 	}
-	if add := find(p.doc(t), linkTo("/spaces/"+k.key+"/recipes/new")); add == nil {
-		t.Errorf("filtered to the kitchen, Add recipe doesn't add to it:\n%s", p.body)
+	if got, want := addRecipeLink(t, p), "/recipes/new?from=%2Frecipes%3Fspace%3D"+k.key+"&space="+k.key; got != want {
+		t.Errorf("filtered to the kitchen, Add recipe links to %q, want %q", got, want)
 	}
 	if strings.Contains(p.body, "Only you can see") {
 		t.Errorf("filtered to a shared space, Recipes says only you can see it:\n%s", p.body)
@@ -201,9 +228,6 @@ func TestRecipesInOneSpaceHasNoFilterOrLabels(t *testing.T) {
 	if got, want := listed(t, p), []string{dal + " Grandma's dal No stars No link not cooked yet"}; !slices.Equal(got, want) {
 		t.Errorf("rows: %q, want %q, without a space label", got, want)
 	}
-	if add := find(p.doc(t), linkTo("/spaces/self/recipes/new")); add == nil {
-		t.Errorf("Add recipe doesn't add to Personal:\n%s", p.body)
-	}
 }
 
 func TestAddRecipeWithAndWithoutALink(t *testing.T) {
@@ -220,15 +244,12 @@ func TestAddRecipeWithAndWithoutALink(t *testing.T) {
 		t.Errorf("under the title: %q, want %q", got, before+"added by George, "+start.Format("2 January"))
 	}
 
-	form := b.openAddRecipe(t)
+	form := b.openAddRecipe(t, "/recipes")
 	id := form.formValue(t, "tid")
 	if _, err := tid.Parse(id); err != nil {
 		t.Fatalf("the form's tid %q isn't a TID", id)
 	}
-	if back := find(find(form.doc(t), tag("main")), linkTo("/recipes")); back == nil || strings.TrimSpace(textOf(back)) != "Recipes" {
-		t.Errorf("the form has no back link to Recipes:\n%s", form.body)
-	}
-	p := b.post("/spaces/self/recipes/new", url.Values{"tid": {id},
+	p := b.post("/recipes/new", url.Values{"space": {"self"}, "tid": {id},
 		"title": {"  Chicken thighs with lemon "}, "link": {" www.bonappetit.com/recipe/lemon-chicken "}})
 	p.wantAt(t, "/spaces/self/recipes/"+id)
 	p.wantText(t, "<title>Chicken thighs with lemon - Recipe box</title>")
@@ -247,21 +268,21 @@ func TestAddRecipeWithAndWithoutALink(t *testing.T) {
 		t.Errorf("the added time's datetime is %q, want the exact time it was saved", attr(added, "datetime"))
 	}
 
-	form = b.openAddRecipe(t)
+	form = b.openAddRecipe(t, "/recipes")
 	id = form.formValue(t, "tid")
-	p = b.post("/spaces/self/recipes/new", url.Values{"tid": {id}, "title": {"Grandma's dal"}, "link": {""}})
+	p = b.post("/recipes/new", url.Values{"space": {"self"}, "tid": {id}, "title": {"Grandma's dal"}, "link": {""}})
 	p.wantAt(t, "/spaces/self/recipes/"+id)
 	wantAdded(t, p, "")
 
-	form = b.openAddRecipe(t)
+	form = b.openAddRecipe(t, "/recipes")
 	id = form.formValue(t, "tid")
 	longest := "example.com/" + strings.Repeat("a", 2000-len("example.com/"))
-	b.post("/spaces/self/recipes/new", url.Values{"tid": {id}, "title": {"Dal"}, "link": {longest}}).wantAt(t, "/spaces/self/recipes/"+id)
+	b.post("/recipes/new", url.Values{"space": {"self"}, "tid": {id}, "title": {"Dal"}, "link": {longest}}).wantAt(t, "/spaces/self/recipes/"+id)
 }
 
 func TestAddRecipeFieldErrors(t *testing.T) {
 	b := signedUp(t, "George")
-	id := b.openAddRecipe(t).formValue(t, "tid")
+	id := b.openAddRecipe(t, "/recipes").formValue(t, "tid")
 
 	for name, tt := range map[string]struct {
 		title, link           string
@@ -276,8 +297,8 @@ func TestAddRecipeFieldErrors(t *testing.T) {
 		"no title or link": {"", "chicken", "Give the recipe a title.", "That isn't a web address. Paste the link to the recipe."},
 	} {
 		t.Run(name, func(t *testing.T) {
-			p := b.post("/spaces/self/recipes/new", url.Values{"tid": {id}, "title": {tt.title}, "link": {tt.link}})
-			if p.status != http.StatusUnprocessableEntity || p.path != "/spaces/self/recipes/new" {
+			p := b.post("/recipes/new", url.Values{"space": {"self"}, "tid": {id}, "title": {tt.title}, "link": {tt.link}})
+			if p.status != http.StatusUnprocessableEntity || p.path != "/recipes/new" {
 				t.Fatalf("landed on %s with %d, want the form again with 422", p.path, p.status)
 			}
 			if got := p.fieldError(t, "title"); got != tt.titleError {
@@ -301,10 +322,10 @@ func TestAddRecipeFieldErrors(t *testing.T) {
 
 func TestSavingTheSameFormTwiceMakesOneRecipe(t *testing.T) {
 	b := signedUp(t, "George")
-	id := b.openAddRecipe(t).formValue(t, "tid")
+	id := b.openAddRecipe(t, "/recipes").formValue(t, "tid")
 
-	b.post("/spaces/self/recipes/new", url.Values{"tid": {id}, "title": {"Miso butter noodles"}}).wantAt(t, "/spaces/self/recipes/"+id)
-	again := b.post("/spaces/self/recipes/new", url.Values{"tid": {id}, "title": {"Miso noodles"}, "link": {"instagram.com/p/abc"}})
+	b.post("/recipes/new", url.Values{"space": {"self"}, "tid": {id}, "title": {"Miso butter noodles"}}).wantAt(t, "/spaces/self/recipes/"+id)
+	again := b.post("/recipes/new", url.Values{"space": {"self"}, "tid": {id}, "title": {"Miso noodles"}, "link": {"instagram.com/p/abc"}})
 	again.wantAt(t, "/spaces/self/recipes/"+id)
 	if h1 := find(again.doc(t), tag("h1")); strings.TrimSpace(textOf(h1)) != "Miso butter noodles" {
 		t.Errorf("the second save shows %q, want the recipe saved first", textOf(h1))
@@ -334,10 +355,10 @@ func TestSavingWithATIDSomeoneElseUsedAsksToSaveAgain(t *testing.T) {
 	b := newBrowserWith(t, Config{Env: "development", SignupEmails: email},
 		browserOptions{recipes: func(s RecipeStore) RecipeStore { return someoneElsesTID{s} }})
 	b.post("/signup", url.Values{"name": {"George"}, "email": {email}, "password": {pw}})
-	id := b.openAddRecipe(t).formValue(t, "tid")
+	id := b.openAddRecipe(t, "/recipes").formValue(t, "tid")
 
-	p := b.post("/spaces/self/recipes/new", url.Values{"tid": {id}, "title": {"Dal"}, "link": {"example.com/dal"}})
-	if p.status != http.StatusConflict || p.path != "/spaces/self/recipes/new" {
+	p := b.post("/recipes/new", url.Values{"space": {"self"}, "tid": {id}, "title": {"Dal"}, "link": {"example.com/dal"}})
+	if p.status != http.StatusConflict || p.path != "/recipes/new" {
 		t.Fatalf("landed on %s with %d, want the form again with 409:\n%s", p.path, p.status, p.body)
 	}
 	p.wantText(t, "That didn't save. Please save again.")
@@ -354,7 +375,7 @@ func TestSavingWithATIDSomeoneElseUsedAsksToSaveAgain(t *testing.T) {
 func TestAddRecipeRefusesAFormWithoutATID(t *testing.T) {
 	b := signedUp(t, "George")
 	for _, id := range []string{"", "not-a-tid", "3jzfcijpj2z2a/../x"} {
-		if status, _ := b.unfollowed(http.MethodPost, "/spaces/self/recipes/new", url.Values{"tid": {id}, "title": {"Dal"}}); status != http.StatusBadRequest {
+		if status, _ := b.unfollowed(http.MethodPost, "/recipes/new", url.Values{"space": {"self"}, "tid": {id}, "title": {"Dal"}}); status != http.StatusBadRequest {
 			t.Errorf("a form with tid %q answers %d, want 400", id, status)
 		}
 	}
@@ -362,8 +383,8 @@ func TestAddRecipeRefusesAFormWithoutATID(t *testing.T) {
 
 func TestOnlyTheSpacesMembersSeeItsRecipes(t *testing.T) {
 	sam := signedUp(t, "Sam")
-	id := sam.openAddRecipe(t).formValue(t, "tid")
-	sam.post("/spaces/self/recipes/new", url.Values{"tid": {id}, "title": {"Sam's dal"}}).wantAt(t, "/spaces/self/recipes/"+id)
+	id := sam.openAddRecipe(t, "/recipes").formValue(t, "tid")
+	sam.post("/recipes/new", url.Values{"space": {"self"}, "tid": {id}, "title": {"Sam's dal"}}).wantAt(t, "/spaces/self/recipes/"+id)
 
 	alex := signedUp(t, "Alex")
 	for _, path := range []string{
@@ -381,8 +402,10 @@ func TestOnlyTheSpacesMembersSeeItsRecipes(t *testing.T) {
 		t.Errorf("Alex's Recipes lists %q, want none of Sam's", rows)
 	}
 	recipes.wantText(t, "No recipes yet.")
-	if status, _ := alex.unfollowed(http.MethodPost, "/spaces/someone/recipes/new", url.Values{"tid": {string(tid.New())}, "title": {"Dal"}}); status != http.StatusNotFound {
-		t.Errorf("Alex saving into /spaces/someone gets %d, want 404", status)
+	for _, key := range []string{"someone", "Self", ""} {
+		if status, _ := alex.unfollowed(http.MethodPost, "/recipes/new", url.Values{"space": {key}, "tid": {string(tid.New())}, "title": {"Dal"}}); status != http.StatusBadRequest {
+			t.Errorf("Alex saving into space %q gets %d, want 400", key, status)
+		}
 	}
 }
 
@@ -431,5 +454,109 @@ func TestRecipesOpensADishInYourDefaultSpace(t *testing.T) {
 	want := []string{kitchenDal + " Kitchen dal No stars example.com not cooked yet Personal · Rodier kitchen"}
 	if got := listed(t, b.get("/recipes")); !slices.Equal(got, want) {
 		t.Errorf("rows:\n%q\nwant the dal opening Rodier kitchen's, George's default:\n%q", got, want)
+	}
+}
+
+func TestAddRecipeSpaceStartsOnTheFilteredSpaceElseYourDefault(t *testing.T) {
+	ada := signedUp(t, "Ada")
+	form := ada.openAddRecipe(t, "/recipes")
+	if key, shown := startingSpace(t, form); key != "self" || shown {
+		t.Errorf("in only Personal, the Space field starts on %q, shown=%v; want self, hidden", key, shown)
+	}
+
+	b := signedUp(t, "George")
+	club := b.saveSpace(t, b.get("/spaces/new"), "Recipe club", false)
+	kitchen := b.saveSpace(t, b.get("/spaces/new"), "Rodier kitchen", false)
+	b.post("/spaces/"+kitchen+"/default", nil).wantAt(t, "/spaces/"+kitchen)
+
+	for _, tt := range []struct{ recipes, want string }{
+		{"/recipes", kitchen},
+		{"/recipes?space=self", "self"},
+		{"/recipes?space=" + club, club},
+		{"/recipes?space=" + kitchen, kitchen},
+	} {
+		form := b.openAddRecipe(t, tt.recipes)
+		if key, shown := startingSpace(t, form); key != tt.want || !shown {
+			t.Errorf("from %s, the Space field starts on %q, shown=%v; want %q, shown", tt.recipes, key, shown, tt.want)
+		}
+	}
+
+	id := b.openAddRecipe(t, "/recipes").formValue(t, "tid")
+	b.post("/recipes/new", url.Values{"space": {club}, "tid": {id}, "title": {"Dal"}}).wantAt(t, "/spaces/"+club+"/recipes/"+id)
+	if got := listed(t, b.get("/recipes?space="+club)); len(got) != 1 {
+		t.Errorf("Recipe club lists %q, want the dal saved there", got)
+	}
+}
+
+func TestAddRecipeIsATask(t *testing.T) {
+	b := signedUp(t, "Ada")
+	p := b.openAddRecipe(t, "/recipes")
+	p.wantText(t, "<title>Add recipe - Recipe box</title>")
+
+	bar := topBar(t, p)
+	first := find(bar, tag("a"))
+	if first == nil || screenReaderText(first) != "Cancel" || attr(first, "href") != "/recipes" {
+		t.Errorf("the task bar doesn't start with Cancel back to Recipes:\n%s", p.body)
+	}
+	if len(findAll(bar, tag("a"))) != 1 {
+		t.Errorf("the task bar has links besides Cancel, like the logo or the avatar:\n%s", p.body)
+	}
+	if nav := find(p.doc(t), tag("nav")); nav != nil {
+		t.Errorf("Add recipe has a tab bar or links; a task has only Cancel:\n%s", p.body)
+	}
+	if back := find(find(p.doc(t), tag("main")), tag("a")); back != nil {
+		t.Errorf("Add recipe has a back link; a task has only Cancel:\n%s", p.body)
+	}
+}
+
+func TestAddRecipeCancelGoesBackWhereItWasOpened(t *testing.T) {
+	b := signedUp(t, "George")
+	kitchen := b.newSharedSpace(t, "Rodier kitchen")
+	cancel := func(p page) string {
+		t.Helper()
+		if first := find(topBar(t, p), tag("a")); first != nil && screenReaderText(first) == "Cancel" {
+			return attr(first, "href")
+		}
+		t.Fatalf("%s has no Cancel:\n%s", p.path, p.body)
+		return ""
+	}
+
+	for _, tt := range []struct{ name, from, want string }{
+		{"missing", "", "/recipes"},
+		{"Recipes", "/recipes", "/recipes"},
+		{"Recipes filtered to Personal", "/recipes?space=self", "/recipes?space=self"},
+		{"Recipes filtered to a shared space", "/recipes?space=" + kitchen, "/recipes?space=" + kitchen},
+		{"a space you're not in", "/recipes?space=someone", "/recipes"},
+		{"a filter with more after it", "/recipes?space=self&x=1", "/recipes"},
+		{"another site", "https://example.com/recipes", "/recipes"},
+		{"another site without a scheme", "//example.com/recipes", "/recipes"},
+		{"a script", "javascript:alert(1)", "/recipes"},
+		{"another page", "/settings", "/recipes"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			p := b.get("/recipes/new?" + url.Values{"from": {tt.from}}.Encode())
+			p.wantAt(t, "/recipes/new")
+			if got := cancel(p); got != tt.want {
+				t.Errorf("Cancel goes to %q, want %q", got, tt.want)
+			}
+			again := b.post("/recipes/new", url.Values{"space": {"self"}, "tid": {p.formValue(t, "tid")}, "title": {""}, "from": {p.formValue(t, "from")}})
+			if again.status != http.StatusUnprocessableEntity {
+				t.Fatalf("a form without a title answers %d, want 422", again.status)
+			}
+			if got := cancel(again); got != tt.want {
+				t.Errorf("after a field error, Cancel goes to %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestOldAddRecipeAddressRedirects(t *testing.T) {
+	b := signedUp(t, "George")
+	kitchen := b.newSharedSpace(t, "Rodier kitchen")
+	for _, key := range []string{"self", kitchen} {
+		status, to := b.unfollowed(http.MethodGet, "/spaces/"+key+"/recipes/new", nil)
+		if want := "/recipes/new?space=" + key; status != http.StatusSeeOther || to != want {
+			t.Errorf("/spaces/%s/recipes/new answers %d to %q, want 303 to %q", key, status, to, want)
+		}
 	}
 }

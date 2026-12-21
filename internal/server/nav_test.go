@@ -53,14 +53,13 @@ func (p page) wantBars(t *testing.T, marked, current, avatar string) {
 func TestBarsMarkWhereYouAre(t *testing.T) {
 	b := signedUp(t, "Ada")
 	id := string(tid.New())
-	b.post("/spaces/self/recipes/new", url.Values{"tid": {id}, "title": {"Dal"}}).wantAt(t, "/spaces/self/recipes/"+id)
+	b.post("/recipes/new", url.Values{"space": {"self"}, "tid": {id}, "title": {"Dal"}}).wantAt(t, "/spaces/self/recipes/"+id)
 
 	for _, tc := range []struct{ path, tab, current, avatar string }{
 		{"/recipes", "Recipes", "page", ""},
 		{"/calendar", "Calendar", "page", ""},
 		{"/discover", "Discover", "page", ""},
 		{"/settings", "", "", "page"},
-		{"/spaces/self/recipes/new", "Recipes", "true", ""},
 		{"/spaces/self/recipes/" + id, "Recipes", "true", ""},
 	} {
 		b.get(tc.path).wantBars(t, tc.tab, tc.current, tc.avatar)
