@@ -4,8 +4,9 @@
   {{template "head" "Add recipe"}}
 </head>
 <body class="page--app">
-  {{template "taskbar" .From}}
+  {{template "topbar" .}}
   <main>
+    <p><a class="back" href="{{.From}}">Recipes</a></p>
     <h1>Add recipe</h1>
     {{$focus := .Form.FirstError "title" "link"}}
     <form class="plate form" action="/recipes/new" method="post" novalidate>
@@ -41,8 +42,12 @@
       {{else}}
       <input type="hidden" name="space" value="{{.Form.Space}}" />
       {{end}}
-      <p class="actions"><button class="btn" type="submit">Save</button></p>
+      <p class="actions">
+        <button class="btn" type="submit">Save</button>
+        <a class="btn btn--secondary" href="{{.From}}">Cancel</a>
+      </p>
     </form>
   </main>
+  {{template "tabbar" .}}
 </body>
 </html>

@@ -275,22 +275,17 @@ func TestSomeoneWhoIsNotAMemberGets404ForASpace(t *testing.T) {
 	}
 }
 
-func TestNewSharedSpaceIsATask(t *testing.T) {
+func TestNewSharedSpaceHasSaveAndCancelTogether(t *testing.T) {
 	b := signedUp(t, "Ada")
 	p := b.get("/spaces/new")
 	p.wantAt(t, "/spaces/new")
 	p.wantText(t, "<title>New shared space - Recipe box</title>")
 
-	bar := topBar(t, p)
-	first := find(bar, tag("a"))
-	if first == nil || screenReaderText(first) != "Cancel" || attr(first, "href") != "/settings" {
-		t.Errorf("the task bar doesn't start with Cancel back to Settings:\n%s", p.body)
+	if href, text := backLink(t, p); href != "/settings" || text != "Settings" {
+		t.Errorf("the back link is %q to %q, want Settings to /settings", text, href)
 	}
-	if len(findAll(bar, tag("a"))) != 1 {
-		t.Errorf("the task bar has links besides Cancel, like the logo or the avatar:\n%s", p.body)
-	}
-	if nav := find(p.doc(t), tag("nav")); nav != nil {
-		t.Errorf("New shared space has a tab bar or links; a task has only Cancel:\n%s", p.body)
+	if got := cancelLink(t, p); got != "/settings" {
+		t.Errorf("Cancel goes to %q, want Settings", got)
 	}
 	if h1 := find(p.doc(t), tag("h1")); h1 == nil || strings.TrimSpace(textOf(h1)) != "New shared space" {
 		t.Errorf("the form isn't headed New shared space:\n%s", p.body)
@@ -321,8 +316,8 @@ func TestNewSharedSpaceFieldErrors(t *testing.T) {
 			if got := p.formValue(t, "tid"); got != id {
 				t.Errorf("the form came back with tid %q, want %q kept so saving it again makes one space", got, id)
 			}
-			if first := find(topBar(t, p), tag("a")); first == nil || screenReaderText(first) != "Cancel" {
-				t.Errorf("the form came back without its task bar:\n%s", p.body)
+			if got := cancelLink(t, p); got != "/settings" {
+				t.Errorf("after a field error, Cancel goes to %q, want Settings", got)
 			}
 		})
 	}

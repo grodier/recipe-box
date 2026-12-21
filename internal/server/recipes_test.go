@@ -92,11 +92,26 @@ func startingSpace(t *testing.T, p page) (key string, shown bool) {
 
 func cancelLink(t *testing.T, p page) string {
 	t.Helper()
-	if first := find(topBar(t, p), tag("a")); first != nil && screenReaderText(first) == "Cancel" {
-		return attr(first, "href")
+	save := find(p.doc(t), func(n *xhtml.Node) bool {
+		return n.Data == "button" && attr(n, "type") == "submit" && strings.TrimSpace(textOf(n)) == "Save"
+	})
+	if save == nil {
+		t.Fatalf("%s has no Save button:\n%s", p.path, p.body)
 	}
-	t.Fatalf("%s has no Cancel:\n%s", p.path, p.body)
-	return ""
+	cancel := find(save.Parent, func(n *xhtml.Node) bool { return n.Data == "a" && strings.TrimSpace(textOf(n)) == "Cancel" })
+	if cancel == nil {
+		t.Fatalf("%s has no Cancel beside Save:\n%s", p.path, p.body)
+	}
+	return attr(cancel, "href")
+}
+
+func backLink(t *testing.T, p page) (href, text string) {
+	t.Helper()
+	back := find(find(p.doc(t), tag("main")), tag("a"))
+	if back == nil || attr(back, "class") != "back" {
+		t.Fatalf("%s doesn't start with a back link:\n%s", p.path, p.body)
+	}
+	return attr(back, "href"), strings.TrimSpace(textOf(back))
 }
 
 func (b *browser) addRecipe(t *testing.T, title, link string) string {
@@ -494,6 +509,9 @@ func TestAddRecipeSpaceStartsOnTheFilteredSpaceElseYourDefault(t *testing.T) {
 		if got := cancelLink(t, form); got != tt.recipes {
 			t.Errorf("from %s, Cancel goes to %q, want back there", tt.recipes, got)
 		}
+		if got, _ := backLink(t, form); got != tt.recipes {
+			t.Errorf("from %s, the back link goes to %q, want back there", tt.recipes, got)
+		}
 	}
 
 	id := b.openAddRecipe(t, "/recipes").formValue(t, "tid")
@@ -503,22 +521,15 @@ func TestAddRecipeSpaceStartsOnTheFilteredSpaceElseYourDefault(t *testing.T) {
 	}
 }
 
-func TestAddRecipeIsATask(t *testing.T) {
+func TestAddRecipeHasSaveAndCancelTogether(t *testing.T) {
 	b := signedUp(t, "Ada")
 	p := b.openAddRecipe(t, "/recipes")
 	p.wantText(t, "<title>Add recipe - Recipe box</title>")
-
+	if href, text := backLink(t, p); href != "/recipes" || text != "Recipes" {
+		t.Errorf("the back link is %q to %q, want Recipes to /recipes", text, href)
+	}
 	if got := cancelLink(t, p); got != "/recipes" {
 		t.Errorf("Cancel goes to %q, want Recipes", got)
-	}
-	if len(findAll(topBar(t, p), tag("a"))) != 1 {
-		t.Errorf("the task bar has links besides Cancel, like the logo or the avatar:\n%s", p.body)
-	}
-	if nav := find(p.doc(t), tag("nav")); nav != nil {
-		t.Errorf("Add recipe has a tab bar or links; a task has only Cancel:\n%s", p.body)
-	}
-	if back := find(find(p.doc(t), tag("main")), tag("a")); back != nil {
-		t.Errorf("Add recipe has a back link; a task has only Cancel:\n%s", p.body)
 	}
 }
 

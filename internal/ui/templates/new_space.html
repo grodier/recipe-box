@@ -4,8 +4,9 @@
   {{template "head" "New shared space"}}
 </head>
 <body class="page--app">
-  {{template "taskbar" "/settings"}}
+  {{template "topbar" .}}
   <main>
+    <p><a class="back" href="/settings">Settings</a></p>
     <h1>New shared space</h1>
     <form class="plate form" action="/spaces/new" method="post" novalidate>
       {{range .Form.NonFieldErrors}}
@@ -21,8 +22,12 @@
       <div class="field checks">
         <label class="check"><input type="checkbox" name="default" value="yes"{{if .Form.Default}} checked{{end}} /> Make this my default space</label>
       </div>
-      <p class="actions"><button class="btn" type="submit">Save</button></p>
+      <p class="actions">
+        <button class="btn" type="submit">Save</button>
+        <a class="btn btn--secondary" href="/settings">Cancel</a>
+      </p>
     </form>
   </main>
+  {{template "tabbar" .}}
 </body>
 </html>
