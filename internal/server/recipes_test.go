@@ -420,3 +420,16 @@ func TestRecipesOpensADishInPersonalElseTheFirstSpaceListed(t *testing.T) {
 			"and the gnocchi opening the first space listed:\n%q", got, want)
 	}
 }
+
+func TestRecipesOpensADishInYourDefaultSpace(t *testing.T) {
+	b := signedUp(t, "George")
+	kitchen := b.newSharedSpace(t, "Rodier kitchen")
+	dal := "https://example.com/dal"
+	b.postRecipe(t, "self", "My dal", dal)
+	kitchenDal := b.postRecipe(t, kitchen, "Kitchen dal", dal)
+
+	want := []string{kitchenDal + " Kitchen dal No stars example.com not cooked yet Personal · Rodier kitchen"}
+	if got := listed(t, b.get("/recipes")); !slices.Equal(got, want) {
+		t.Errorf("rows:\n%q\nwant the dal opening Rodier kitchen's, George's default:\n%q", got, want)
+	}
+}

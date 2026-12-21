@@ -107,12 +107,13 @@ func (s *SpaceStore) CreateShared(ctx context.Context, accountID string, key tid
 }
 
 // SetDefault makes the space with spaceID the default space of the account
-// with accountID, who must be one of its members.
+// with accountID, who must be one of its members. It returns
+// space.ErrNotFound if either doesn't exist.
 func (s *SpaceStore) SetDefault(ctx context.Context, accountID, spaceID string) error {
 	// Why: Personal is stored as NULL, as for a new account, so NULL alone
 	// means Personal. Someone else's personal space keeps its ID, so the
 	// foreign key refuses it.
-	_, err := s.DB.ExecContext(ctx, `
+	res, err := s.DB.ExecContext(ctx, `
 		UPDATE accounts a
 		SET default_space_id = CASE WHEN s.owner_id = a.id THEN NULL ELSE s.id END
 		FROM spaces s
@@ -120,6 +121,11 @@ func (s *SpaceStore) SetDefault(ctx context.Context, accountID, spaceID string) 
 		accountID, spaceID)
 	if err != nil {
 		return fmt.Errorf("set default space: %w", err)
+	}
+	if n, err := res.RowsAffected(); err != nil {
+		return fmt.Errorf("set default space: %w", err)
+	} else if n == 0 {
+		return space.ErrNotFound
 	}
 	return nil
 }

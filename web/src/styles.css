@@ -530,7 +530,7 @@ input[type="checkbox"]:checked {
   background: var(--success-soft);
 }
 
-/* :where keeps this below the computer layout's padding, where the tab bar is hidden. */
+/* :where makes this weaker than the computer layout's padding, where the tab bar is hidden. */
 :where(.page--app:has(> .tabbar)) > main {
   padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
 }
@@ -630,10 +630,6 @@ input[type="checkbox"]:checked {
 
 .topbar__cancel {
   justify-self: start;
-}
-
-.section-label:not(:first-child) {
-  margin-top: var(--space-2xl);
 }
 
 .rows {
@@ -829,6 +825,10 @@ input[type="checkbox"]:checked {
 
 .section-label + .plate {
   padding-top: calc(var(--space-xl) + var(--overlap));
+}
+
+.section-label:not(:first-child) {
+  margin-top: var(--space-2xl);
 }
 
 .plate > :first-child {

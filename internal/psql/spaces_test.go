@@ -281,6 +281,9 @@ func TestSpaceStoreDefaultSpace(t *testing.T) {
 	if e := pq.As(err, pqerror.ForeignKeyViolation); e == nil || e.Constraint != "default_space_is_one_of_yours" {
 		t.Errorf("SetDefault() to a space Ada isn't in = %v, want default_space_is_one_of_yours refusing it", err)
 	}
+	if err := store.SetDefault(ctx, ada, "00000000-0000-0000-0000-000000000000"); !errors.Is(err, space.ErrNotFound) {
+		t.Errorf("SetDefault() to no space = %v, want space.ErrNotFound", err)
+	}
 	alexsSpaces, err := store.List(ctx, alex)
 	if err != nil {
 		t.Fatal(err)
