@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"net/url"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/grodier/recipe-box/internal/space"
@@ -19,10 +18,6 @@ func defaultSpaceKey(*http.Request) string {
 
 func keyInAddress(r *http.Request) string {
 	return chi.URLParam(r, "key")
-}
-
-func filteredRecipesPath(key string) string {
-	return "/recipes?space=" + url.QueryEscape(key)
 }
 
 func addRecipePath(key string) string {

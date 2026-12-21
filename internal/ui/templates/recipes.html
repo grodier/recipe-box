@@ -8,11 +8,12 @@
   <main>
     <div class="page-head">
       <h1>Recipes</h1>
-      <a class="btn" href="{{addRecipePath .AddTo.Key}}">Add recipe</a>
+      <a class="btn" href="{{addRecipePath (or .Space.Key .DefaultSpace.Key)}}">Add recipe</a>
     </div>
-    {{with .Filter}}
+    {{if gt (len .Spaces) 1}}
     <nav class="filter" aria-label="Spaces">
-      {{range .}}<a href="{{.Path}}"{{if .Current}} aria-current="page"{{end}}>{{.Name}}</a>{{end}}
+      <a href="/recipes"{{if not .Space.Key}} aria-current="page"{{end}}>All</a>
+      {{- range .Spaces}}<a href="/recipes?space={{.Key}}"{{if eq .Key $.Space.Key}} aria-current="page"{{end}}>{{.Name}}</a>{{end}}
     </nav>
     {{end}}
     {{if .OnlyYouCanSee}}<p class="alert">Only you can see this space.</p>{{end}}

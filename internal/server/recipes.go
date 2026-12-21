@@ -17,19 +17,20 @@ import (
 
 type recipesPage struct {
 	appPage
-	Recipes       []recipeRow
-	Filter        []spaceChoice
-	AddTo         space.Space
-	OnlyYouCanSee bool
+	Spaces       []space.Space
+	DefaultSpace space.Space
+	Recipes      []recipeRow
+}
+
+func (p recipesPage) OnlyYouCanSee() bool {
+	if p.Space.Key != "" {
+		return p.Space.Kind == space.Personal
+	}
+	return len(p.Spaces) == 1 && p.Spaces[0].Kind == space.Personal
 }
 
 type recipeRow struct {
 	Path, Title, Site, SpaceNames string
-}
-
-type spaceChoice struct {
-	Name, Path string
-	Current    bool
 }
 
 func (s *Server) recipesHandler(w http.ResponseWriter, r *http.Request) {
@@ -58,26 +59,17 @@ func (s *Server) recipesHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	data := recipesPage{
-		appPage:       page,
-		Recipes:       recipeRows(recipes, shown, defaultSpaceKey(r)),
-		AddTo:         page.Space,
-		OnlyYouCanSee: len(shown) == 1 && shown[0].Kind == space.Personal,
+	defaultSpace, err := findSpace(spaces, defaultSpaceKey(r))
+	if err != nil {
+		s.serverError(w, r, err)
+		return
 	}
-	if data.AddTo.Key == "" {
-		data.AddTo, err = findSpace(spaces, defaultSpaceKey(r))
-		if err != nil {
-			s.serverError(w, r, err)
-			return
-		}
-	}
-	if len(spaces) > 1 {
-		data.Filter = append(data.Filter, spaceChoice{Name: "All", Path: "/recipes", Current: page.Space.Key == ""})
-		for _, sp := range spaces {
-			data.Filter = append(data.Filter, spaceChoice{Name: sp.Name, Path: filteredRecipesPath(sp.Key), Current: sp.Key == page.Space.Key})
-		}
-	}
-	s.render(w, r, http.StatusOK, "recipes.html", data)
+	s.render(w, r, http.StatusOK, "recipes.html", recipesPage{
+		appPage:      page,
+		Spaces:       spaces,
+		DefaultSpace: defaultSpace,
+		Recipes:      recipeRows(recipes, shown, defaultSpaceKey(r)),
+	})
 }
 
 func recipeRows(recipes []recipe.Recipe, spaces []space.Space, defaultKey string) []recipeRow {
