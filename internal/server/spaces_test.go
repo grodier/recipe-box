@@ -119,7 +119,7 @@ func (b *browser) saveSpace(t *testing.T, form page, name string, makeDefault bo
 	deleteSpaceAfter(t, id)
 	values := url.Values{"tid": {id}, "name": {name}}
 	if makeDefault {
-		values.Set("default", "yes")
+		values.Set("default", form.formValue(t, "default"))
 	}
 	b.post("/spaces/new", values).wantAt(t, "/spaces/"+id)
 	return id

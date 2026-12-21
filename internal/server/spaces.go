@@ -96,7 +96,8 @@ func (s *Server) newSpaceHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	// Why: your first shared space usually becomes where your things go, but
 	// a later one shouldn't take over unless you say so.
-	form := spaceForm{TID: tid.New(), Default: len(spaces) == 1}
+	onlyPersonal := len(spaces) == 1
+	form := spaceForm{TID: tid.New(), Default: onlyPersonal}
 	s.render(w, r, http.StatusOK, "new_space.html", newSpacePage{appPage: page, Form: form})
 }
 
