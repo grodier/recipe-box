@@ -2,6 +2,7 @@ package psql
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"io"
 	"log/slog"
@@ -266,12 +267,27 @@ func TestSpaceStoreDefaultSpace(t *testing.T) {
 	if got := defaultOf(t, store, ada); got != "Personal" {
 		t.Errorf("after SetDefault(Personal), the default is %q", got)
 	}
+	var stored sql.NullString
+	if err := db.QueryRow(`SELECT default_space_id FROM accounts WHERE id = $1`, ada).Scan(&stored); err != nil {
+		t.Fatal(err)
+	}
+	if stored.Valid {
+		t.Errorf("SetDefault(Personal) stored %q, want NULL, the one way Personal is stored", stored.String)
+	}
 
 	alex := newAccount("Alex")
 	theirs, _ := newSpace(alex, "Alex's own")
 	err = store.SetDefault(ctx, ada, theirs)
 	if e := pq.As(err, pqerror.ForeignKeyViolation); e == nil || e.Constraint != "default_space_is_one_of_yours" {
 		t.Errorf("SetDefault() to a space Ada isn't in = %v, want default_space_is_one_of_yours refusing it", err)
+	}
+	alexsSpaces, err := store.List(ctx, alex)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = store.SetDefault(ctx, ada, alexsSpaces[0].ID)
+	if e := pq.As(err, pqerror.ForeignKeyViolation); e == nil || e.Constraint != "default_space_is_one_of_yours" {
+		t.Errorf("SetDefault() to Alex's Personal = %v, want default_space_is_one_of_yours refusing it", err)
 	}
 
 	if err := store.SetDefault(ctx, ada, kitchen); err != nil {

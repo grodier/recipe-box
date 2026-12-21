@@ -19,7 +19,7 @@
     <h2 class="section-label">Members</h2>
     <ul class="plate rows">
       {{- range .}}
-      <li class="rows__member"><span class="avatar" aria-hidden="true">{{avatarLetter .Name}}</span>{{.Name}}{{if eq .ID $.Account.ID}} (you){{end}}</li>
+      <li class="rows__item"><span class="avatar" aria-hidden="true">{{avatarLetter .Name}}</span>{{.Name}}{{if eq .ID $.Account.ID}} (you){{end}}</li>
       {{- end}}
     </ul>
     {{end}}

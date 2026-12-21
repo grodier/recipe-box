@@ -530,7 +530,8 @@ input[type="checkbox"]:checked {
   background: var(--success-soft);
 }
 
-.page--app > main {
+/* :where keeps this below the computer layout's padding, where the tab bar is hidden. */
+:where(.page--app:has(> .tabbar)) > main {
   padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
 }
 
@@ -631,13 +632,7 @@ input[type="checkbox"]:checked {
   justify-self: start;
 }
 
-.page--task > main {
-  padding-bottom: var(--space-3xl);
-}
-
-/* Rows: a plate of one-line links, like Your spaces. */
-.account + .section-label,
-.space__default + .section-label {
+.section-label:not(:first-child) {
   margin-top: var(--space-2xl);
 }
 
@@ -655,7 +650,7 @@ input[type="checkbox"]:checked {
 }
 
 .rows a,
-.rows__member {
+.rows__item {
   display: flex;
   align-items: center;
   gap: var(--space-m);
@@ -671,12 +666,6 @@ input[type="checkbox"]:checked {
   color: var(--link);
 }
 
-.rows .chip {
-  min-height: 1.5rem;
-  font-size: var(--text-xs);
-  font-weight: 800;
-}
-
 .rows__chev {
   margin-left: auto;
   color: var(--muted);
@@ -686,11 +675,6 @@ input[type="checkbox"]:checked {
 
 .rows a.rows__new {
   color: var(--link);
-}
-
-.rows__new .icon {
-  width: 20px;
-  height: 20px;
 }
 
 .space__default {

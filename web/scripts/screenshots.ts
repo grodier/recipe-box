@@ -205,7 +205,7 @@ async function saveSampleRecipes(page: Page) {
   for (const r of oldestFirst) await submit(page, "/spaces/self/recipes/new", r);
 }
 
-// Why: an earlier width or run may have made it.
+// Why: an earlier width or run may have made the sample space.
 async function saveSampleSpace(page: Page) {
   await page.goto("/settings");
   if ((await page.getByRole("link", { name: /^Rodier kitchen/ }).count()) > 0) return;

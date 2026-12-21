@@ -13,15 +13,6 @@ import (
 	"github.com/grodier/recipe-box/internal/validator"
 )
 
-func findDefault(spaces []space.Space) (space.Space, error) {
-	for _, sp := range spaces {
-		if sp.Default {
-			return sp, nil
-		}
-	}
-	return space.Space{}, errors.New("no default space")
-}
-
 func keyInAddress(r *http.Request) string {
 	return chi.URLParam(r, "key")
 }

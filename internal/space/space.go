@@ -33,7 +33,6 @@ type Space struct {
 }
 
 var (
-	ErrNotFound = errors.New("space not found")
-	// ErrDuplicateTID means a shared space already has the TID being saved.
+	ErrNotFound     = errors.New("space not found")
 	ErrDuplicateTID = errors.New("duplicate space TID")
 )

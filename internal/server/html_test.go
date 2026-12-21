@@ -157,3 +157,24 @@ func byline(t *testing.T, p page) string {
 	}
 	return strings.Join(strings.Fields(textOf(added.Parent)), " ")
 }
+
+// Why: nil when no heading says heading or no list follows it, so a test can
+// check that a page lacks the list.
+func listAfter(t *testing.T, p page, heading string) *xhtml.Node {
+	t.Helper()
+	h := find(p.doc(t), func(n *xhtml.Node) bool {
+		return (n.Data == "h2" || n.Data == "h3") && strings.TrimSpace(textOf(n)) == heading
+	})
+	if h == nil {
+		return nil
+	}
+	for n := h.NextSibling; n != nil; n = n.NextSibling {
+		if n.Type == xhtml.ElementNode {
+			if n.Data == "ul" {
+				return n
+			}
+			return nil
+		}
+	}
+	return nil
+}
