@@ -42,7 +42,7 @@ func (s *Server) Handler() http.Handler {
 				r.Use(s.loadSpace(keyInAddress))
 				r.Get("/", s.spaceHandler)
 				r.Post("/default", s.makeDefaultHandler)
-				r.Get("/recipes/new", s.oldAddRecipeHandler)
+				r.Get("/recipes/new", s.redirectOldAddRecipe)
 				r.Get("/recipes/{tid}", s.recipeHandler)
 			})
 			r.Get("/calendar", s.comingSoon(navCalendar, "Calendar"))

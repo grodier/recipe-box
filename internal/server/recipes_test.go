@@ -90,6 +90,15 @@ func startingSpace(t *testing.T, p page) (key string, shown bool) {
 	return "", true
 }
 
+func cancelLink(t *testing.T, p page) string {
+	t.Helper()
+	if first := find(topBar(t, p), tag("a")); first != nil && screenReaderText(first) == "Cancel" {
+		return attr(first, "href")
+	}
+	t.Fatalf("%s has no Cancel:\n%s", p.path, p.body)
+	return ""
+}
+
 func (b *browser) addRecipe(t *testing.T, title, link string) string {
 	t.Helper()
 	id := b.openAddRecipe(t, "/recipes").formValue(t, "tid")
@@ -179,8 +188,9 @@ func TestRecipesShowsEverySpaceWithTheSameLinkAsOneRow(t *testing.T) {
 	if strings.Contains(p.body, "Only you can see") {
 		t.Errorf("Recipes says only you can see it while showing a shared space:\n%s", p.body)
 	}
-	if got, want := addRecipeLink(t, p), "/recipes/new?from=%2Frecipes"; got != want {
-		t.Errorf("showing every space, Add recipe links to %q, want %q, which starts on your default space", got, want)
+	form := k.b.get(addRecipeLink(t, p))
+	if key, _ := startingSpace(t, form); key != "self" || cancelLink(t, form) != "/recipes" {
+		t.Errorf("showing every space, Add recipe starts on %q with Cancel to %q; want Personal, your default, and Recipes", key, cancelLink(t, form))
 	}
 }
 
@@ -209,8 +219,9 @@ func TestRecipesFilteredToOneSpace(t *testing.T) {
 	if got := listed(t, p); !slices.Equal(got, want) {
 		t.Errorf("rows on ?space=<kitchen>:\n%q\nwant only the kitchen's:\n%q", got, want)
 	}
-	if got, want := addRecipeLink(t, p), "/recipes/new?from=%2Frecipes%3Fspace%3D"+k.key+"&space="+k.key; got != want {
-		t.Errorf("filtered to the kitchen, Add recipe links to %q, want %q", got, want)
+	form := k.b.get(addRecipeLink(t, p))
+	if key, _ := startingSpace(t, form); key != k.key || cancelLink(t, form) != "/recipes?space="+k.key {
+		t.Errorf("filtered to the kitchen, Add recipe starts on %q with Cancel to %q; want the kitchen and back to its filter", key, cancelLink(t, form))
 	}
 	if strings.Contains(p.body, "Only you can see") {
 		t.Errorf("filtered to a shared space, Recipes says only you can see it:\n%s", p.body)
@@ -493,12 +504,10 @@ func TestAddRecipeIsATask(t *testing.T) {
 	p := b.openAddRecipe(t, "/recipes")
 	p.wantText(t, "<title>Add recipe - Recipe box</title>")
 
-	bar := topBar(t, p)
-	first := find(bar, tag("a"))
-	if first == nil || screenReaderText(first) != "Cancel" || attr(first, "href") != "/recipes" {
-		t.Errorf("the task bar doesn't start with Cancel back to Recipes:\n%s", p.body)
+	if got := cancelLink(t, p); got != "/recipes" {
+		t.Errorf("Cancel goes to %q, want Recipes", got)
 	}
-	if len(findAll(bar, tag("a"))) != 1 {
+	if len(findAll(topBar(t, p), tag("a"))) != 1 {
 		t.Errorf("the task bar has links besides Cancel, like the logo or the avatar:\n%s", p.body)
 	}
 	if nav := find(p.doc(t), tag("nav")); nav != nil {
@@ -512,14 +521,6 @@ func TestAddRecipeIsATask(t *testing.T) {
 func TestAddRecipeCancelGoesBackWhereItWasOpened(t *testing.T) {
 	b := signedUp(t, "George")
 	kitchen := b.newSharedSpace(t, "Rodier kitchen")
-	cancel := func(p page) string {
-		t.Helper()
-		if first := find(topBar(t, p), tag("a")); first != nil && screenReaderText(first) == "Cancel" {
-			return attr(first, "href")
-		}
-		t.Fatalf("%s has no Cancel:\n%s", p.path, p.body)
-		return ""
-	}
 
 	for _, tt := range []struct{ name, from, want string }{
 		{"missing", "", "/recipes"},
@@ -536,14 +537,14 @@ func TestAddRecipeCancelGoesBackWhereItWasOpened(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			p := b.get("/recipes/new?" + url.Values{"from": {tt.from}}.Encode())
 			p.wantAt(t, "/recipes/new")
-			if got := cancel(p); got != tt.want {
+			if got := cancelLink(t, p); got != tt.want {
 				t.Errorf("Cancel goes to %q, want %q", got, tt.want)
 			}
 			again := b.post("/recipes/new", url.Values{"space": {"self"}, "tid": {p.formValue(t, "tid")}, "title": {""}, "from": {p.formValue(t, "from")}})
 			if again.status != http.StatusUnprocessableEntity {
 				t.Fatalf("a form without a title answers %d, want 422", again.status)
 			}
-			if got := cancel(again); got != tt.want {
+			if got := cancelLink(t, again); got != tt.want {
 				t.Errorf("after a field error, Cancel goes to %q, want %q", got, tt.want)
 			}
 		})

@@ -21,8 +21,6 @@ type recipesPage struct {
 	Recipes []recipeRow
 }
 
-// AddRecipePath opens Add recipe on the space Recipes is filtered to, else
-// on your default space, with Cancel back here.
 func (p recipesPage) AddRecipePath() string {
 	q := url.Values{"from": {"/recipes"}}
 	if p.Space.Key != "" {
@@ -143,7 +141,7 @@ type recipeForm struct {
 type addRecipePage struct {
 	appPage
 	Spaces []space.Space
-	Cancel string
+	From   string
 	Form   recipeForm
 }
 
@@ -164,7 +162,7 @@ func (s *Server) addRecipeHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	page.Cancel = cancelPath(q.Get("from"), page.Spaces)
+	page.From = knownFrom(q.Get("from"), page.Spaces)
 	page.Form = recipeForm{TID: tid.New(), Space: start.Key}
 	s.render(w, r, http.StatusOK, "add_recipe.html", page)
 }
@@ -190,7 +188,7 @@ func (s *Server) addRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "That form couldn't be read.", http.StatusBadRequest)
 		return
 	}
-	page.Cancel = cancelPath(r.PostForm.Get("from"), page.Spaces)
+	page.From = knownFrom(r.PostForm.Get("from"), page.Spaces)
 	form := recipeForm{
 		TID:   id,
 		Space: sp.Key,
@@ -240,14 +238,13 @@ func (s *Server) addRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, recipePath(sp.Key, id), http.StatusSeeOther)
 }
 
-func (s *Server) oldAddRecipeHandler(w http.ResponseWriter, r *http.Request) {
+func (s *Server) redirectOldAddRecipe(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/recipes/new?"+url.Values{"space": {currentSpace(r).Key}}.Encode(), http.StatusSeeOther)
 }
 
-// Why: from comes from the address, so Cancel goes there only when it's a
-// page the form is opened from. Any other value could send Cancel off the
-// site or to a page you can't open.
-func cancelPath(from string, spaces []space.Space) string {
+// Why: from comes from the address, so Cancel only goes to a Recipes list
+// you can open; anything else could send it off the site.
+func knownFrom(from string, spaces []space.Space) string {
 	if key, ok := strings.CutPrefix(from, "/recipes?space="); ok {
 		if sp, err := findSpace(spaces, key); err == nil {
 			return filteredRecipesPath(sp.Key)
