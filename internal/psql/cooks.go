@@ -43,8 +43,12 @@ func (s *CookStore) Create(ctx context.Context, c cook.Cook, newRecipe *recipe.R
 		return fmt.Errorf("insert cook: %w", err)
 	}
 	if reaction != nil {
-		if err := saveReaction(ctx, tx, *reaction); err != nil {
-			return err
+		_, err := tx.ExecContext(ctx, `
+			INSERT INTO reactions (space_id, tid, author_id, cook_tid, stars, note)
+			VALUES ($1, $2, $3, $4, NULLIF($5, 0), NULLIF($6, ''))`,
+			reaction.SpaceID, reaction.TID, reaction.AuthorID, reaction.CookTID, reaction.Stars, reaction.Note)
+		if err != nil {
+			return fmt.Errorf("insert reaction: %w", err)
 		}
 	}
 	return tx.Commit()
@@ -90,27 +94,68 @@ func (s *CookStore) list(ctx context.Context, where string, args ...any) ([]cook
 	return cooks, nil
 }
 
-func (s *CookStore) SaveReaction(ctx context.Context, r cook.Reaction) error {
-	return saveReaction(ctx, s.DB, r)
+// SaveStars sets r.AuthorID's stars on the cook and leaves their note alone.
+// 0 stars clears them.
+func (s *CookStore) SaveStars(ctx context.Context, r cook.Reaction) error {
+	if r.Stars == 0 {
+		_, err := s.DB.ExecContext(ctx, `
+			WITH emptied AS (
+				DELETE FROM reactions
+				WHERE space_id = $1 AND cook_tid = $2 AND author_id = $3 AND note IS NULL
+			)
+			UPDATE reactions SET stars = NULL
+			WHERE space_id = $1 AND cook_tid = $2 AND author_id = $3 AND note IS NOT NULL`,
+			r.SpaceID, r.CookTID, r.AuthorID)
+		if err != nil {
+			return fmt.Errorf("clear stars: %w", err)
+		}
+		return nil
+	}
+	_, err := s.DB.ExecContext(ctx, `
+		INSERT INTO reactions (space_id, tid, author_id, cook_tid, stars)
+		VALUES ($1, $2, $3, $4, $5)
+		ON CONFLICT ON CONSTRAINT one_reaction_per_person_on_a_cook
+		DO UPDATE SET stars = EXCLUDED.stars`,
+		r.SpaceID, r.TID, r.AuthorID, r.CookTID, r.Stars)
+	if err != nil {
+		return fmt.Errorf("save stars: %w", err)
+	}
+	return nil
 }
 
-func saveReaction(ctx context.Context, db execer, r cook.Reaction) error {
-	res, err := db.ExecContext(ctx, `
-		INSERT INTO reactions (space_id, tid, author_id, cook_tid, stars, note)
-		VALUES ($1, $2, $3, $4, NULLIF($5, 0), NULLIF($6, ''))
+// SaveNote sets the note on the reaction r.TID and leaves its stars alone.
+// An empty note removes it.
+func (s *CookStore) SaveNote(ctx context.Context, r cook.Reaction) error {
+	if r.Note == "" {
+		_, err := s.DB.ExecContext(ctx, `
+			WITH emptied AS (
+				DELETE FROM reactions
+				WHERE space_id = $1 AND tid = $2 AND author_id = $3 AND stars IS NULL
+			)
+			UPDATE reactions SET note = NULL
+			WHERE space_id = $1 AND tid = $2 AND author_id = $3 AND stars IS NOT NULL`,
+			r.SpaceID, r.TID, r.AuthorID)
+		if err != nil {
+			return fmt.Errorf("remove note: %w", err)
+		}
+		return nil
+	}
+	res, err := s.DB.ExecContext(ctx, `
+		INSERT INTO reactions (space_id, tid, author_id, cook_tid, note)
+		VALUES ($1, $2, $3, $4, $5)
 		ON CONFLICT ON CONSTRAINT one_reaction_per_tid_in_a_space
-		DO UPDATE SET stars = EXCLUDED.stars, note = EXCLUDED.note
+		DO UPDATE SET note = EXCLUDED.note
 		WHERE reactions.author_id = EXCLUDED.author_id AND reactions.cook_tid = EXCLUDED.cook_tid`,
-		r.SpaceID, r.TID, r.AuthorID, r.CookTID, r.Stars, r.Note)
+		r.SpaceID, r.TID, r.AuthorID, r.CookTID, r.Note)
 	if e := pq.As(err, pqerror.UniqueViolation); e != nil && e.Constraint == "one_reaction_per_person_on_a_cook" {
 		return cook.ErrAlreadyReacted
 	}
 	if err != nil {
-		return fmt.Errorf("save reaction: %w", err)
+		return fmt.Errorf("save note: %w", err)
 	}
 	saved, err := res.RowsAffected()
 	if err != nil {
-		return fmt.Errorf("save reaction: %w", err)
+		return fmt.Errorf("save note: %w", err)
 	}
 	if saved == 0 {
 		return cook.ErrNotYourReaction

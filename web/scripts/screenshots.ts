@@ -65,13 +65,13 @@ const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Pag
     open: openCook,
   },
   {
-    name: "notes",
+    name: "note",
     status: 200,
     loggedIn: true,
     open: async (page) => {
       await openCook(page);
-      await page.getByRole("link", { name: "Edit yours" }).click();
-      await page.waitForURL("**/notes");
+      await page.getByRole("link", { name: "Edit your note" }).click();
+      await page.waitForURL("**/note");
       await page.waitForLoadState("load");
     },
   },

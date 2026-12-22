@@ -9,12 +9,10 @@
     <p><a class="back" href="/spaces/{{.Space.Key}}/recipes/{{.Recipe.TID}}"><span class="back__name">{{.Recipe.Title}}</span></a></p>
     <h1>{{.Date}}</h1>
     <p class="byline">{{.Recipe.Title}} · {{.Space.Name}}</p>
+    {{template "cook-stars" .}}
     <h2 class="section-label">Notes</h2>
     <div class="plate">
-      {{template "reactions" .}}
-      <p class="actions">
-        <a class="btn btn--secondary" href="/spaces/{{.Space.Key}}/cooks/{{.Cook.TID}}/notes">{{if .YourReaction}}Edit{{else}}Add{{end}} yours</a>
-      </p>
+      {{template "cook-notes" .}}
     </div>
   </main>
   {{template "tabbar" .}}

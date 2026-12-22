@@ -32,7 +32,7 @@ func TestPartsPage(t *testing.T) {
 			"Only you can see this space.", "Chicken thighs with lemon", "Password", "At least 8 characters.", "Sort by", "Last cooked",
 			"What you changed, how it turned out.", "Make this my default space", "Sam", "Alex", `href="/settings"`, `aria-current="page"`, `id="account-plate-name"`,
 			"4.5 stars from 6 people", "No stars", "Personal", "Thursday 12 March",
-			"Best version yet.", "Too salty.", "Add recipe", "added by Sam", `class="tabbar"`, `href="/calendar"`, `href="/discover"`,
+			"Best version yet.", "Too salty.", "Show 2 more notes", "See who", "Add recipe", "added by Sam", `class="tabbar"`, `href="/calendar"`, `href="/discover"`,
 			"Your spaces", "New shared space", ", your default space", "Members",
 		} {
 			if !strings.Contains(page, part) {

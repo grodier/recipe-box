@@ -1,0 +1,31 @@
+{{define "cook-stars"}}
+  {{- $yours := .YourReaction.Stars}}
+  <form class="rate" action="/spaces/{{.Space.Key}}/cooks/{{.Cook.TID}}/stars" method="post" role="group" aria-label="Your stars">
+    <span class="rate__stars">
+      {{- range $n := 6}}{{if $n}}
+      <button class="rate__star{{if le $n $yours}} rate__star--on{{end}}" type="submit" name="stars" value="{{if eq $n $yours}}0{{else}}{{$n}}{{end}}">
+        <span aria-hidden="true">★</span><span class="visually-hidden">{{if eq $n $yours}}Clear your {{end}}{{$n}} star{{if ne $n 1}}s{{end}}</span>
+      </button>
+      {{- end}}{{end}}
+    </span>
+    <span class="hint">{{if $yours}}Yours{{else}}Tap to rate{{end}}</span>
+  </form>
+  {{- with .StarSummary}}
+  <details class="others">
+    <summary>
+      <span class="stars"><span class="stars__value">{{.Average}}</span> <span aria-hidden="true">★</span><span class="visually-hidden">stars</span></span>
+      from {{.People}} people · <span class="quiet-link"><span class="when-closed">See who</span> <span class="when-open">Hide</span></span>
+    </summary>
+    <dl class="others__groups">
+      {{- range .Groups}}
+      <dt class="stars"><span class="stars__value">{{.Stars}}</span> <span aria-hidden="true">★</span><span class="visually-hidden">star{{if ne .Stars 1}}s{{end}}</span></dt>
+      <dd>{{.Names}}</dd>
+      {{- end}}
+    </dl>
+  </details>
+  {{- else}}{{with .OthersStars}}
+  <p class="others">
+    {{- range $i, $r := .}}{{if $i}} · {{end}}{{.AuthorName}}&nbsp;<span class="stars"><span class="stars__value">{{.Stars}}</span> <span aria-hidden="true">★</span><span class="visually-hidden">star{{if ne .Stars 1}}s{{end}}</span></span>{{end -}}
+  </p>
+  {{- end}}{{end}}
+{{end}}

@@ -115,7 +115,7 @@
           <label for="p-sort">Sort by</label>
           <select id="p-sort"><option>Last cooked</option><option>Stars</option></select>
         </div>
-        {{template "reaction-fields" .NotesForm}}
+        {{template "reaction-fields" .CookForm}}
         <div class="field checks">
           <label class="check"><input type="checkbox" checked /> Make this my default space</label>
         </div>
@@ -140,8 +140,18 @@
         </span>
         <span class="stars stars--none">No stars</span>
       </div>
-      <p class="hint">On a cook's page, each person's name, stars and note. Yours says (you). Notes keep their line breaks.</p>
-      <div class="plate">{{template "reactions" .CookPage}}</div>
+      <p class="hint">On a cook's page, yours are the control: tap to rate, tap the same star to clear. Up to four other people are named under them.</p>
+      {{template "cook-stars" .CookPage}}
+      <p class="hint">From five, their average opens into who gave what.</p>
+      {{template "cook-stars" .ClubCookPage}}
+    </section>
+
+    <section>
+      <h2>Notes</h2>
+      <p class="hint">On a cook's page, yours first, with a quiet link to edit it. Notes keep their line breaks.</p>
+      <div class="plate">{{template "cook-notes" .CookPage}}</div>
+      <p class="hint">Without one of yours, an offer to add it. From five notes, the first three show and the rest open.</p>
+      <div class="plate">{{template "cook-notes" .ClubCookPage}}</div>
     </section>
 
     <section>
@@ -222,7 +232,20 @@
       <h2>Card</h2>
       <article class="card">
         <p class="card__date">Thursday 12 March</p>
-        {{template "reactions" .CookPage}}
+        <ul class="reactions">
+          <li>
+            <span class="avatar" aria-hidden="true">S</span>
+            <span class="visually-hidden">Sam:</span>
+            <span class="stars"><span aria-hidden="true">★★★★★</span><span class="visually-hidden">5 stars</span></span>
+            <span>Best version yet.</span>
+          </li>
+          <li>
+            <span class="avatar avatar--2" aria-hidden="true">A</span>
+            <span class="visually-hidden">Alex:</span>
+            <span class="stars"><span aria-hidden="true">★★★★☆</span><span class="visually-hidden">4 stars</span></span>
+            <span>Too salty.</span>
+          </li>
+        </ul>
       </article>
     </section>
   </main>

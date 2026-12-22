@@ -154,7 +154,7 @@ func TestLogACookFromARecipesPage(t *testing.T) {
 
 	p := b.get(links[0])
 	p.wantAt(t, links[0])
-	if got, want := p.mainText(t), "Wednesday 12 March 2025 Chicken thighs with lemon · Rodier kitchen Notes George (you) Used thighs. Doubled garlic. Edit yours"; got != want {
+	if got, want := p.mainText(t), "Wednesday 12 March 2025 Chicken thighs with lemon · Rodier kitchen 1 star 2 stars 3 stars 4 stars 5 stars Tap to rate Notes Used thighs. Doubled garlic. George (you) Edit your note"; got != want {
 		t.Errorf("the cook's page says %q, want %q", got, want)
 	}
 	p.wantText(t, "Used thighs.\r\nDoubled garlic.")
@@ -174,8 +174,8 @@ func TestACooksPageSitsUnderItsRecipe(t *testing.T) {
 	if href, text := backLink(t, p); href != chicken || text != "Chicken thighs with lemon" {
 		t.Errorf("the cook's back link is %q to %q, want the recipe in Rodier kitchen, %q", text, href, chicken)
 	}
-	if text := p.mainText(t); !strings.HasSuffix(text, " Notes No notes yet. Add yours") {
-		t.Errorf("a cook with no notes says %q, want an offer to add yours", text)
+	if got := notes(t, p); got != "Add a note" {
+		t.Errorf("a cook with no notes says %q, want only an offer to add one", got)
 	}
 }
 
@@ -383,7 +383,7 @@ func TestLogACookFieldErrors(t *testing.T) {
 		{"a future date", "date", url.Values{"date": {time.Now().UTC().AddDate(0, 0, 2).Format(time.DateOnly)}}, "Pick today or an earlier day."},
 		{"a two-digit year", "date", url.Values{"date": {"0026-03-12"}}, "Check the year."},
 		{"six stars", "stars", url.Values{"stars": {"6"}}, "Pick 1 to 5 stars."},
-		{"a long note", "note", url.Values{"stars": {"4"}, "note": {strings.Repeat("a", 2001)}}, "Make your notes 2,000 characters or fewer. What you changed, how it turned out."},
+		{"a long note", "note", url.Values{"stars": {"4"}, "note": {strings.Repeat("a", 2001)}}, "Make your note 2,000 characters or fewer. What you changed, how it turned out."},
 		{"another space's recipe", "recipe", url.Values{"recipe": {strings.TrimPrefix(dal, "/spaces/self/recipes/")}}, "That recipe isn't in this space any more. Pick another."},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

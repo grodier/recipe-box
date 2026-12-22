@@ -15,8 +15,8 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 		RecipesPage, SettingsPage appPage
 		Spaces                    []space.Space
 		LinkError                 string
-		NotesForm                 notesForm
-		CookPage                  cookPage
+		CookForm                  cookForm
+		CookPage, ClubCookPage    cookPage
 		Photos                    []template.URL
 	}{
 		RecipesPage:  appPage{Account: sam, nav: pageAt(navRecipes)},
@@ -26,13 +26,23 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 			{Key: "3jzfcijpj2z2a", Kind: space.Shared, Name: "Rodier kitchen", Default: true},
 		},
 		LinkError: "That isn't a web address. Paste the link to the recipe.",
-		NotesForm: notesForm{Stars: "4"},
+		CookForm:  cookForm{Stars: "4"},
 		CookPage: cookPage{
 			appPage: appPage{Account: sam},
 			Reactions: []cook.Reaction{
 				{AuthorID: sam.ID, AuthorName: "Sam", Stars: 5, Note: "Used thighs, doubled the garlic.\nBest version yet."},
-				{AuthorName: "Alex", Stars: 4, Note: "Too salty."},
+				{AuthorName: "Alex", Stars: 1, Note: "Too salty."},
 				{AuthorName: "Jo", Note: "Saving mine for tomorrow."},
+			},
+		},
+		ClubCookPage: cookPage{
+			appPage: appPage{Account: sam},
+			Reactions: []cook.Reaction{
+				{AuthorName: "Alex", Stars: 1, Note: "Too salty."},
+				{AuthorName: "Jo", Stars: 5, Note: "Added capers. Do that."},
+				{AuthorName: "Kim", Stars: 5, Note: "Froze half."},
+				{AuthorName: "Lee", Stars: 4, Note: "Needs 10 minutes more in my oven."},
+				{AuthorName: "Mo", Stars: 4, Note: "Used breasts and they dried out."},
 			},
 		},
 		// Why: drawn inline, so no sample image ships with the app.

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -151,7 +152,13 @@ func (p *logCookPage) checkForm(now time.Time) (cook.Cook, *recipe.Recipe, *cook
 		SpaceID: p.Space.ID, TID: form.TID, AuthorID: p.Account.ID, RecipeTID: form.RecipeTID, Date: date,
 	}
 	var reaction *cook.Reaction
-	if stars := checkReaction(&form.Validator, form.Stars, form.Note); stars != 0 || form.Note != "" {
+	stars := 0
+	if form.Stars != "" {
+		stars, err = strconv.Atoi(form.Stars)
+		form.CheckField(err == nil && stars >= 1 && stars <= 5, "stars", "Pick 1 to 5 stars.")
+	}
+	checkNote(&form.Validator, form.Note)
+	if stars != 0 || form.Note != "" {
 		reaction = &cook.Reaction{
 			SpaceID: c.SpaceID, TID: c.TID, AuthorID: c.AuthorID, CookTID: c.TID, Stars: stars, Note: form.Note,
 		}
@@ -174,13 +181,14 @@ type cookPage struct {
 	Reactions []cook.Reaction
 }
 
-func (p cookPage) YourReaction() *cook.Reaction {
-	for i, r := range p.Reactions {
+// YourReaction is empty when you have none.
+func (p cookPage) YourReaction() cook.Reaction {
+	for _, r := range p.Reactions {
 		if r.AuthorID == p.Account.ID {
-			return &p.Reactions[i]
+			return r
 		}
 	}
-	return nil
+	return cook.Reaction{}
 }
 
 func (s *Server) newCookPage(r *http.Request, at navPlace) (cookPage, error) {

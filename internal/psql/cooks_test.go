@@ -181,60 +181,137 @@ func TestReactionRules(t *testing.T) {
 		return id
 	}
 	dal, soup, mine := newCook(kitchen), newCook(kitchen), newCook(personal.ID)
-	georges := cook.Reaction{SpaceID: kitchen, TID: tid.New(), AuthorID: george, CookTID: dal, Stars: 5, Note: "Best yet."}
+	georges := cook.Reaction{SpaceID: kitchen, TID: tid.New(), AuthorID: george, CookTID: dal, Note: "Best yet."}
 	alexs := cook.Reaction{SpaceID: kitchen, TID: tid.New(), AuthorID: alex, CookTID: dal, Stars: 1}
-	for _, r := range []cook.Reaction{georges, alexs} {
-		if err := store.SaveReaction(ctx, r); err != nil {
-			t.Fatal(err)
-		}
+	if err := store.SaveNote(ctx, georges); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.SaveStars(ctx, alexs); err != nil {
+		t.Fatal(err)
 	}
 
 	for _, tt := range []struct {
 		name       string
+		save       func(context.Context, cook.Reaction) error
 		change     func(*cook.Reaction)
 		constraint string
 	}{
-		{"minus one star", func(r *cook.Reaction) { r.Stars = -1 }, "reactions_stars_check"},
-		{"six stars", func(r *cook.Reaction) { r.Stars = 6 }, "reactions_stars_check"},
-		{"neither stars nor a note", func(r *cook.Reaction) { r.Stars = 0 }, "reaction_has_stars_or_a_note"},
-		{"a note that is too long", func(r *cook.Reaction) { r.Note = strings.Repeat("a", 2001) }, "reactions_note_check"},
-		{"an author who isn't a member", func(r *cook.Reaction) { r.AuthorID = outsider }, "reaction_author_is_a_member"},
-		{"a cook in another space", func(r *cook.Reaction) { r.CookTID = mine }, "cook_is_in_the_reactions_space"},
+		{"minus one star", store.SaveStars, func(r *cook.Reaction) { r.Stars = -1 }, "reactions_stars_check"},
+		{"six stars", store.SaveStars, func(r *cook.Reaction) { r.Stars = 6 }, "reactions_stars_check"},
+		{"a note that is too long", store.SaveNote, func(r *cook.Reaction) { r.Note = strings.Repeat("a", 2001) }, "reactions_note_check"},
+		{"an author who isn't a member", store.SaveStars, func(r *cook.Reaction) { r.AuthorID = outsider }, "reaction_author_is_a_member"},
+		{"a cook in another space", store.SaveStars, func(r *cook.Reaction) { r.CookTID = mine }, "cook_is_in_the_reactions_space"},
 	} {
-		r := cook.Reaction{SpaceID: kitchen, TID: tid.New(), AuthorID: george, CookTID: soup, Stars: 3}
+		r := cook.Reaction{SpaceID: kitchen, TID: tid.New(), AuthorID: george, CookTID: soup, Stars: 3, Note: "Too salty."}
 		tt.change(&r)
-		e := pq.As(store.SaveReaction(ctx, r), pqerror.ForeignKeyViolation, pqerror.CheckViolation)
+		e := pq.As(tt.save(ctx, r), pqerror.ForeignKeyViolation, pqerror.CheckViolation)
 		if e == nil || e.Constraint != tt.constraint {
 			t.Errorf("%s: error = %v, want %s refused", tt.name, e, tt.constraint)
 		}
 	}
 
-	second := cook.Reaction{SpaceID: kitchen, TID: tid.New(), AuthorID: george, CookTID: dal, Stars: 2}
-	_, err := db.Exec(`INSERT INTO reactions (space_id, tid, author_id, cook_tid, stars) VALUES ($1, $2, $3, $4, $5)`,
-		second.SpaceID, second.TID, second.AuthorID, second.CookTID, second.Stars)
-	if e := pq.As(err, pqerror.UniqueViolation); e == nil || e.Constraint != "one_reaction_per_person_on_a_cook" {
-		t.Errorf("a second reaction by George on one cook: error = %v, want one_reaction_per_person_on_a_cook refused", err)
+	insert := func(cookTID tid.TID, stars any) error {
+		_, err := db.Exec(`INSERT INTO reactions (space_id, tid, author_id, cook_tid, stars) VALUES ($1, $2, $3, $4, $5)`,
+			kitchen, tid.New(), george, cookTID, stars)
+		return err
 	}
-	if err := store.SaveReaction(ctx, second); !errors.Is(err, cook.ErrAlreadyReacted) {
-		t.Errorf("SaveReaction() with a second reaction error = %v, want ErrAlreadyReacted", err)
+	if e := pq.As(insert(dal, 2), pqerror.UniqueViolation); e == nil || e.Constraint != "one_reaction_per_person_on_a_cook" {
+		t.Errorf("a second reaction by George on one cook: error = %v, want one_reaction_per_person_on_a_cook refused", e)
+	}
+	if e := pq.As(insert(soup, nil), pqerror.CheckViolation); e == nil || e.Constraint != "reaction_has_stars_or_a_note" {
+		t.Errorf("neither stars nor a note: error = %v, want reaction_has_stars_or_a_note refused", e)
 	}
 
-	notAlexs, moved := georges, georges
-	notAlexs.AuthorID, notAlexs.Stars = alex, 1
-	moved.CookTID, moved.Stars = soup, 1
-	for name, r := range map[string]cook.Reaction{"George's reaction saved by Alex": notAlexs, "a reaction moved to another cook": moved} {
-		if err := store.SaveReaction(ctx, r); !errors.Is(err, cook.ErrNotYourReaction) {
-			t.Errorf("%s: error = %v, want ErrNotYourReaction", name, err)
+	second, notAlexs, moved := georges, georges, georges
+	second.TID = tid.New()
+	notAlexs.AuthorID, notAlexs.Note = alex, "Awful."
+	moved.CookTID = soup
+	for _, tt := range []struct {
+		name string
+		r    cook.Reaction
+		want error
+	}{
+		{"a second reaction by George", second, cook.ErrAlreadyReacted},
+		{"George's note saved by Alex", notAlexs, cook.ErrNotYourReaction},
+		{"a note moved to another cook", moved, cook.ErrNotYourReaction},
+	} {
+		if err := store.SaveNote(ctx, tt.r); !errors.Is(err, tt.want) {
+			t.Errorf("%s: error = %v, want %v", tt.name, err, tt.want)
+		}
+	}
+}
+
+func TestStarsAndNotesAreSavedAndClearedSeparately(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	db := psqltest.NewDB(t)
+	store := &CookStore{DB: db}
+	george, _ := newMember(t, "George")
+	alex, _ := newMember(t, "Alex")
+	kitchen, _ := psqltest.NewSharedSpace(t, db, "Rodier kitchen", george, alex)
+	id := tid.New()
+	dal := recipe.Recipe{SpaceID: kitchen, TID: id, AuthorID: george, Title: "Dal"}
+	alexs := cook.Reaction{SpaceID: kitchen, TID: tid.New(), AuthorID: alex, AuthorName: "Alex", CookTID: id, Stars: 1, Note: "Too salty."}
+	if err := store.Create(ctx, cook.Cook{SpaceID: kitchen, TID: id, AuthorID: george, RecipeTID: id, Date: december(17)}, &dal, &alexs); err != nil {
+		t.Fatal(err)
+	}
+
+	georges := cook.Reaction{SpaceID: kitchen, TID: tid.New(), AuthorID: george, AuthorName: "George", CookTID: id}
+	setStars := func(n int) func() error {
+		return func() error {
+			r := georges
+			r.TID, r.Stars = tid.New(), n
+			return store.SaveStars(ctx, r)
+		}
+	}
+	setNote := func(note string) func() error {
+		return func() error {
+			r := georges
+			r.Note = note
+			return store.SaveNote(ctx, r)
+		}
+	}
+	for _, step := range []struct {
+		name  string
+		save  func() error
+		stars int
+		note  string
+	}{
+		{"a note", setNote("Best yet."), 0, "Best yet."},
+		{"stars beside it", setStars(5), 5, "Best yet."},
+		{"other stars", setStars(3), 3, "Best yet."},
+		{"another note", setNote("Fine."), 3, "Fine."},
+		{"no stars", setStars(0), 0, "Fine."},
+		{"stars again", setStars(4), 4, "Fine."},
+		{"no note", setNote(""), 4, ""},
+		{"a note again", setNote("Fine."), 4, "Fine."},
+		{"no stars, before no note", setStars(0), 0, "Fine."},
+		{"neither", setNote(""), 0, ""},
+		{"still neither", setNote(""), 0, ""},
+		{"no stars, with none saved", setStars(0), 0, ""},
+	} {
+		if err := step.save(); err != nil {
+			t.Fatalf("%s: %v", step.name, err)
+		}
+		want := []cook.Reaction{alexs}
+		if step.stars != 0 || step.note != "" {
+			r := georges
+			r.Stars, r.Note = step.stars, step.note
+			want = append(want, r)
+		}
+		if got, err := store.ListReactions(ctx, kitchen, id); err != nil || !reflect.DeepEqual(got, want) {
+			t.Fatalf("after %s: ListReactions() = %+v, %v\nwant %+v", step.name, got, err, want)
 		}
 	}
 
-	georges.Stars = 0
-	if err := store.SaveReaction(ctx, georges); err != nil {
-		t.Errorf("George changing George's reaction: %v", err)
+	if err := setStars(2)(); err != nil {
+		t.Fatal(err)
 	}
-	georges.AuthorName, alexs.AuthorName = "George", "Alex"
-	if got, err := store.ListReactions(ctx, kitchen, dal); err != nil || !reflect.DeepEqual(got, []cook.Reaction{georges, alexs}) {
-		t.Errorf("ListReactions() = %+v, %v\nwant first saved first, with George's change: %+v", got, err, []cook.Reaction{georges, alexs})
+	if err := setStars(0)(); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := store.ListReactions(ctx, kitchen, id); err != nil || !reflect.DeepEqual(got, []cook.Reaction{alexs}) {
+		t.Errorf("after clearing stars that had no note: ListReactions() = %+v, %v, want only Alex's", got, err)
 	}
 }
 
