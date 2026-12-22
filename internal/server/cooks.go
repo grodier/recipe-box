@@ -53,10 +53,7 @@ func (s *Server) newLogCookPage(r *http.Request, from, spaceKey string) (logCook
 		}
 	}
 	page.Recipes, err = s.recipes.List(r.Context(), []string{page.Space.ID})
-	if err != nil {
-		return logCookPage{}, err
-	}
-	return page, nil
+	return page, err
 }
 
 func (s *Server) logCookHandler(w http.ResponseWriter, r *http.Request) {

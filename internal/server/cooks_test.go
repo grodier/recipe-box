@@ -56,7 +56,7 @@ func (p page) filled(t *testing.T) url.Values {
 				}
 			}
 			values.Add(name, attr(chosen, "value"))
-		case attr(n, "type") != "checkbox" || has(n, "checked"):
+		default:
 			values.Add(name, attr(n, "value"))
 		}
 	}
