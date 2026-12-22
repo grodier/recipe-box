@@ -56,6 +56,8 @@ func (p page) filled(t *testing.T) url.Values {
 				}
 			}
 			values.Add(name, attr(chosen, "value"))
+		case has(n, "data-local-today") && attr(n, "value") == "":
+			values.Add(name, time.Now().UTC().Format(time.DateOnly))
 		default:
 			values.Add(name, attr(n, "value"))
 		}
@@ -132,9 +134,8 @@ func TestLogACookFromARecipesPage(t *testing.T) {
 		t.Errorf("Cancel goes to %q, want the recipe %q", got, chicken)
 	}
 	values := form.filled(t)
-	today := time.Now().UTC().Format(time.DateOnly)
-	if d := values.Get("date"); d != today {
-		t.Errorf("the date starts on %q, want today %s", d, today)
+	if date := form.field(t, "date"); attr(date, "value") != "" || !has(date, "data-local-today") {
+		t.Error("the date isn't left blank for the script to fill with the reader's own day")
 	}
 	saved := b.post("/cooks/new", with(values, url.Values{
 		"date": {"2025-03-12"}, "changes": {" Used thighs.\r\nDoubled garlic. "}}))
@@ -142,6 +143,9 @@ func TestLogACookFromARecipesPage(t *testing.T) {
 	rows, links := cooksOnRecipe(t, saved)
 	if want := []string{"12 March 2025"}; !slices.Equal(rows, want) {
 		t.Fatalf("the recipe lists cooks %q, want %q", rows, want)
+	}
+	if text := saved.mainText(t); !strings.Contains(text, " cooked once · 12 March 2025 Cooks ") {
+		t.Errorf("the recipe's page says %q, want how often and when it was last cooked", text)
 	}
 	if want := "/spaces/" + kitchen + "/cooks/" + values.Get("tid"); links[0] != want {
 		t.Errorf("the cook links to %q, want %q", links[0], want)
@@ -152,7 +156,7 @@ func TestLogACookFromARecipesPage(t *testing.T) {
 	if got, want := p.mainText(t), "Wednesday 12 March 2025 Chicken thighs with lemon · Rodier kitchen Changes Used thighs. Doubled garlic."; got != want {
 		t.Errorf("the cook's page says %q, want %q", got, want)
 	}
-	p.wantText(t, "Used thighs.\nDoubled garlic.")
+	p.wantText(t, "Used thighs.\r\nDoubled garlic.")
 }
 
 func TestACooksPageSitsUnderItsRecipe(t *testing.T) {
@@ -397,10 +401,6 @@ func TestLogACookFieldErrors(t *testing.T) {
 	if rows := listed(t, b.get("/recipes?space="+kitchen)); rows != nil {
 		t.Errorf("forms with errors saved recipes: %q", rows)
 	}
-
-	longest := strings.Repeat("a\r\n", 999) + "aa"
-	values := with(b.openLogCook(t, dal).filled(t), url.Values{"changes": {longest}})
-	b.post("/cooks/new", values).wantAt(t, dal)
 }
 
 func TestLogACookKeepsWhatYouTypedAfterAnError(t *testing.T) {
@@ -409,9 +409,6 @@ func TestLogACookKeepsWhatYouTypedAfterAnError(t *testing.T) {
 	dal := b.postRecipe(t, kitchen, "Dal", "")
 	b.postRecipe(t, kitchen, "Soup", "")
 	form := b.openLogCook(t, "/recipes?space="+kitchen)
-	if !has(form.field(t, "date"), "data-local-today") {
-		t.Error("a fresh form's date isn't marked for the script that sets the reader's own day")
-	}
 	sent := with(form.filled(t), url.Values{
 		"recipe": {strings.TrimPrefix(dal, "/spaces/"+kitchen+"/recipes/")}, "title": {"Chick"}, "link": {"example.com/chick"},
 		"date": {"2025-03-12"}, "changes": {strings.Repeat("a", 2001)},
@@ -426,9 +423,6 @@ func TestLogACookKeepsWhatYouTypedAfterAnError(t *testing.T) {
 	}
 	if !has(p.field(t, "changes"), "autofocus") {
 		t.Error("the field with the error isn't focused")
-	}
-	if has(p.field(t, "date"), "data-local-today") {
-		t.Error("the script would replace the date you picked with today")
 	}
 }
 

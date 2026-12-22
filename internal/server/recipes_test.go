@@ -231,11 +231,11 @@ func TestAddRecipeWithAndWithoutALink(t *testing.T) {
 		t.Helper()
 		got := byline(t, p)
 		for _, day := range []time.Time{start, time.Now().UTC()} {
-			if got == before+"added by George, "+day.Format("2 January") {
+			if got == before+"added by George, "+day.Format("2 January")+" not cooked yet" {
 				return
 			}
 		}
-		t.Errorf("under the title: %q, want %q", got, before+"added by George, "+start.Format("2 January"))
+		t.Errorf("under the title: %q, want %q", got, before+"added by George, "+start.Format("2 January")+" not cooked yet")
 	}
 
 	form := b.openAddRecipe(t, "/recipes")

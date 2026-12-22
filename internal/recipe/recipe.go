@@ -21,9 +21,8 @@ type Recipe struct {
 	AuthorName string
 	Title      string
 	// Link is "" for a recipe without one.
-	Link      string
-	CreatedAt time.Time
-	// Only lists of recipes fill CookCount and LastCooked.
+	Link       string
+	CreatedAt  time.Time
 	CookCount  int
 	LastCooked time.Time
 }

@@ -10,7 +10,8 @@
     <h1>{{.Recipe.Title}}</h1>
     <p class="byline">
       {{- with .Recipe.Link}}<a href="{{.}}">{{$.Site}}</a> · {{end -}}
-      added by {{.Recipe.AuthorName}}, <time datetime="{{.Recipe.CreatedAt.UTC.Format "2006-01-02T15:04:05Z07:00"}}" data-local-date>{{.AddedDate}}</time>
+      added by {{.Recipe.AuthorName}}, <time datetime="{{.Recipe.CreatedAt.UTC.Format "2006-01-02T15:04:05Z07:00"}}" data-local-date>{{.AddedDate}}</time><br />
+      {{.Cooked}}{{with .LastCooked}} · {{.}}{{end}}
     </p>
     {{with .Cooks}}
     <h2 class="section-label">Cooks</h2>

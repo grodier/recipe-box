@@ -22,10 +22,6 @@ func (s *RecipeStore) Create(ctx context.Context, r recipe.Recipe) error {
 	return insertRecipe(ctx, s.DB, r)
 }
 
-type execer interface {
-	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
-}
-
 func insertRecipe(ctx context.Context, db execer, r recipe.Recipe) error {
 	_, err := db.ExecContext(ctx,
 		`INSERT INTO recipes (space_id, tid, author_id, title, link) VALUES ($1, $2, $3, $4, NULLIF($5, ''))`,
@@ -44,18 +40,22 @@ func insertRecipe(ctx context.Context, db execer, r recipe.Recipe) error {
 func (s *RecipeStore) Get(ctx context.Context, spaceID string, id tid.TID) (recipe.Recipe, error) {
 	r := recipe.Recipe{SpaceID: spaceID, TID: id}
 	var link sql.NullString
+	var lastCooked sql.NullTime
 	err := s.DB.QueryRowContext(ctx, `
-		SELECT r.author_id, a.name, r.title, r.link, r.created_at
-		FROM recipes r JOIN accounts a ON a.id = r.author_id
-		WHERE r.space_id = $1 AND r.tid = $2`,
-		spaceID, id).Scan(&r.AuthorID, &r.AuthorName, &r.Title, &link, &r.CreatedAt)
+		SELECT r.author_id, a.name, r.title, r.link, r.created_at, count(c.tid), max(c.cooked_on)
+		FROM recipes r
+		JOIN accounts a ON a.id = r.author_id
+		LEFT JOIN cooks c ON c.space_id = r.space_id AND c.recipe_tid = r.tid
+		WHERE r.space_id = $1 AND r.tid = $2
+		GROUP BY r.space_id, r.tid, a.id`,
+		spaceID, id).Scan(&r.AuthorID, &r.AuthorName, &r.Title, &link, &r.CreatedAt, &r.CookCount, &lastCooked)
 	if errors.Is(err, sql.ErrNoRows) {
 		return recipe.Recipe{}, recipe.ErrNotFound
 	}
 	if err != nil {
 		return recipe.Recipe{}, err
 	}
-	r.Link = link.String
+	r.Link, r.LastCooked = link.String, lastCooked.Time
 	return r, nil
 }
 

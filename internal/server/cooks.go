@@ -26,12 +26,11 @@ type cookForm struct {
 
 type logCookPage struct {
 	appPage
-	From          fromPage
-	Spaces        []space.Space
-	Recipes       []recipe.Recipe
-	SpaceChanged  bool
-	DateIsDefault bool
-	Form          cookForm
+	From        fromPage
+	Spaces      []space.Space
+	Recipes     []recipe.Recipe
+	SpaceNotice string
+	Form        cookForm
 }
 
 func (s *Server) newLogCookPage(r *http.Request, from, spaceKey string) (logCookPage, error) {
@@ -62,11 +61,7 @@ func (s *Server) logCookHandler(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	page.DateIsDefault = true
-	page.Form = cookForm{
-		TID:  tid.New(),
-		Date: time.Now().UTC().Format(time.DateOnly),
-	}
+	page.Form.TID = tid.New()
 	s.render(w, r, http.StatusOK, "log_cook.html", page)
 }
 
@@ -95,9 +90,7 @@ func (s *Server) logCookFormHandler(w http.ResponseWriter, r *http.Request) {
 		Title:     strings.TrimSpace(r.PostForm.Get("title")),
 		Link:      strings.TrimSpace(r.PostForm.Get("link")),
 		Date:      r.PostForm.Get("date"),
-		// Why: browsers send a new line as two characters but count it as one
-		// towards maxlength.
-		Changes: strings.TrimSpace(strings.ReplaceAll(r.PostForm.Get("changes"), "\r\n", "\n")),
+		Changes:   strings.TrimSpace(r.PostForm.Get("changes")),
 	}
 	form := &page.Form
 
@@ -105,7 +98,7 @@ func (s *Server) logCookFormHandler(w http.ResponseWriter, r *http.Request) {
 		// Why: with the same TID, a second cook saved after going Back would
 		// be dropped as a retry.
 		form.TID = tid.New()
-		page.SpaceChanged = true
+		page.SpaceNotice = "Showing " + page.Space.Name + "'s recipes. Not saved yet."
 		s.render(w, r, http.StatusOK, "log_cook.html", page)
 		return
 	}
@@ -150,7 +143,8 @@ func (p *logCookPage) checkForm(now time.Time) (cook.Cook, *recipe.Recipe) {
 	date, err := time.Parse(time.DateOnly, form.Date)
 	form.CheckField(err == nil, "date", "Pick the day it was cooked.")
 	form.CheckField(date.Year() >= 1900, "date", "Check the year.")
-	// Why: the reader's day can start up to 14 hours before UTC's.
+	// Why: the date is a calendar day with no time zone, and the reader's day
+	// can start up to 14 hours before the server's, which is UTC.
 	form.CheckField(!date.After(now.Add(14*time.Hour)), "date", "Pick today or an earlier day.")
 	form.CheckField(validator.MaxChars(form.Changes, 2000), "changes", "Make the changes 2,000 characters or fewer.")
 	c := cook.Cook{

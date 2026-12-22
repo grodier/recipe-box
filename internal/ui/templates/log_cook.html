@@ -13,8 +13,8 @@
       {{range .Form.NonFieldErrors}}
       <p class="alert alert--error" role="alert">{{.}}</p>
       {{end}}
-      {{if .SpaceChanged}}
-      <p class="alert" role="status" id="space-changed">Showing {{.Space.Name}}'s recipes. Not saved yet.</p>
+      {{with .SpaceNotice}}
+      <p class="alert" role="status" id="space-notice">{{.}}</p>
       {{end}}
       <input type="hidden" name="tid" value="{{.Form.TID}}" />
       <input type="hidden" name="from" value="{{.From.Path}}" />
@@ -23,7 +23,7 @@
       <div class="field">
         <label for="space">Space</label>
         <select id="space" name="space" data-submit-on-change
-          aria-describedby="{{if .SpaceChanged}}space-changed {{end}}space-hint"{{if .SpaceChanged}} autofocus{{end}}>
+          aria-describedby="{{if .SpaceNotice}}space-notice {{end}}space-hint"{{if .SpaceNotice}} autofocus{{end}}>
           {{- range .Spaces}}
           <option value="{{.Key}}"{{if eq .Key $.Space.Key}} selected{{end}}>{{.Name}}</option>
           {{- end}}
@@ -58,7 +58,7 @@
       {{end}}
       <div class="field">
         <label for="date">Date</label>
-        <input type="date" id="date" name="date" value="{{.Form.Date}}"{{if .DateIsDefault}} data-local-today{{end}} required
+        <input type="date" id="date" name="date" value="{{.Form.Date}}" data-local-today required
           {{with .Form.FieldErrors.date}}aria-invalid="true" aria-describedby="date-error"{{end}}
           {{if eq $focus "date"}}autofocus{{end}} />
         {{with .Form.FieldErrors.date}}<span class="error" id="date-error">{{.}}</span>{{end}}

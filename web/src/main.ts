@@ -30,8 +30,7 @@ export function showLocalDates(root: ParentNode, now: Date, timeZone?: string): 
 
 export function useLocalToday(root: ParentNode, now: Date): void {
   for (const el of root.querySelectorAll<HTMLInputElement>("input[data-local-today]")) {
-    // After Back or a reload, the browser restores a date the reader picked.
-    if (el.value !== el.defaultValue) continue;
+    if (el.value) continue;
     el.valueAsDate = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
   }
 }

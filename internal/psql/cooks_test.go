@@ -82,6 +82,12 @@ func TestCookStoreCreateGetAndList(t *testing.T) {
 	if r := listed[2]; r.CookCount != 3 || !r.LastCooked.Equal(december(17)) {
 		t.Errorf("the dal has %d cooks, last on %v, want 3, last on 17 December", r.CookCount, r.LastCooked)
 	}
+	for _, want := range listed {
+		got, err := recipes.Get(ctx, kitchen, want.TID)
+		if err != nil || got.CookCount != want.CookCount || !got.LastCooked.Equal(want.LastCooked) {
+			t.Errorf("recipes.Get(%q) has %d cooks, last on %v, %v, want the same as the list: %d, %v", want.Title, got.CookCount, got.LastCooked, err, want.CookCount, want.LastCooked)
+		}
+	}
 }
 
 func TestCookStoreSavesACookAndItsNewRecipeOnce(t *testing.T) {

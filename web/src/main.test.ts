@@ -38,17 +38,17 @@ test("showLocalDates rewrites marked times and leaves others alone", () => {
   expect(unmarked.textContent).toBe("17 December");
 });
 
-test("useLocalToday fills in the reader's date but keeps one they picked", () => {
+test("useLocalToday fills in the reader's day, not UTC's, and keeps a date they picked", () => {
+  vi.stubEnv("TZ", "America/Los_Angeles");
   const root = document.createElement("div");
   root.innerHTML =
-    '<input type="date" value="2026-12-18" data-local-today><input type="date" value="2026-12-18" data-local-today>' +
-    '<input type="date" value="2026-12-18">';
+    '<input type="date" data-local-today><input type="date" value="2026-12-05" data-local-today><input type="date">';
   const [fresh, picked, plain] = root.querySelectorAll("input");
-  picked.value = "2026-12-05";
-  useLocalToday(root, new Date(2026, 11, 7, 23, 30));
+  useLocalToday(root, new Date("2026-12-08T07:30:00Z"));
   expect(fresh.value).toBe("2026-12-07");
   expect(picked.value).toBe("2026-12-05");
-  expect(plain.value).toBe("2026-12-18");
+  expect(plain.value).toBe("");
+  vi.unstubAllEnvs();
 });
 
 test("submitOnChange submits the form when the marked menu changes", () => {

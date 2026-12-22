@@ -306,10 +306,11 @@ func (s *Server) findFromPage(ctx context.Context, from string, spaces []space.S
 
 type recipePage struct {
 	appPage
-	Recipe    recipe.Recipe
-	Site      string
-	AddedDate string
-	Cooks     []cookRow
+	Recipe             recipe.Recipe
+	Site               string
+	AddedDate          string
+	Cooked, LastCooked string
+	Cooks              []cookRow
 }
 
 type cookRow struct {
@@ -342,12 +343,15 @@ func (s *Server) recipeHandler(w http.ResponseWriter, r *http.Request) {
 	for i, c := range cooks {
 		rows[i] = cookRow{Path: cookPath(page.Space.Key, c.TID), Date: shownDate(c.Date, now)}
 	}
+	cooked, lastCooked := cookedText(rec.CookCount, shownDate(rec.LastCooked, now))
 	s.render(w, r, http.StatusOK, "recipe.html", recipePage{
-		appPage:   page,
-		Recipe:    rec,
-		Site:      site(rec.Link),
-		AddedDate: shownDate(rec.CreatedAt.UTC(), now),
-		Cooks:     rows,
+		appPage:    page,
+		Recipe:     rec,
+		Site:       site(rec.Link),
+		AddedDate:  shownDate(rec.CreatedAt.UTC(), now),
+		Cooked:     cooked,
+		LastCooked: lastCooked,
+		Cooks:      rows,
 	})
 }
 
