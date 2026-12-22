@@ -363,8 +363,6 @@ func site(link string) string {
 	return strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.")
 }
 
-// Why: the date shown when the page script doesn't run; the script replaces
-// it with the date in the reader's time zone.
 func shownDate(t, now time.Time) string {
 	if t.Year() == now.Year() {
 		return t.Format("2 January")

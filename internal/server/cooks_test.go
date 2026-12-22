@@ -393,6 +393,9 @@ func TestLogACookFieldErrors(t *testing.T) {
 			if got := p.fieldError(t, tt.field); got != tt.want {
 				t.Errorf("%s error = %q, want %q", tt.field, got, tt.want)
 			}
+			if tt.field == "date" && has(p.field(t, "date"), "data-local-today") {
+				t.Error("the script would fill in a date under the date's error")
+			}
 			if got := p.formValue(t, "tid"); got != values.Get("tid") {
 				t.Errorf("the form came back with tid %q, want %q kept", got, values.Get("tid"))
 			}

@@ -143,8 +143,8 @@ func (p *logCookPage) checkForm(now time.Time) (cook.Cook, *recipe.Recipe) {
 	date, err := time.Parse(time.DateOnly, form.Date)
 	form.CheckField(err == nil, "date", "Pick the day it was cooked.")
 	form.CheckField(date.Year() >= 1900, "date", "Check the year.")
-	// Why: the date is a calendar day with no time zone, and the reader's day
-	// can start up to 14 hours before the server's, which is UTC.
+	// Why: a date has no time zone, and in the earliest one, UTC+14, today
+	// starts 14 hours before it does in UTC.
 	form.CheckField(!date.After(now.Add(14*time.Hour)), "date", "Pick today or an earlier day.")
 	form.CheckField(validator.MaxChars(form.Changes, 2000), "changes", "Make the changes 2,000 characters or fewer.")
 	c := cook.Cook{

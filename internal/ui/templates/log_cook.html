@@ -58,8 +58,8 @@
       {{end}}
       <div class="field">
         <label for="date">Date</label>
-        <input type="date" id="date" name="date" value="{{.Form.Date}}" data-local-today required
-          {{with .Form.FieldErrors.date}}aria-invalid="true" aria-describedby="date-error"{{end}}
+        <input type="date" id="date" name="date" value="{{.Form.Date}}" required
+          {{with .Form.FieldErrors.date}}aria-invalid="true" aria-describedby="date-error"{{else}}data-local-today{{end}}
           {{if eq $focus "date"}}autofocus{{end}} />
         {{with .Form.FieldErrors.date}}<span class="error" id="date-error">{{.}}</span>{{end}}
       </div>
