@@ -30,7 +30,7 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 		CookPage: cookPage{
 			appPage: appPage{Account: sam},
 			Reactions: []cook.Reaction{
-				{AuthorID: sam.ID, AuthorName: "Sam", Stars: 5, Note: "Best version yet."},
+				{AuthorID: sam.ID, AuthorName: "Sam", Stars: 5, Note: "Used thighs, doubled the garlic.\nBest version yet."},
 				{AuthorName: "Alex", Stars: 4, Note: "Too salty."},
 				{AuthorName: "Jo", Note: "Saving mine for tomorrow."},
 			},

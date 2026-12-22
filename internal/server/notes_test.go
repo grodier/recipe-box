@@ -29,7 +29,7 @@ func (b *browser) logCook(t *testing.T, from string, fields url.Values) (path st
 	return before + "/cooks/" + values.Get("tid")
 }
 
-func yoursButton(t *testing.T, p page) string {
+func notesButton(t *testing.T, p page) string {
 	t.Helper()
 	a := find(find(p.doc(t), tag("main")), linkTo(p.path+"/notes"))
 	if a == nil {
@@ -56,7 +56,7 @@ func TestACookShowsEachMembersStarsAndNotes(t *testing.T) {
 	if got, want := reactions(t, p), []string{"George 5 stars Best version yet."}; !slices.Equal(got, want) {
 		t.Errorf("before Alex adds stars the cook shows %q, want %q", got, want)
 	}
-	if text := yoursButton(t, p); text != "Add yours" {
+	if text := notesButton(t, p); text != "Add yours" {
 		t.Errorf("Alex's button says %q, want Add yours", text)
 	}
 
@@ -80,7 +80,7 @@ func TestACookShowsEachMembersStarsAndNotes(t *testing.T) {
 		if got, want := reactions(t, saved), []string{"George 5 stars Best version yet.", "Alex (you) 1 star Too salty."}; !slices.Equal(got, want) {
 			t.Errorf("the cook shows %q, want both people's stars %q", got, want)
 		}
-		if text := yoursButton(t, saved); text != "Edit yours" {
+		if text := notesButton(t, saved); text != "Edit yours" {
 			t.Errorf("after saving, Alex's button says %q, want Edit yours", text)
 		}
 	}
@@ -107,7 +107,7 @@ func TestANoteNeedsNoStars(t *testing.T) {
 		t.Errorf("Alex's form reopens on %q stars and note %q, want Not yet and the saved note", again["stars"], again.Get("note"))
 	}
 
-	if got := yoursButton(t, saved); got != "Edit yours" {
+	if got := notesButton(t, saved); got != "Edit yours" {
 		t.Errorf("after saving a note, Alex's button says %q, want Edit yours", got)
 	}
 	for _, tt := range []struct{ stars, want string }{

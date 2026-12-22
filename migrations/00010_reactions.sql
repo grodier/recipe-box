@@ -16,21 +16,12 @@ CREATE TABLE reactions (
         FOREIGN KEY (space_id, cook_tid) REFERENCES cooks (space_id, tid)
 );
 
+-- cooks.changes stays until #125, because the version this deploy replaces
+-- still reads and writes it.
 INSERT INTO reactions (space_id, tid, author_id, cook_tid, note, created_at)
 SELECT space_id, tid, author_id, tid, changes, created_at
 FROM cooks
 WHERE changes IS NOT NULL;
 
-ALTER TABLE cooks DROP COLUMN changes;
-
 -- +goose Down
-ALTER TABLE cooks ADD COLUMN changes TEXT CHECK (btrim(changes) <> '' AND char_length(changes) <= 2000);
-
-UPDATE cooks
-SET changes = reactions.note
-FROM reactions
-WHERE reactions.space_id = cooks.space_id
-    AND reactions.cook_tid = cooks.tid
-    AND reactions.author_id = cooks.author_id;
-
 DROP TABLE reactions;
