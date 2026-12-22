@@ -156,8 +156,8 @@ Lemon in at the end.</p>
         </span>
         <span class="stars stars--none">No stars</span>
       </div>
-      <p class="hint">On a cook's page, each person's name, stars and note.</p>
-      <div class="plate">{{template "reactions" .Reactions}}</div>
+      <p class="hint">On a cook's page, each person's name, stars and note. The stars line up at the right, however long the names are.</p>
+      <div class="plate">{{template "reactions" .CookPage}}</div>
     </section>
 
     <section>
@@ -239,7 +239,7 @@ Lemon in at the end.</p>
       <article class="card">
         <p class="card__date">Thursday 12 March</p>
         <p><strong>Changes:</strong> used thighs, doubled garlic.</p>
-        {{template "reactions" .Reactions}}
+        {{template "reactions" .CookPage}}
       </article>
     </section>
   </main>

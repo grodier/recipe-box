@@ -10,13 +10,13 @@ import (
 )
 
 func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
-	sam := account.Account{Name: "Sam Cook"}
+	sam := account.Account{ID: "sam", Name: "Sam Cook"}
 	s.render(w, r, http.StatusOK, "parts.html", struct {
 		RecipesPage, SettingsPage appPage
 		Spaces                    []space.Space
 		LinkError                 string
 		StarsForm                 starsForm
-		Reactions                 []cook.Reaction
+		CookPage                  cookPage
 		Photos                    []template.URL
 	}{
 		RecipesPage:  appPage{Account: sam, nav: pageAt(navRecipes)},
@@ -27,9 +27,12 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 		},
 		LinkError: "That isn't a web address. Paste the link to the recipe.",
 		StarsForm: starsForm{Stars: "4"},
-		Reactions: []cook.Reaction{
-			{AuthorName: "Sam", Stars: 5, Note: "Best version yet."},
-			{AuthorName: "Alex", Stars: 4, Note: "Too salty."},
+		CookPage: cookPage{
+			appPage: appPage{Account: sam},
+			Reactions: []cook.Reaction{
+				{AuthorID: sam.ID, AuthorName: "Sam", Stars: 5, Note: "Best version yet."},
+				{AuthorName: "Alexandra", Stars: 4, Note: "Too salty."},
+			},
 		},
 		// Why: drawn inline, so no sample image ships with the app.
 		Photos: []template.URL{

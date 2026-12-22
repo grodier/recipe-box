@@ -77,7 +77,7 @@ func TestACookShowsEachMembersStars(t *testing.T) {
 	for range 2 {
 		saved := alex.post(path+"/stars", values)
 		saved.wantAt(t, path)
-		if got, want := reactions(t, saved), []string{"George 5 stars Best version yet.", "Alex 1 star Too salty."}; !slices.Equal(got, want) {
+		if got, want := reactions(t, saved), []string{"George 5 stars Best version yet.", "Alex (you) 1 star Too salty."}; !slices.Equal(got, want) {
 			t.Errorf("the cook shows %q, want both people's stars %q", got, want)
 		}
 		if text := starsButton(t, saved); text != "Change your stars" {
@@ -90,7 +90,7 @@ func TestACookShowsEachMembersStars(t *testing.T) {
 		t.Errorf("Alex's form opens on %q stars and note %q, want what Alex saved", again.Get("stars"), again.Get("note"))
 	}
 	changed := alex.post(path+"/stars", with(again, url.Values{"stars": {"3"}, "note": {""}}))
-	if got, want := reactions(t, changed), []string{"George 5 stars Best version yet.", "Alex 3 stars"}; !slices.Equal(got, want) {
+	if got, want := reactions(t, changed), []string{"George 5 stars Best version yet.", "Alex (you) 3 stars"}; !slices.Equal(got, want) {
 		t.Errorf("after Alex changes them the cook shows %q, want %q", got, want)
 	}
 }
@@ -107,7 +107,7 @@ func TestChangingSomeoneElsesStarsIsRefused(t *testing.T) {
 		}
 		alex.post(path+"/stars", with(alex.get(path+"/stars").filled(t), url.Values{"stars": {"2"}})).wantAt(t, path)
 	}
-	if got, want := reactions(t, george.get(path)), []string{"George 5 stars", "Alex 2 stars"}; !slices.Equal(got, want) {
+	if got, want := reactions(t, george.get(path)), []string{"George (you) 5 stars", "Alex 2 stars"}; !slices.Equal(got, want) {
 		t.Errorf("the cook shows %q, want George's stars unchanged: %q", got, want)
 	}
 }
@@ -124,7 +124,7 @@ func TestStarsAddedOnAnotherDeviceArentReplacedUnseen(t *testing.T) {
 	}
 	p.wantText(t, "You already have stars on this cook. Save again to replace them.")
 	saved := b.post(path+"/stars", p.filled(t))
-	if got, want := reactions(t, saved), []string{"George 2 stars Too salty."}; !slices.Equal(got, want) {
+	if got, want := reactions(t, saved), []string{"George (you) 2 stars Too salty."}; !slices.Equal(got, want) {
 		t.Errorf("after saving again the cook shows %q, want %q", got, want)
 	}
 }
@@ -147,7 +147,7 @@ func TestADoubleTapOnSaveGoesBackToTheCook(t *testing.T) {
 
 	saved := b.post(path+"/stars", with(b.get(path+"/stars").filled(t), url.Values{"stars": {"4"}}))
 	saved.wantAt(t, path)
-	if got, want := reactions(t, saved), []string{"George 4 stars"}; !slices.Equal(got, want) {
+	if got, want := reactions(t, saved), []string{"George (you) 4 stars"}; !slices.Equal(got, want) {
 		t.Errorf("the cook shows %q, want %q", got, want)
 	}
 }

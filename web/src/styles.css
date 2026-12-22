@@ -1247,6 +1247,8 @@ input[type="checkbox"]:checked {
 }
 
 .reactions__name {
+  flex: 1;
+  min-width: 0;
   font-weight: 700;
   overflow-wrap: anywhere;
 }
