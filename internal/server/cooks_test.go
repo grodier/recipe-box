@@ -38,6 +38,9 @@ func (b *browser) openLogCook(t *testing.T, from string) page {
 	return form
 }
 
+// Why: browsers send every line break as \r\n.
+var crlf = strings.NewReplacer("\r\n", "\r\n", "\n", "\r\n")
+
 func (p page) filled(t *testing.T) url.Values {
 	t.Helper()
 	values := url.Values{}
@@ -47,7 +50,7 @@ func (p page) filled(t *testing.T) url.Values {
 		switch {
 		case attr(n, "type") == "radio" && !has(n, "checked"):
 		case n.Data == "textarea":
-			values.Add(name, textOf(n))
+			values.Add(name, crlf.Replace(textOf(n)))
 		case n.Data == "select":
 			options := findAll(n, tag("option"))
 			chosen := options[0]
@@ -60,7 +63,7 @@ func (p page) filled(t *testing.T) url.Values {
 		case has(n, "data-local-today") && attr(n, "value") == "":
 			values.Add(name, time.Now().UTC().Format(time.DateOnly))
 		default:
-			values.Add(name, attr(n, "value"))
+			values.Add(name, crlf.Replace(attr(n, "value")))
 		}
 	}
 	return values

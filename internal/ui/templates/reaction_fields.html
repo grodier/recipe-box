@@ -1,5 +1,4 @@
 {{define "reaction-fields"}}
-  {{$focus := .FirstError "recipe" "title" "link" "date" "note"}}
   <fieldset class="field" role="radiogroup">
     <legend>Stars <span class="hint">(optional)</span></legend>
     <div class="star-picker">
@@ -18,7 +17,7 @@
     <label for="note">Notes <span class="hint">(optional)</span></label>
     <textarea id="note" name="note" rows="3" maxlength="2000"
       aria-describedby="{{if .FieldErrors.note}}note-error {{end}}note-hint"{{if .FieldErrors.note}} aria-invalid="true"{{end}}
-      {{if eq $focus "note"}}autofocus{{end}}>{{.Note}}</textarea>
+      {{if eq (.FirstError "recipe" "title" "link" "date" "note") "note"}}autofocus{{end}}>{{.Note}}</textarea>
     <span class="hint" id="note-hint">What you changed, how it turned out.</span>
     {{with .FieldErrors.note}}<span class="error" id="note-error">{{.}}</span>{{end}}
   </div>

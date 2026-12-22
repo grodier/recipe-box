@@ -151,29 +151,17 @@ func TestANoteAddedOnAnotherDeviceIsntReplacedUnseen(t *testing.T) {
 }
 
 func TestRatingWhileWritingANoteKeepsBoth(t *testing.T) {
-	b := signedUp(t, "George")
-	path := b.logCook(t, b.postRecipe(t, "self", "Dal", ""), nil)
-	form := b.get(path + "/note").filled(t)
-	b.tapStar(t, path, 4)
-	saved := b.post(path+"/note", with(form, url.Values{"note": {"Too salty."}}))
+	george, alex, key := georgeAndAlex(t)
+	path := george.logCook(t, george.postRecipe(t, key, "Dal", ""), nil)
+	alex.post(path+"/note", with(alex.get(path+"/note").filled(t), url.Values{"note": {"Smells great."}})).wantAt(t, path)
+	form := george.get(path + "/note").filled(t)
+	george.tapStar(t, path, 4)
+	saved := george.post(path+"/note", with(form, url.Values{"note": {"Too salty."}}))
 	saved.wantAt(t, path)
 	if got, want := stars(t, saved), "1 star 2 stars 3 stars Clear your 4 stars 5 stars Yours"; got != want {
 		t.Errorf("the stars say %q, want %q", got, want)
 	}
-	if got, want := notes(t, saved), "Too salty. George (you) Edit your note"; got != want {
-		t.Errorf("the notes say %q, want %q", got, want)
-	}
-}
-
-func TestANoteSavedWithPlainLineBreaksCanBeEdited(t *testing.T) {
-	b := signedUp(t, "George")
-	path := b.logCook(t, b.postRecipe(t, "self", "Dal", ""), nil)
-	b.post(path+"/note", with(b.get(path+"/note").filled(t), url.Values{"note": {"Used thighs.\nDoubled garlic."}}))
-	form := b.get(path + "/note").filled(t)
-	form.Set("opened_with", strings.ReplaceAll(form.Get("opened_with"), "\n", "\r\n"))
-	saved := b.post(path+"/note", with(form, url.Values{"note": {"Used thighs."}}))
-	saved.wantAt(t, path)
-	if got, want := notes(t, saved), "Used thighs. George (you) Edit your note"; got != want {
+	if got, want := notes(t, saved), "Too salty. George (you) Edit your note Smells great. Alex"; got != want {
 		t.Errorf("the notes say %q, want %q", got, want)
 	}
 }

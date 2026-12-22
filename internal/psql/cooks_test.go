@@ -306,7 +306,7 @@ func TestStarsAndNotesAreSavedAndClearedSeparately(t *testing.T) {
 	}
 }
 
-func TestTappingSaveManyTimesAtOnceSavesOneReaction(t *testing.T) {
+func TestSavingStarsAndANoteAtOnceKeepsOneReaction(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	store := &CookStore{DB: psqltest.NewDB(t)}

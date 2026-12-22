@@ -145,8 +145,8 @@ func (s *CookStore) SaveNote(ctx context.Context, r cook.Reaction) error {
 		DO UPDATE SET note = EXCLUDED.note
 		WHERE reactions.author_id = EXCLUDED.author_id AND reactions.cook_tid = EXCLUDED.cook_tid`,
 		r.SpaceID, r.TID, r.AuthorID, r.CookTID, r.Note)
-	// Why: the author tapped a star after opening the form, or tapped Save
-	// twice, so their reaction has its own TID by now.
+	// Why: a star tapped after the form opened, or a second tap on Save, can
+	// get their reaction in first.
 	if e := pq.As(err, pqerror.UniqueViolation); e != nil && e.Constraint == "one_reaction_per_person_on_a_cook" {
 		res, err = s.DB.ExecContext(ctx, `
 			UPDATE reactions SET note = $4

@@ -69,9 +69,9 @@ func (s *Server) noteFormHandler(w http.ResponseWriter, r *http.Request) {
 		s.render(w, r, http.StatusUnprocessableEntity, "note.html", page)
 		return
 	}
-	// Why: a note saved on another device since would be replaced unseen. When
-	// it's the same as this one, it's a double tap, already saved.
-	if saved := page.YourReaction().Note; !sameText(saved, form.OpenedWith) && !sameText(saved, form.Note) {
+	// Why: don't replace a note saved since on another device. If it matches
+	// this one, it's a double tap.
+	if saved := page.YourReaction().Note; saved != form.OpenedWith && saved != form.Note {
 		form.OpenedWith = saved
 		form.AddNonFieldError("Your note has changed since you opened this page. Save again to replace it with this one.")
 		s.render(w, r, http.StatusConflict, "note.html", page)
@@ -90,11 +90,6 @@ func (s *Server) noteFormHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.Redirect(w, r, cookPath(page.Space.Key, page.Cook.TID), http.StatusSeeOther)
-}
-
-// Why: browsers send every line break as \r\n, however it was saved.
-func sameText(a, b string) bool {
-	return strings.ReplaceAll(a, "\r\n", "\n") == strings.ReplaceAll(b, "\r\n", "\n")
 }
 
 func checkNote(v *validator.Validator, note string) {
