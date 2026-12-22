@@ -70,6 +70,15 @@
           {{if eq $focus "changes"}}autofocus{{end}}>{{.Form.Changes}}</textarea>
         {{with .Form.FieldErrors.changes}}<span class="error" id="changes-error">{{.}}</span>{{end}}
       </div>
+      <fieldset class="field" role="radiogroup"{{if .Form.FieldErrors.stars}} aria-invalid="true" aria-describedby="stars-error"{{end}}>
+        <legend>Your stars <span class="hint">(optional)</span></legend>
+        <div class="star-picker">
+          <label class="star-picker__none"><input type="radio" name="stars" value=""{{if eq .Form.Stars ""}} checked{{end}} /> Not yet</label>
+          {{template "star-options" .Form}}
+        </div>
+        {{with .Form.FieldErrors.stars}}<span class="error" id="stars-error">{{.}}</span>{{end}}
+      </fieldset>
+      {{template "note-field" .Form}}
       <p class="actions">
         <button class="btn" type="submit">Save</button>
         <a class="btn btn--secondary" href="{{.From.Path}}">Cancel</a>

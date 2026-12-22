@@ -351,9 +351,77 @@ select {
   font-weight: 600;
 }
 
-[aria-invalid="true"] {
+:is(input, select, textarea)[aria-invalid="true"] {
   border-color: var(--danger);
   background-color: var(--danger-soft);
+}
+
+fieldset.field {
+  padding: 0;
+  border: 0;
+}
+
+.field > legend {
+  margin-bottom: var(--space-s);
+  padding: 0;
+  font-family: var(--font-round);
+  font-weight: 800;
+}
+
+.star-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.star-picker label {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+
+.star-picker input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.star-picker label:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+}
+
+.star-picker__none {
+  margin-right: var(--space-s);
+  padding: 0 var(--space-m);
+  border: var(--rim);
+  background: var(--field);
+  font-weight: 700;
+}
+
+.star-picker__none:has(:checked) {
+  background: var(--success-soft);
+}
+
+.star {
+  color: var(--star-empty);
+  font-size: var(--text-2xl);
+  line-height: 1;
+  -webkit-text-stroke: 1.5px var(--border);
+}
+
+[aria-invalid="true"] .star {
+  -webkit-text-stroke-color: var(--danger);
+}
+
+.star:has(:checked),
+.star:has(~ .star :checked) {
+  color: var(--star);
 }
 
 .checks {
@@ -1166,5 +1234,23 @@ input[type="checkbox"]:checked {
   align-items: center;
   gap: var(--space-xs) var(--space-m);
   padding: var(--space-s) 0;
+}
+
+.card > .reactions,
+.reactions > li + li {
   border-top: 2px dashed var(--line);
+}
+
+.reactions__name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.reactions__note {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.reactions + .actions {
+  margin-top: var(--space-m);
 }

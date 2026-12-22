@@ -53,7 +53,7 @@ func TestCookStoreCreateGetAndList(t *testing.T) {
 	sameDay := cook.Cook{SpaceID: kitchen, TID: tid.New(), AuthorID: alex, RecipeTID: dal.TID, Date: december(5)}
 	soupCook := cook.Cook{SpaceID: kitchen, TID: tid.New(), AuthorID: alex, RecipeTID: soup.TID, Date: december(9)}
 	for _, c := range []cook.Cook{latest, earlier, sameDay, soupCook} {
-		if err := cooks.Create(ctx, c, nil); err != nil {
+		if err := cooks.Create(ctx, c, nil, nil); err != nil {
 			t.Fatalf("Create() error = %v", err)
 		}
 	}
@@ -104,7 +104,7 @@ func TestCookStoreSavesACookAndItsNewRecipeOnce(t *testing.T) {
 	errs := make([]error, saves)
 	var wg sync.WaitGroup
 	for i := range saves {
-		wg.Go(func() { errs[i] = store.Create(ctx, c, &r) })
+		wg.Go(func() { errs[i] = store.Create(ctx, c, &r, nil) })
 	}
 	wg.Wait()
 	saved := 0
@@ -123,7 +123,7 @@ func TestCookStoreSavesACookAndItsNewRecipeOnce(t *testing.T) {
 	failing.TID, failing.RecipeTID = tid.New(), tid.New()
 	r.TID = failing.RecipeTID
 	failing.Changes = strings.Repeat("a", 2001)
-	if err := store.Create(ctx, failing, &r); err == nil {
+	if err := store.Create(ctx, failing, &r, nil); err == nil {
 		t.Fatal("Create() with changes that are too long succeeded")
 	}
 	if _, err := (&RecipeStore{DB: db}).Get(ctx, personal.ID, r.TID); !errors.Is(err, recipe.ErrNotFound) {
@@ -157,9 +157,108 @@ func TestCookRules(t *testing.T) {
 	} {
 		c := cook.Cook{SpaceID: personal.ID, TID: tid.New(), AuthorID: george, RecipeTID: mine.TID, Date: december(17)}
 		tt.change(&c)
-		e := pq.As(store.Create(ctx, c, nil), pqerror.ForeignKeyViolation, pqerror.CheckViolation)
+		e := pq.As(store.Create(ctx, c, nil, nil), pqerror.ForeignKeyViolation, pqerror.CheckViolation)
 		if e == nil || e.Constraint != tt.constraint {
 			t.Errorf("%s: error = %v, want %s refused", tt.name, e, tt.constraint)
+		}
+	}
+}
+
+func TestReactionRules(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	db := psqltest.NewDB(t)
+	store := &CookStore{DB: db}
+	george, personal := newMember(t, "George")
+	alex, _ := newMember(t, "Alex")
+	outsider, _ := newMember(t, "Sam")
+	kitchen, _ := psqltest.NewSharedSpace(t, db, "Rodier kitchen", george, alex)
+	newCook := func(spaceID string) tid.TID {
+		id := tid.New()
+		dal := recipe.Recipe{SpaceID: spaceID, TID: id, AuthorID: george, Title: "Dal"}
+		if err := store.Create(ctx, cook.Cook{SpaceID: spaceID, TID: id, AuthorID: george, RecipeTID: id, Date: december(17)}, &dal, nil); err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	dal, soup, mine := newCook(kitchen), newCook(kitchen), newCook(personal.ID)
+	georges := cook.Reaction{SpaceID: kitchen, TID: tid.New(), AuthorID: george, CookTID: dal, Stars: 5, Note: "Best yet."}
+	alexs := cook.Reaction{SpaceID: kitchen, TID: tid.New(), AuthorID: alex, CookTID: dal, Stars: 1}
+	for _, r := range []cook.Reaction{georges, alexs} {
+		if err := store.SaveReaction(ctx, r); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	for _, tt := range []struct {
+		name       string
+		change     func(*cook.Reaction)
+		constraint string
+	}{
+		{"no stars", func(r *cook.Reaction) { r.Stars = 0 }, "reactions_stars_check"},
+		{"six stars", func(r *cook.Reaction) { r.Stars = 6 }, "reactions_stars_check"},
+		{"a note that is too long", func(r *cook.Reaction) { r.Note = strings.Repeat("a", 2001) }, "reactions_note_check"},
+		{"an author who isn't a member", func(r *cook.Reaction) { r.AuthorID = outsider }, "reaction_author_is_a_member"},
+		{"a cook in another space", func(r *cook.Reaction) { r.CookTID = mine }, "cook_is_in_the_reactions_space"},
+	} {
+		r := cook.Reaction{SpaceID: kitchen, TID: tid.New(), AuthorID: george, CookTID: soup, Stars: 3}
+		tt.change(&r)
+		e := pq.As(store.SaveReaction(ctx, r), pqerror.ForeignKeyViolation, pqerror.CheckViolation)
+		if e == nil || e.Constraint != tt.constraint {
+			t.Errorf("%s: error = %v, want %s refused", tt.name, e, tt.constraint)
+		}
+	}
+
+	second := cook.Reaction{SpaceID: kitchen, TID: tid.New(), AuthorID: george, CookTID: dal, Stars: 2}
+	_, err := db.Exec(`INSERT INTO reactions (space_id, tid, author_id, cook_tid, stars) VALUES ($1, $2, $3, $4, $5)`,
+		second.SpaceID, second.TID, second.AuthorID, second.CookTID, second.Stars)
+	if e := pq.As(err, pqerror.UniqueViolation); e == nil || e.Constraint != "one_reaction_per_person_on_a_cook" {
+		t.Errorf("a second reaction by George on one cook: error = %v, want one_reaction_per_person_on_a_cook refused", err)
+	}
+	if err := store.SaveReaction(ctx, second); !errors.Is(err, cook.ErrAlreadyReacted) {
+		t.Errorf("SaveReaction() with a second reaction error = %v, want ErrAlreadyReacted", err)
+	}
+
+	notAlexs, moved := georges, georges
+	notAlexs.AuthorID, notAlexs.Stars = alex, 1
+	moved.CookTID, moved.Stars = soup, 1
+	for name, r := range map[string]cook.Reaction{"George's reaction saved by Alex": notAlexs, "a reaction moved to another cook": moved} {
+		if err := store.SaveReaction(ctx, r); !errors.Is(err, cook.ErrNotYourReaction) {
+			t.Errorf("%s: error = %v, want ErrNotYourReaction", name, err)
+		}
+	}
+
+	georges.Stars, georges.Note = 4, ""
+	if err := store.SaveReaction(ctx, georges); err != nil {
+		t.Errorf("George changing George's reaction: %v", err)
+	}
+	georges.AuthorName, alexs.AuthorName = "George", "Alex"
+	if got, err := store.ListReactions(ctx, kitchen, dal); err != nil || !reflect.DeepEqual(got, []cook.Reaction{georges, alexs}) {
+		t.Errorf("ListReactions() = %+v, %v\nwant first saved first, with George's change: %+v", got, err, []cook.Reaction{georges, alexs})
+	}
+}
+
+func TestCookStoreSavesACookAndItsReactionTogether(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	store := &CookStore{DB: psqltest.NewDB(t)}
+	george, personal := newMember(t, "George")
+	for _, stars := range []int{4, 6} {
+		id := tid.New()
+		dal := recipe.Recipe{SpaceID: personal.ID, TID: id, AuthorID: george, Title: "Dal"}
+		c := cook.Cook{SpaceID: personal.ID, TID: id, AuthorID: george, RecipeTID: id, Date: december(17)}
+		r := cook.Reaction{SpaceID: personal.ID, TID: id, AuthorID: george, CookTID: id, Stars: stars}
+		createErr := store.Create(ctx, c, &dal, &r)
+		_, getErr := store.Get(ctx, personal.ID, id)
+		reactions, err := store.ListReactions(ctx, personal.ID, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if stars == 4 && (createErr != nil || getErr != nil || len(reactions) != 1) {
+			t.Errorf("4 stars: Create() error = %v, Get() error = %v, %d reactions, want both saved", createErr, getErr, len(reactions))
+		}
+		if stars == 6 && (createErr == nil || !errors.Is(getErr, cook.ErrNotFound)) {
+			t.Errorf("6 stars: Create() error = %v, Get() error = %v, want neither saved", createErr, getErr)
 		}
 	}
 }

@@ -119,6 +119,13 @@
           <label for="p-changes">What you changed</label>
           <textarea id="p-changes" rows="3">Used thighs, doubled garlic.</textarea>
         </div>
+        <fieldset class="field" role="radiogroup">
+          <legend>Your stars <span class="hint">(optional)</span></legend>
+          <div class="star-picker">
+            <label class="star-picker__none"><input type="radio" name="stars" value="" /> Not yet</label>
+            {{template "star-options" .StarsForm}}
+          </div>
+        </fieldset>
         <div class="field checks">
           <label class="check"><input type="checkbox" checked /> Make this my default space</label>
         </div>
@@ -153,6 +160,8 @@ Lemon in at the end.</p>
           <span class="visually-hidden">4 stars</span>
         </span>
       </div>
+      <p class="hint">On a cook's page, each person's name, stars and note.</p>
+      <div class="plate">{{template "reactions" .Reactions}}</div>
     </section>
 
     <section>

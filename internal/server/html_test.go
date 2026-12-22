@@ -180,6 +180,14 @@ func (p page) field(t *testing.T, name string) *xhtml.Node {
 	if in == nil {
 		t.Fatalf("%s has no field named %q:\n%s", p.path, name, p.body)
 	}
+	if attr(in, "type") == "radio" {
+		for in != nil && attr(in, "role") != "radiogroup" {
+			in = in.Parent
+		}
+		if in == nil {
+			t.Fatalf("%s's %q choices aren't in a radiogroup:\n%s", p.path, name, p.body)
+		}
+	}
 	return in
 }
 

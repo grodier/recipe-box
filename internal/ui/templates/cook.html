@@ -15,6 +15,13 @@
       <p class="typed">{{.}}</p>
     </div>
     {{end}}
+    <h2 class="section-label">Stars</h2>
+    <div class="plate">
+      {{template "reactions" .Reactions}}
+      <p class="actions">
+        <a class="btn btn--secondary" href="/spaces/{{.Space.Key}}/cooks/{{.Cook.TID}}/stars">{{if .YourReaction}}Change{{else}}Add{{end}} your stars</a>
+      </p>
+    </div>
   </main>
   {{template "tabbar" .}}
 </body>

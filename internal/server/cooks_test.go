@@ -45,6 +45,7 @@ func (p page) filled(t *testing.T) url.Values {
 	for _, n := range findAll(form, func(n *xhtml.Node) bool { return attr(n, "name") != "" }) {
 		name := attr(n, "name")
 		switch {
+		case attr(n, "type") == "radio" && !has(n, "checked"):
 		case n.Data == "textarea":
 			values.Add(name, textOf(n))
 		case n.Data == "select":
@@ -153,7 +154,7 @@ func TestLogACookFromARecipesPage(t *testing.T) {
 
 	p := b.get(links[0])
 	p.wantAt(t, links[0])
-	if got, want := p.mainText(t), "Wednesday 12 March 2025 Chicken thighs with lemon · Rodier kitchen Changes Used thighs. Doubled garlic."; got != want {
+	if got, want := p.mainText(t), "Wednesday 12 March 2025 Chicken thighs with lemon · Rodier kitchen Changes Used thighs. Doubled garlic. Stars No stars yet. Add your stars"; got != want {
 		t.Errorf("the cook's page says %q, want %q", got, want)
 	}
 	p.wantText(t, "Used thighs.\r\nDoubled garlic.")
@@ -243,7 +244,7 @@ func TestChangingSpaceShowsItsRecipesBeforeSaving(t *testing.T) {
 	if !has(form.field(t, "space"), "data-submit-on-change") {
 		t.Error("the Space field isn't marked for the script that sends the form when it changes")
 	}
-	values := with(form.filled(t), url.Values{"space": {kitchen}, "date": {"2025-03-12"}, "changes": {"Doubled garlic."}})
+	values := with(form.filled(t), url.Values{"space": {kitchen}, "date": {"2025-03-12"}, "changes": {"Doubled garlic."}, "stars": {"4"}, "note": {"Too salty."}})
 	again := b.post("/cooks/new", values)
 	again.wantAt(t, "/cooks/new")
 	if got, want := again.description(t, "space"), "Showing Rodier kitchen's recipes. Not saved yet. Changes the recipes below."; got != want {
@@ -256,7 +257,7 @@ func TestChangingSpaceShowsItsRecipesBeforeSaving(t *testing.T) {
 		t.Errorf("after changing space the recipe menu offers %q, want %q", got, want)
 	}
 	kept := again.filled(t)
-	for _, name := range []string{"from", "date", "changes"} {
+	for _, name := range []string{"from", "date", "changes", "stars", "note"} {
 		if !slices.Equal(kept[name], values[name]) {
 			t.Errorf("after changing space, %s is %q, want %q kept", name, kept[name], values[name])
 		}
@@ -382,6 +383,9 @@ func TestLogACookFieldErrors(t *testing.T) {
 		{"a future date", "date", url.Values{"date": {time.Now().UTC().AddDate(0, 0, 2).Format(time.DateOnly)}}, "Pick today or an earlier day."},
 		{"a two-digit year", "date", url.Values{"date": {"0026-03-12"}}, "Check the year."},
 		{"long changes", "changes", url.Values{"changes": {strings.Repeat("a", 2001)}}, "Make the changes 2,000 characters or fewer."},
+		{"a note without stars", "stars", url.Values{"note": {"Too salty."}}, "Pick your stars to go with your note."},
+		{"six stars", "stars", url.Values{"stars": {"6"}}, "Pick 1 to 5 stars."},
+		{"a long note", "note", url.Values{"stars": {"4"}, "note": {strings.Repeat("a", 2001)}}, "Make your note 2,000 characters or fewer."},
 		{"another space's recipe", "recipe", url.Values{"recipe": {strings.TrimPrefix(dal, "/spaces/self/recipes/")}}, "That recipe isn't in this space any more. Pick another."},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
@@ -414,7 +418,7 @@ func TestLogACookKeepsWhatYouTypedAfterAnError(t *testing.T) {
 	form := b.openLogCook(t, "/recipes?space="+kitchen)
 	sent := with(form.filled(t), url.Values{
 		"recipe": {strings.TrimPrefix(dal, "/spaces/"+kitchen+"/recipes/")}, "title": {"Chick"}, "link": {"example.com/chick"},
-		"date": {"2025-03-12"}, "changes": {strings.Repeat("a", 2001)},
+		"date": {"2025-03-12"}, "changes": {strings.Repeat("a", 2001)}, "stars": {"2"}, "note": {"Too salty."},
 	})
 
 	p := b.post("/cooks/new", sent)
@@ -479,7 +483,7 @@ func TestOnlyTheSpacesMembersSeeItsCooks(t *testing.T) {
 
 type someoneElsesCook struct{ CookStore }
 
-func (someoneElsesCook) Create(context.Context, cook.Cook, *recipe.Recipe) error {
+func (someoneElsesCook) Create(context.Context, cook.Cook, *recipe.Recipe, *cook.Reaction) error {
 	return cook.ErrDuplicateTID
 }
 

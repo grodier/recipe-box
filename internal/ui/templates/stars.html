@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  {{template "head" (printf "Your stars, %s" .Recipe.Title)}}
+</head>
+<body class="page--app">
+  {{template "topbar" .}}
+  <main>
+    <p><a class="back" href="/spaces/{{.Space.Key}}/cooks/{{.Cook.TID}}"><span class="back__name">{{.Date}}</span></a></p>
+    <h1>Your stars</h1>
+    <p class="byline">{{.Recipe.Title}}</p>
+    <form class="plate form" action="/spaces/{{.Space.Key}}/cooks/{{.Cook.TID}}/stars" method="post" novalidate>
+      {{range .Form.NonFieldErrors}}
+      <p class="alert alert--error" role="alert">{{.}}</p>
+      {{end}}
+      <input type="hidden" name="tid" value="{{.Form.TID}}" />
+      <fieldset class="field" role="radiogroup"{{if .Form.FieldErrors.stars}} aria-invalid="true" aria-describedby="stars-error"{{end}}>
+        <legend>Stars</legend>
+        <div class="star-picker">{{template "star-options" .Form}}</div>
+        {{with .Form.FieldErrors.stars}}<span class="error" id="stars-error">{{.}}</span>{{end}}
+      </fieldset>
+      {{template "note-field" .Form}}
+      <p class="actions">
+        <button class="btn" type="submit">Save</button>
+        <a class="btn btn--secondary" href="/spaces/{{.Space.Key}}/cooks/{{.Cook.TID}}">Cancel</a>
+      </p>
+    </form>
+  </main>
+  {{template "tabbar" .}}
+</body>
+</html>

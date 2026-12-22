@@ -17,7 +17,7 @@ type CookStore struct {
 	DB *sql.DB
 }
 
-func (s *CookStore) Create(ctx context.Context, c cook.Cook, newRecipe *recipe.Recipe) error {
+func (s *CookStore) Create(ctx context.Context, c cook.Cook, newRecipe *recipe.Recipe, reaction *cook.Reaction) error {
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -41,6 +41,11 @@ func (s *CookStore) Create(ctx context.Context, c cook.Cook, newRecipe *recipe.R
 	}
 	if err != nil {
 		return fmt.Errorf("insert cook: %w", err)
+	}
+	if reaction != nil {
+		if err := saveReaction(ctx, tx, *reaction); err != nil {
+			return err
+		}
 	}
 	return tx.Commit()
 }
@@ -85,4 +90,60 @@ func (s *CookStore) list(ctx context.Context, where string, args ...any) ([]cook
 		return nil, fmt.Errorf("list cooks: %w", err)
 	}
 	return cooks, nil
+}
+
+func (s *CookStore) SaveReaction(ctx context.Context, r cook.Reaction) error {
+	return saveReaction(ctx, s.DB, r)
+}
+
+func saveReaction(ctx context.Context, db execer, r cook.Reaction) error {
+	res, err := db.ExecContext(ctx, `
+		INSERT INTO reactions (space_id, tid, author_id, cook_tid, stars, note)
+		VALUES ($1, $2, $3, $4, $5, NULLIF($6, ''))
+		ON CONFLICT ON CONSTRAINT one_reaction_per_tid_in_a_space
+		DO UPDATE SET stars = EXCLUDED.stars, note = EXCLUDED.note
+		WHERE reactions.author_id = EXCLUDED.author_id AND reactions.cook_tid = EXCLUDED.cook_tid`,
+		r.SpaceID, r.TID, r.AuthorID, r.CookTID, r.Stars, r.Note)
+	if e := pq.As(err, pqerror.UniqueViolation); e != nil && e.Constraint == "one_reaction_per_person_on_a_cook" {
+		return cook.ErrAlreadyReacted
+	}
+	if err != nil {
+		return fmt.Errorf("save reaction: %w", err)
+	}
+	saved, err := res.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("save reaction: %w", err)
+	}
+	if saved == 0 {
+		return cook.ErrNotYourReaction
+	}
+	return nil
+}
+
+func (s *CookStore) ListReactions(ctx context.Context, spaceID string, cookTID tid.TID) ([]cook.Reaction, error) {
+	rows, err := s.DB.QueryContext(ctx, `
+		SELECT r.space_id, r.tid, r.author_id, a.name, r.cook_tid, r.stars, r.note
+		FROM reactions r
+		JOIN accounts a ON a.id = r.author_id
+		WHERE r.space_id = $1 AND r.cook_tid = $2
+		ORDER BY r.created_at, r.tid`,
+		spaceID, cookTID)
+	if err != nil {
+		return nil, fmt.Errorf("list reactions: %w", err)
+	}
+	defer rows.Close()
+	var reactions []cook.Reaction
+	for rows.Next() {
+		var r cook.Reaction
+		var note sql.NullString
+		if err := rows.Scan(&r.SpaceID, &r.TID, &r.AuthorID, &r.AuthorName, &r.CookTID, &r.Stars, &note); err != nil {
+			return nil, fmt.Errorf("list reactions: %w", err)
+		}
+		r.Note = note.String
+		reactions = append(reactions, r)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("list reactions: %w", err)
+	}
+	return reactions, nil
 }

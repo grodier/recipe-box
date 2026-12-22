@@ -45,7 +45,7 @@ const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Pag
     name: "log-cook-error",
     status: 422,
     loggedIn: true,
-    open: (page) => submit(page, "/cooks/new", { title: "", link: "Grandma's dal", date: "" }),
+    open: (page) => submit(page, "/cooks/new", { title: "", link: "Grandma's dal", date: "", note: "Too salty." }),
   },
   {
     name: "log-cook-recipe",
@@ -62,10 +62,16 @@ const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Pag
     name: "cook",
     status: 200,
     loggedIn: true,
+    open: openCook,
+  },
+  {
+    name: "stars",
+    status: 200,
+    loggedIn: true,
     open: async (page) => {
-      await openRecipe(page);
-      await page.locator('a[href*="/cooks/"]:not([href*="/new"])').first().click();
-      await page.waitForURL("**/cooks/*");
+      await openCook(page);
+      await page.getByRole("link", { name: "Change your stars" }).click();
+      await page.waitForURL("**/stars");
       await page.waitForLoadState("load");
     },
   },
@@ -188,7 +194,7 @@ function signUp(page: Page, email: string) {
 async function submit(page: Page, path: string, fields: Record<string, string>) {
   await page.goto(path);
   for (const [name, value] of Object.entries(fields)) {
-    await page.locator(`input[name="${name}"]`).fill(value);
+    await page.locator(`:is(input, textarea)[name="${name}"]`).fill(value);
   }
   await Promise.all([
     page.waitForResponse((r) => r.request().method() === "POST"),
@@ -245,12 +251,21 @@ async function openRecipe(page: Page) {
   await page.waitForLoadState("load");
 }
 
+async function openCook(page: Page) {
+  await openRecipe(page);
+  await page.locator('a[href*="/cooks/"]:not([href*="/new"])').first().click();
+  await page.waitForURL("**/cooks/*");
+  await page.waitForLoadState("load");
+}
+
 async function saveSampleCook(page: Page) {
   await openRecipe(page);
   if ((await page.getByRole("heading", { name: "Cooks" }).count()) > 0) return;
   await page.getByRole("link", { name: "Log a cook" }).click();
   await page.waitForURL("**/cooks/new?*");
   await page.getByLabel("What you changed").fill("Used thighs, doubled the garlic.\nLemon in at the end.");
+  await page.getByRole("radio", { name: "4 stars" }).check();
+  await page.getByLabel("Your note").fill("Too salty. Half the stock next time.");
   await page.getByRole("button", { name: "Save" }).click();
   await page.waitForURL("**/recipes/*");
 }

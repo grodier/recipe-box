@@ -1,0 +1,21 @@
+{{define "reactions"}}
+  {{- if .}}
+  <ul class="reactions">
+    {{- range .}}
+    <li>
+      <span class="avatar" aria-hidden="true">{{avatarLetter .AuthorName}}</span>
+      <span class="reactions__name">{{.AuthorName}}</span>
+      <span class="stars">
+        <span aria-hidden="true">{{$stars := .Stars}}{{range $i := 5}}{{if lt $i $stars}}★{{else}}☆{{end}}{{end}}</span>
+        <span class="visually-hidden">{{.Stars}} star{{if ne .Stars 1}}s{{end}}</span>
+      </span>
+      {{- with .Note}}
+      <p class="reactions__note typed">{{.}}</p>
+      {{- end}}
+    </li>
+    {{- end}}
+  </ul>
+  {{- else}}
+  <p>No stars yet.</p>
+  {{- end}}
+{{end}}

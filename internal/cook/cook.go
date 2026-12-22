@@ -17,7 +17,20 @@ type Cook struct {
 	Changes   string
 }
 
+type Reaction struct {
+	SpaceID    string
+	TID        tid.TID
+	AuthorID   string
+	AuthorName string
+	CookTID    tid.TID
+	Stars      int
+	Note       string
+}
+
 var (
 	ErrNotFound     = errors.New("cook not found")
 	ErrDuplicateTID = errors.New("duplicate cook TID")
+
+	ErrNotYourReaction = errors.New("the reaction is someone else's, or on another cook")
+	ErrAlreadyReacted  = errors.New("the author already has a reaction on this cook")
 )
