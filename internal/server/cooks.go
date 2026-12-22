@@ -145,7 +145,7 @@ func (s *Server) logCookFormHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		// Why: a double tap or a retry sends the same form twice.
 		if err == nil && saved.AuthorID == page.Account.ID {
-			s.backWithCookSaved(w, r, page)
+			s.redirectWithCookSaved(w, r, page)
 			return
 		}
 		form.TID = tid.New()
@@ -157,11 +157,11 @@ func (s *Server) logCookFormHandler(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	s.backWithCookSaved(w, r, page)
+	s.redirectWithCookSaved(w, r, page)
 }
 
-func (s *Server) backWithCookSaved(w http.ResponseWriter, r *http.Request, page logCookPage) {
-	s.sessions.Put(r.Context(), sessionSavedCook, cookPath(page.Space.Key, page.Form.TID))
+func (s *Server) redirectWithCookSaved(w http.ResponseWriter, r *http.Request, page logCookPage) {
+	s.sessions.Put(r.Context(), sessionSavedCookPath, cookPath(page.Space.Key, page.Form.TID))
 	http.Redirect(w, r, page.From.Path, http.StatusSeeOther)
 }
 

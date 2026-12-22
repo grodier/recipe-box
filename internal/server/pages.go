@@ -8,7 +8,7 @@ import (
 	"github.com/grodier/recipe-box/internal/space"
 )
 
-const sessionSavedCook = "saved_cook_path"
+const sessionSavedCookPath = "savedCookPath"
 
 type navLink string
 
@@ -43,7 +43,7 @@ func (s *Server) newAppPage(r *http.Request, at navPlace) appPage {
 		Account:       a,
 		Space:         currentSpace(r),
 		Address:       r.URL.RequestURI(),
-		SavedCookPath: s.sessions.PopString(r.Context(), sessionSavedCook),
+		SavedCookPath: s.sessions.PopString(r.Context(), sessionSavedCookPath),
 		nav:           at,
 	}
 }

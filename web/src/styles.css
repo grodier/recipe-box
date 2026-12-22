@@ -269,10 +269,17 @@ a:hover {
 }
 
 .page--app > .alert {
-  box-sizing: border-box;
-  width: calc(100% - 2 * var(--space-l));
-  max-width: calc(var(--measure) - 2 * var(--space-l));
-  margin: var(--space-l) auto 0;
+  margin: var(--space-l) max(var(--space-l), calc((100% - var(--measure)) / 2 + var(--space-l))) 0;
+}
+
+.page--app > .alert a {
+  position: relative;
+}
+
+.page--app > .alert a::after {
+  content: "";
+  position: absolute;
+  inset: -11px 0;
 }
 
 .typed {
@@ -751,8 +758,7 @@ input[type="checkbox"]:checked {
   }
 
   .page--app > .alert {
-    width: calc(100% - 2 * var(--space-2xl));
-    max-width: calc(var(--column) - 2 * var(--space-2xl));
+    margin-inline: max(var(--space-2xl), calc((100% - var(--column)) / 2 + var(--space-2xl)));
   }
 
   .page--app > .tabbar {
@@ -760,10 +766,6 @@ input[type="checkbox"]:checked {
   }
 
   /* The parts page's bars sit in the column, so they lose the names. */
-  .parts .topbar__links a {
-    padding: 0 var(--space-s);
-  }
-
   .parts .topbar :is(.topbar__brand span, .topbar__name) {
     position: absolute;
     width: 1px;
@@ -771,6 +773,10 @@ input[type="checkbox"]:checked {
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+
+  .parts .topbar__links a {
+    padding: 0 var(--space-s);
   }
 
   .topbar__brand {
