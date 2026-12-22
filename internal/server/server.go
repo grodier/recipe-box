@@ -15,6 +15,7 @@ import (
 	"github.com/alexedwards/scs/v2"
 	"github.com/grodier/recipe-box/internal/account"
 	"github.com/grodier/recipe-box/internal/assets"
+	"github.com/grodier/recipe-box/internal/cook"
 	"github.com/grodier/recipe-box/internal/ratelimit"
 	"github.com/grodier/recipe-box/internal/recipe"
 	"github.com/grodier/recipe-box/internal/space"
@@ -59,12 +60,19 @@ type RecipeStore interface {
 	List(ctx context.Context, spaceIDs []string) ([]recipe.Recipe, error)
 }
 
+type CookStore interface {
+	Create(ctx context.Context, c cook.Cook, newRecipe *recipe.Recipe) error
+	Get(ctx context.Context, spaceID string, id tid.TID) (cook.Cook, error)
+	ListForRecipe(ctx context.Context, spaceID string, recipeTID tid.TID) ([]cook.Cook, error)
+}
+
 // Stores are where the server reads and writes the app's data. Tests of pages
 // that need no data can leave them nil.
 type Stores struct {
 	Accounts AccountStore
 	Spaces   SpaceStore
 	Recipes  RecipeStore
+	Cooks    CookStore
 }
 
 type Server struct {
@@ -75,6 +83,7 @@ type Server struct {
 	accounts     AccountStore
 	spaces       SpaceStore
 	recipes      RecipeStore
+	cooks        CookStore
 	static       *assets.Assets
 	templates    *template.Template
 
@@ -106,6 +115,7 @@ func New(cfg Config, logger *slog.Logger, sessions *scs.SessionManager, stores S
 		accounts:     stores.Accounts,
 		spaces:       stores.Spaces,
 		recipes:      stores.Recipes,
+		cooks:        stores.Cooks,
 		static:       static,
 		templates:    template.Must(template.New("").Funcs(funcs).ParseFS(ui.Templates, "templates/*.html")),
 

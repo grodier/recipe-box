@@ -231,11 +231,11 @@ func TestAddRecipeWithAndWithoutALink(t *testing.T) {
 		t.Helper()
 		got := byline(t, p)
 		for _, day := range []time.Time{start, time.Now().UTC()} {
-			if got == before+"added by George, "+day.Format("2 January") {
+			if got == before+"added by George, "+day.Format("2 January")+" not cooked yet" {
 				return
 			}
 		}
-		t.Errorf("under the title: %q, want %q", got, before+"added by George, "+start.Format("2 January"))
+		t.Errorf("under the title: %q, want %q", got, before+"added by George, "+start.Format("2 January")+" not cooked yet")
 	}
 
 	form := b.openAddRecipe(t, "/recipes")
@@ -520,7 +520,8 @@ func TestAddRecipeCancelGoesBackWhereItWasOpened(t *testing.T) {
 		{"another site", "https://example.com/recipes", "/recipes"},
 		{"another site without a scheme", "//example.com/recipes", "/recipes"},
 		{"a script", "javascript:alert(1)", "/recipes"},
-		{"another page", "/settings", "/recipes"},
+		{"another page", "/settings", "/settings"},
+		{"a recipe that doesn't exist", "/spaces/self/recipes/" + string(tid.New()), "/recipes"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			p := b.get("/recipes/new?" + url.Values{"from": {tt.from}}.Encode())
@@ -534,6 +535,9 @@ func TestAddRecipeCancelGoesBackWhereItWasOpened(t *testing.T) {
 			again := b.post("/recipes/new", url.Values{"space": {"self"}, "tid": {p.formValue(t, "tid")}, "title": {""}, "from": {p.formValue(t, "from")}})
 			if again.status != http.StatusUnprocessableEntity {
 				t.Fatalf("a form without a title answers %d, want 422", again.status)
+			}
+			if key, _ := startingSpace(t, again); key != "self" {
+				t.Errorf("after a field error, the Space field is on %q, want self, the one picked", key)
 			}
 			if got := cancelLink(t, again); got != tt.want {
 				t.Errorf("after a field error, Cancel goes to %q, want %q", got, tt.want)

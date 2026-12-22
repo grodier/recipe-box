@@ -49,7 +49,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout,
 	}
 	defer db.Close()
 
-	srv := server.New(server.Config{Port: cfg.port, Env: cfg.env, Version: version, SignupEmails: cfg.signupEmails, ProxyHops: cfg.proxyHops}, logger, server.NewSessionManager(db, cfg.env), server.Stores{Accounts: &psql.AccountStore{DB: db}, Spaces: &psql.SpaceStore{DB: db}, Recipes: &psql.RecipeStore{DB: db}})
+	srv := server.New(server.Config{Port: cfg.port, Env: cfg.env, Version: version, SignupEmails: cfg.signupEmails, ProxyHops: cfg.proxyHops}, logger, server.NewSessionManager(db, cfg.env), server.Stores{Accounts: &psql.AccountStore{DB: db}, Spaces: &psql.SpaceStore{DB: db}, Recipes: &psql.RecipeStore{DB: db}, Cooks: &psql.CookStore{DB: db}})
 	if err := srv.Serve(ctx); err != nil {
 		logger.Error(err.Error())
 		return 1

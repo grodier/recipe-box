@@ -10,7 +10,7 @@
 
     <section>
       <h2>Top bar</h2>
-      <p class="hint">On every logged-in page. The logo opens Recipes and the avatar opens Settings. From 768px it holds the tabs, and camp green marks where you are.</p>
+      <p class="hint">On every logged-in page. The logo opens Recipes, the avatar opens Settings, and Log a cook is the page's one blue button. A form's bar leaves it out, as Save is blue there. From 768px it holds the tabs, and camp green marks where you are.</p>
       {{template "topbar" .RecipesPage}}
       <p class="hint">On Settings, a camp-green ring marks where you are.</p>
       {{template "topbar" .SettingsPage}}
@@ -48,6 +48,7 @@
           <button class="btn btn--delete" type="button">Delete recipe</button>
           <button class="btn" type="button" disabled>Saving…</button>
           <a class="back" href="/dev/parts">Recipes</a>
+          <a class="back" href="/dev/parts"><span class="back__name">Sheet-pan gnocchi with peppers and a very long title cut to one line</span></a>
         </p>
       </div>
     </section>
@@ -62,10 +63,10 @@
 
     <section>
       <h2>Page heading and byline</h2>
-      <p class="hint">A page's one blue button sits beside its heading. A record's byline says where it came from and who added it.</p>
+      <p class="hint">A page's own button sits beside its heading. A recipe's byline says where it came from and who added it.</p>
       <div class="page-head">
         <h1>Recipes</h1>
-        <a class="btn" href="/dev/parts">Add recipe</a>
+        <a class="btn btn--secondary" href="/dev/parts">Add recipe</a>
       </div>
       <p class="byline"><a href="/dev/parts">bonappetit.com</a> · added by Sam, <time datetime="2026-12-17T03:30:00Z">17 December</time></p>
     </section>
@@ -82,7 +83,7 @@
       <h2>Messages</h2>
       <div class="plate stack">
         <p class="alert alert--error" role="alert">That email and password don't match.</p>
-        <p class="alert alert--success" role="status">Cook saved.</p>
+        <p class="alert alert--success" role="status">Cook saved. <a href="/dev/parts">See the cook</a></p>
         <p class="alert" role="status">Only you can see this space.</p>
       </div>
     </section>
@@ -93,6 +94,11 @@
         <div class="field">
           <label for="p-title">Title</label>
           <input id="p-title" type="text" value="Chicken thighs with lemon" />
+        </div>
+        <p class="field"><span class="field__name">Recipe</span> Fixed, as on Log a cook from a recipe's page</p>
+        <div class="field">
+          <label for="p-date">Date</label>
+          <input id="p-date" type="date" value="2026-12-17" />
         </div>
         <div class="field">
           <label for="p-link">Link</label>
@@ -113,11 +119,9 @@
           <label for="p-changes">What you changed</label>
           <textarea id="p-changes" rows="3">Used thighs, doubled garlic.</textarea>
         </div>
-        <fieldset class="field checks">
-          <legend>Who cooked</legend>
-          <label class="check"><input type="checkbox" checked /> Sam</label>
-          <label class="check"><input type="checkbox" /> Alex</label>
-        </fieldset>
+        <div class="field checks">
+          <label class="check"><input type="checkbox" checked /> Make this my default space</label>
+        </div>
       </form>
     </section>
 
@@ -127,6 +131,12 @@
       <h3 class="section-label">Your note</h3>
       <div class="plate">
         <p>Always double the garlic. Thighs, never breasts.</p>
+      </div>
+      <p class="hint">Text someone typed keeps its line breaks.</p>
+      <h3 class="section-label">Changes</h3>
+      <div class="plate">
+        <p class="typed">Used thighs, doubled the garlic.
+Lemon in at the end.</p>
       </div>
     </section>
 
@@ -222,7 +232,7 @@
     <section>
       <h2>Card</h2>
       <article class="card">
-        <p class="card__date">Thursday 12 March · cooked by Sam and Alex</p>
+        <p class="card__date">Thursday 12 March</p>
         <p><strong>Changes:</strong> used thighs, doubled garlic.</p>
         <ul class="reactions">
           <li>

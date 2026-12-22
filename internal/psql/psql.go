@@ -63,6 +63,10 @@ type redactedError struct {
 func (e *redactedError) Error() string { return e.msg }
 func (e *redactedError) Unwrap() error { return e.err }
 
+type execer interface {
+	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
+}
+
 func Migrate(ctx context.Context, db *sql.DB, fsys fs.FS, logger *slog.Logger) error {
 	provider, err := goose.NewProvider(goose.DialectPostgres, db, fsys)
 	if err != nil {

@@ -28,6 +28,21 @@ export function showLocalDates(root: ParentNode, now: Date, timeZone?: string): 
   }
 }
 
+export function useLocalToday(root: ParentNode, now: Date): void {
+  for (const el of root.querySelectorAll<HTMLInputElement>("input[data-local-today]")) {
+    if (el.value) continue;
+    el.valueAsDate = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+  }
+}
+
+export function submitOnChange(root: ParentNode): void {
+  for (const el of root.querySelectorAll<HTMLSelectElement>("select[data-submit-on-change]")) {
+    el.addEventListener("change", () => el.form?.requestSubmit());
+  }
+}
+
 markScripted(document.documentElement);
 enableTouchActive(document);
 showLocalDates(document, new Date());
+useLocalToday(document, new Date());
+submitOnChange(document);

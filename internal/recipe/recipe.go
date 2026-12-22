@@ -21,8 +21,10 @@ type Recipe struct {
 	AuthorName string
 	Title      string
 	// Link is "" for a recipe without one.
-	Link      string
-	CreatedAt time.Time
+	Link       string
+	CreatedAt  time.Time
+	CookCount  int
+	LastCooked time.Time
 }
 
 var hasScheme = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9+.-]*://`)

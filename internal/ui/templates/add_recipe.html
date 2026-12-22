@@ -6,45 +6,30 @@
 <body class="page--app">
   {{template "topbar" .}}
   <main>
-    <p><a class="back" href="{{.From}}">Recipes</a></p>
+    <p><a class="back" href="{{.From.Path}}">{{.From.Name}}</a></p>
     <h1>Add recipe</h1>
-    {{$focus := .Form.FirstError "title" "link"}}
     <form class="plate form" action="/recipes/new" method="post" novalidate>
       {{range .Form.NonFieldErrors}}
       <p class="alert alert--error" role="alert">{{.}}</p>
       {{end}}
       <input type="hidden" name="tid" value="{{.Form.TID}}" />
-      <input type="hidden" name="from" value="{{.From}}" />
-      <div class="field">
-        <label for="title">Title</label>
-        <input type="text" id="title" name="title" value="{{.Form.Title}}" required maxlength="200"
-          {{with .Form.FieldErrors.title}}aria-invalid="true" aria-describedby="title-error"{{end}}
-          {{if eq $focus "title"}}autofocus{{end}} />
-        {{with .Form.FieldErrors.title}}<span class="error" id="title-error">{{.}}</span>{{end}}
-      </div>
-      <div class="field">
-        <label for="link">Link <span class="hint">(optional)</span></label>
-        <input type="url" id="link" name="link" value="{{.Form.Link}}" maxlength="2000"
-          inputmode="url" autocapitalize="none" spellcheck="false"
-          {{with .Form.FieldErrors.link}}aria-invalid="true" aria-describedby="link-error"{{end}}
-          {{if eq $focus "link"}}autofocus{{end}} />
-        {{with .Form.FieldErrors.link}}<span class="error" id="link-error">{{.}}</span>{{end}}
-      </div>
+      <input type="hidden" name="from" value="{{.From.Path}}" />
+      {{template "recipe-fields" .Form}}
       {{if gt (len .Spaces) 1}}
       <div class="field">
         <label for="space">Space</label>
         <select id="space" name="space">
           {{- range .Spaces}}
-          <option value="{{.Key}}"{{if eq .Key $.Form.Space}} selected{{end}}>{{.Name}}</option>
+          <option value="{{.Key}}"{{if eq .Key $.Space.Key}} selected{{end}}>{{.Name}}</option>
           {{- end}}
         </select>
       </div>
       {{else}}
-      <input type="hidden" name="space" value="{{.Form.Space}}" />
+      <input type="hidden" name="space" value="{{.Space.Key}}" />
       {{end}}
       <p class="actions">
         <button class="btn" type="submit">Save</button>
-        <a class="btn btn--secondary" href="{{.From}}">Cancel</a>
+        <a class="btn btn--secondary" href="{{.From.Path}}">Cancel</a>
       </p>
     </form>
   </main>

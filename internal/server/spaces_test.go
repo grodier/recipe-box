@@ -86,7 +86,6 @@ func TestUnknownSpacesAnswer404(t *testing.T) {
 
 	for _, path := range []string{
 		"/recipes?space=someone", "/recipes?space=Self", "/recipes?space=", "/recipes?space=" + alexs,
-		"/recipes/new?space=someone", "/recipes/new?space=Self", "/recipes/new?space=", "/recipes/new?space=" + alexs,
 	} {
 		if status, _ := b.unfollowed(http.MethodGet, path, nil); status != http.StatusNotFound {
 			t.Errorf("%s answers %d, want 404", path, status)

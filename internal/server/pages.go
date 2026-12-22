@@ -8,6 +8,8 @@ import (
 	"github.com/grodier/recipe-box/internal/space"
 )
 
+const sessionSavedCookPath = "savedCookPath"
+
 type navLink string
 
 const (
@@ -20,21 +22,33 @@ const (
 type navPlace struct {
 	link  navLink
 	under bool
+	form  bool
 }
 
 func pageAt(l navLink) navPlace    { return navPlace{link: l} }
 func pageUnder(l navLink) navPlace { return navPlace{link: l, under: true} }
+func formUnder(l navLink) navPlace { return navPlace{link: l, under: true, form: true} }
 
 type appPage struct {
-	Account account.Account
-	Space   space.Space
-	nav     navPlace
+	Account       account.Account
+	Space         space.Space
+	Address       string
+	SavedCookPath string
+	nav           navPlace
 }
 
-func newAppPage(r *http.Request, at navPlace) appPage {
+func (s *Server) newAppPage(r *http.Request, at navPlace) appPage {
 	a, _ := currentAccount(r)
-	return appPage{Account: a, Space: currentSpace(r), nav: at}
+	return appPage{
+		Account:       a,
+		Space:         currentSpace(r),
+		Address:       r.URL.RequestURI(),
+		SavedCookPath: s.sessions.PopString(r.Context(), sessionSavedCookPath),
+		nav:           at,
+	}
 }
+
+func (p appPage) IsForm() bool { return p.nav.form }
 
 // AriaCurrent is the aria-current value for the bar link l: "page" on l's
 // own page, "true" on a page under it, like a recipe under Recipes, and

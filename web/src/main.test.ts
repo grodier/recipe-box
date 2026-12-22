@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vitest";
-import { enableTouchActive, localDate, markScripted, showLocalDates } from "./main";
+import { enableTouchActive, localDate, markScripted, showLocalDates, submitOnChange, useLocalToday } from "./main";
 
 test("markScripted adds the js class", () => {
   const root = document.createElement("html");
@@ -36,4 +36,30 @@ test("showLocalDates rewrites marked times and leaves others alone", () => {
   const [marked, unmarked] = root.querySelectorAll("time");
   expect(marked.textContent).toBe("16 December");
   expect(unmarked.textContent).toBe("17 December");
+});
+
+test("useLocalToday fills in the reader's day, not UTC's, and keeps a date they picked", () => {
+  vi.stubEnv("TZ", "America/Los_Angeles");
+  const root = document.createElement("div");
+  root.innerHTML =
+    '<input type="date" data-local-today><input type="date" value="2026-12-05" data-local-today><input type="date">';
+  const [fresh, picked, plain] = root.querySelectorAll("input");
+  useLocalToday(root, new Date("2026-12-08T07:30:00Z"));
+  expect(fresh.value).toBe("2026-12-07");
+  expect(picked.value).toBe("2026-12-05");
+  expect(plain.value).toBe("");
+  vi.unstubAllEnvs();
+});
+
+test("submitOnChange submits the form when the marked menu changes", () => {
+  const form = document.createElement("form");
+  form.innerHTML =
+    "<select data-submit-on-change><option>Personal</option></select><select><option>Dal</option></select>";
+  const submit = vi.spyOn(form, "requestSubmit").mockImplementation(() => {});
+  submitOnChange(form);
+  const [space, recipe] = form.querySelectorAll("select");
+  recipe.dispatchEvent(new Event("change"));
+  expect(submit).not.toHaveBeenCalled();
+  space.dispatchEvent(new Event("change"));
+  expect(submit).toHaveBeenCalledOnce();
 });

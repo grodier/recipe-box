@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  {{template "head" "Log a cook"}}
+</head>
+<body class="page--app">
+  {{template "topbar" .}}
+  <main>
+    <p><a class="back" href="{{.From.Path}}"><span class="back__name">{{.From.Name}}</span></a></p>
+    <h1>Log a cook</h1>
+    {{$focus := .Form.FirstError "recipe" "title" "link" "date" "changes"}}
+    <form class="plate form" action="/cooks/new" method="post" novalidate>
+      {{range .Form.NonFieldErrors}}
+      <p class="alert alert--error" role="alert">{{.}}</p>
+      {{end}}
+      {{with .SpaceNotice}}
+      <p class="alert" role="status" id="space-notice">{{.}}</p>
+      {{end}}
+      <input type="hidden" name="tid" value="{{.Form.TID}}" />
+      <input type="hidden" name="from" value="{{.From.Path}}" />
+      <input type="hidden" name="shown_space" value="{{.Space.Key}}" />
+      {{if and (gt (len .Spaces) 1) (not .From.Recipe.TID)}}
+      <div class="field">
+        <label for="space">Space</label>
+        <select id="space" name="space" data-submit-on-change
+          aria-describedby="{{if .SpaceNotice}}space-notice {{end}}space-hint"{{if .SpaceNotice}} autofocus{{end}}>
+          {{- range .Spaces}}
+          <option value="{{.Key}}"{{if eq .Key $.Space.Key}} selected{{end}}>{{.Name}}</option>
+          {{- end}}
+        </select>
+        <span class="hint" id="space-hint">Changes the recipes below.</span>
+      </div>
+      {{else}}
+      <input type="hidden" name="space" value="{{.Space.Key}}" />
+      {{end}}
+      {{if .From.Recipe.TID}}
+      <input type="hidden" name="recipe" value="{{.From.Recipe.TID}}" />
+      <p class="field"><span class="field__name">Recipe</span> {{.From.Recipe.Title}}</p>
+      {{if gt (len .Spaces) 1}}
+      <p class="field"><span class="field__name">Space</span> {{.Space.Name}}</p>
+      {{end}}
+      {{else}}
+      <div class="field">
+        <label for="recipe">Recipe</label>
+        <select id="recipe" name="recipe"
+          {{with .Form.FieldErrors.recipe}}aria-invalid="true" aria-describedby="recipe-error"{{end}}
+          {{if eq $focus "recipe"}}autofocus{{end}}>
+          <option value="">A new recipe…</option>
+          {{- range .Recipes}}
+          <option value="{{.TID}}"{{if eq .TID $.Form.RecipeTID}} selected{{end}}>{{.Title}}</option>
+          {{- end}}
+        </select>
+        {{with .Form.FieldErrors.recipe}}<span class="error" id="recipe-error">{{.}}</span>{{end}}
+      </div>
+      <div class="stack">
+        {{template "recipe-fields" .Form}}
+      </div>
+      {{end}}
+      <div class="field">
+        <label for="date">Date</label>
+        <input type="date" id="date" name="date" value="{{.Form.Date}}" required
+          {{with .Form.FieldErrors.date}}aria-invalid="true" aria-describedby="date-error"{{else}}data-local-today{{end}}
+          {{if eq $focus "date"}}autofocus{{end}} />
+        {{with .Form.FieldErrors.date}}<span class="error" id="date-error">{{.}}</span>{{end}}
+      </div>
+      <div class="field">
+        <label for="changes">What you changed <span class="hint">(optional)</span></label>
+        <textarea id="changes" name="changes" rows="3" maxlength="2000"
+          {{with .Form.FieldErrors.changes}}aria-invalid="true" aria-describedby="changes-error"{{end}}
+          {{if eq $focus "changes"}}autofocus{{end}}>{{.Form.Changes}}</textarea>
+        {{with .Form.FieldErrors.changes}}<span class="error" id="changes-error">{{.}}</span>{{end}}
+      </div>
+      <p class="actions">
+        <button class="btn" type="submit">Save</button>
+        <a class="btn btn--secondary" href="{{.From.Path}}">Cancel</a>
+      </p>
+    </form>
+  </main>
+  {{template "tabbar" .}}
+</body>
+</html>

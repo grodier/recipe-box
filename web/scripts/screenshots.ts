@@ -38,12 +38,34 @@ const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Pag
     name: "recipe",
     status: 200,
     loggedIn: true,
+    open: openRecipe,
+  },
+  { name: "log-cook", status: 200, loggedIn: true, open: (page) => page.goto("/cooks/new?from=/spaces/self") },
+  {
+    name: "log-cook-error",
+    status: 422,
+    loggedIn: true,
+    open: (page) => submit(page, "/cooks/new", { title: "", link: "Grandma's dal", date: "" }),
+  },
+  {
+    name: "log-cook-recipe",
+    status: 200,
+    loggedIn: true,
     open: async (page) => {
-      await page.goto("/recipes");
-      await page
-        .getByRole("link", { name: /^Chicken thighs with lemon/ })
-        .first()
-        .click();
+      await openRecipe(page);
+      await page.getByRole("link", { name: "Log a cook" }).click();
+      await page.waitForURL("**/cooks/new?*");
+      await page.waitForLoadState("load");
+    },
+  },
+  {
+    name: "cook",
+    status: 200,
+    loggedIn: true,
+    open: async (page) => {
+      await openRecipe(page);
+      await page.locator('a[href*="/cooks/"]:not([href*="/new"])').first().click();
+      await page.waitForURL("**/cooks/*");
       await page.waitForLoadState("load");
     },
   },
@@ -119,6 +141,7 @@ try {
     await logInSample(page);
     await saveSampleRecipes(page);
     await saveSampleSpace(page);
+    await saveSampleCook(page);
     for (const p of PAGES.filter((p) => p.loggedIn)) await capture(page, p, width);
     await context.close();
   }
@@ -202,7 +225,7 @@ async function saveSampleRecipes(page: Page) {
   await page.goto("/recipes?space=self");
   const saved = await Promise.all(oldestFirst.map((r) => page.getByRole("link", { name: r.title }).count()));
   if (saved.every((n) => n > 0)) return;
-  for (const r of oldestFirst) await submit(page, "/recipes/new?space=self", r);
+  for (const r of oldestFirst) await submit(page, "/recipes/new?from=/recipes?space=self", r);
 }
 
 // Why: an earlier width or run may have made the sample space.
@@ -210,6 +233,26 @@ async function saveSampleSpace(page: Page) {
   await page.goto("/settings");
   if ((await page.getByRole("link", { name: /^Rodier kitchen/ }).count()) > 0) return;
   await submit(page, "/spaces/new", { name: "Rodier kitchen" });
+}
+
+async function openRecipe(page: Page) {
+  await page.goto("/recipes?space=self");
+  await page
+    .getByRole("link", { name: /^Chicken thighs with lemon/ })
+    .first()
+    .click();
+  await page.waitForURL("**/recipes/*");
+  await page.waitForLoadState("load");
+}
+
+async function saveSampleCook(page: Page) {
+  await openRecipe(page);
+  if ((await page.getByRole("heading", { name: "Cooks" }).count()) > 0) return;
+  await page.getByRole("link", { name: "Log a cook" }).click();
+  await page.waitForURL("**/cooks/new?*");
+  await page.getByLabel("What you changed").fill("Used thighs, doubled the garlic.\nLemon in at the end.");
+  await page.getByRole("button", { name: "Save" }).click();
+  await page.waitForURL("**/recipes/*");
 }
 
 // Playwright's own Chromium, downloaded if missing; where the download is

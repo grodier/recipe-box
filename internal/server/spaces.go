@@ -25,6 +25,10 @@ func filteredRecipesPath(key string) string {
 	return "/recipes?space=" + key
 }
 
+func cookPath(key string, id tid.TID) string {
+	return "/spaces/" + key + "/cooks/" + string(id)
+}
+
 func recipePath(key string, id tid.TID) string {
 	return "/spaces/" + key + "/recipes/" + string(id)
 }
@@ -88,7 +92,7 @@ type newSpacePage struct {
 }
 
 func (s *Server) newSpaceHandler(w http.ResponseWriter, r *http.Request) {
-	page := newAppPage(r, pageUnder(navSettings))
+	page := s.newAppPage(r, formUnder(navSettings))
 	spaces, err := s.spaces.List(r.Context(), page.Account.ID)
 	if err != nil {
 		s.serverError(w, r, err)
@@ -102,7 +106,7 @@ func (s *Server) newSpaceHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) newSpaceFormHandler(w http.ResponseWriter, r *http.Request) {
-	page := newAppPage(r, pageUnder(navSettings))
+	page := s.newAppPage(r, formUnder(navSettings))
 	if err := parseForm(w, r); err != nil {
 		formError(w, err)
 		return
@@ -151,7 +155,7 @@ type spacePage struct {
 }
 
 func (s *Server) spaceHandler(w http.ResponseWriter, r *http.Request) {
-	page := spacePage{appPage: newAppPage(r, pageUnder(navSettings))}
+	page := spacePage{appPage: s.newAppPage(r, pageUnder(navSettings))}
 	if page.Space.Kind == space.Shared {
 		var err error
 		page.Members, err = s.spaces.Members(r.Context(), page.Space.ID)
@@ -164,7 +168,7 @@ func (s *Server) spaceHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) makeDefaultHandler(w http.ResponseWriter, r *http.Request) {
-	page := newAppPage(r, pageUnder(navSettings))
+	page := s.newAppPage(r, pageUnder(navSettings))
 	if err := s.spaces.SetDefault(r.Context(), page.Account.ID, page.Space.ID); err != nil {
 		s.serverError(w, r, err)
 		return

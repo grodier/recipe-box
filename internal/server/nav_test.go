@@ -63,6 +63,9 @@ func TestBarsMarkWhereYouAre(t *testing.T) {
 		{"/spaces/new", "", "", "true"},
 		{"/recipes/new", "Recipes", "true", ""},
 		{"/spaces/self/recipes/" + id, "Recipes", "true", ""},
+		{"/cooks/new", "Recipes", "true", ""},
+		{"/cooks/new?from=/calendar", "Calendar", "true", ""},
+		{"/cooks/new?from=/settings", "", "", "true"},
 	} {
 		b.get(tc.path).wantBars(t, tc.tab, tc.current, tc.avatar)
 	}

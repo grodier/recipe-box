@@ -36,6 +36,8 @@ func (s *Server) Handler() http.Handler {
 			r.Get("/recipes", s.recipesHandler)
 			r.Get("/recipes/new", s.addRecipeHandler)
 			r.Post("/recipes/new", s.addRecipeFormHandler)
+			r.Get("/cooks/new", s.logCookHandler)
+			r.Post("/cooks/new", s.logCookFormHandler)
 			r.Get("/spaces/new", s.newSpaceHandler)
 			r.Post("/spaces/new", s.newSpaceFormHandler)
 			r.Route("/spaces/{key}", func(r chi.Router) {
@@ -43,6 +45,7 @@ func (s *Server) Handler() http.Handler {
 				r.Get("/", s.spaceHandler)
 				r.Post("/default", s.makeDefaultHandler)
 				r.Get("/recipes/{tid}", s.recipeHandler)
+				r.Get("/cooks/{tid}", s.cookHandler)
 			})
 			r.Get("/calendar", s.comingSoon(navCalendar, "Calendar"))
 			r.Get("/discover", s.comingSoon(navDiscover, "Discover"))

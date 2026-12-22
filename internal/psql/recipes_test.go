@@ -179,9 +179,10 @@ func TestRecipeStoreListsNewestSavedFirst(t *testing.T) {
 	if last.CreatedAt.IsZero() {
 		t.Errorf("List() row has no CreatedAt")
 	}
-	last.CreatedAt = time.Time{}
-	if last != saved[0] {
-		t.Errorf("List() row = %+v, want %+v", last, saved[0])
+	oldest := saved[0]
+	oldest.AuthorName, oldest.CreatedAt = "Sam", last.CreatedAt
+	if last != oldest {
+		t.Errorf("List() row = %+v, want %+v", last, oldest)
 	}
 }
 

@@ -33,6 +33,7 @@ type browserOptions struct {
 	logs     io.Writer
 	accounts func(AccountStore) AccountStore
 	recipes  func(RecipeStore) RecipeStore
+	cooks    func(CookStore) CookStore
 }
 
 // Why: /test/visit starts a session for a visitor who isn't logged in, so a
@@ -50,11 +51,15 @@ func newBrowserWith(t *testing.T, cfg Config, opts browserOptions) *browser {
 	if opts.recipes != nil {
 		recipes = opts.recipes(recipes)
 	}
+	var cooks CookStore = &psql.CookStore{DB: db}
+	if opts.cooks != nil {
+		cooks = opts.cooks(cooks)
+	}
 	logs := opts.logs
 	if logs == nil {
 		logs = io.Discard
 	}
-	r := New(cfg, slog.New(slog.NewTextHandler(logs, nil)), sm, Stores{Accounts: accounts, Spaces: &psql.SpaceStore{DB: db}, Recipes: recipes}).Handler().(*chi.Mux)
+	r := New(cfg, slog.New(slog.NewTextHandler(logs, nil)), sm, Stores{Accounts: accounts, Spaces: &psql.SpaceStore{DB: db}, Recipes: recipes, Cooks: cooks}).Handler().(*chi.Mux)
 	r.Get("/test/visit", func(w http.ResponseWriter, r *http.Request) { sm.Put(r.Context(), "visited", true) })
 	srv := httptest.NewServer(r)
 	t.Cleanup(srv.Close)
