@@ -5,15 +5,18 @@ import (
 	"net/http"
 
 	"github.com/grodier/recipe-box/internal/account"
+	"github.com/grodier/recipe-box/internal/cook"
 	"github.com/grodier/recipe-box/internal/space"
 )
 
 func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
-	sam := account.Account{Name: "Sam Cook"}
+	sam := account.Account{ID: "sam", Name: "Sam Cook"}
 	s.render(w, r, http.StatusOK, "parts.html", struct {
 		RecipesPage, SettingsPage appPage
 		Spaces                    []space.Space
 		LinkError                 string
+		CookForm                  cookForm
+		CookPage, ClubCookPage    cookPage
 		Photos                    []template.URL
 	}{
 		RecipesPage:  appPage{Account: sam, nav: pageAt(navRecipes)},
@@ -23,6 +26,25 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 			{Key: "3jzfcijpj2z2a", Kind: space.Shared, Name: "Rodier kitchen", Default: true},
 		},
 		LinkError: "That isn't a web address. Paste the link to the recipe.",
+		CookForm:  cookForm{Stars: 4},
+		CookPage: cookPage{
+			appPage: appPage{Account: sam},
+			Reactions: []cook.Reaction{
+				{AuthorID: sam.ID, AuthorName: "Sam", Stars: 5, Note: "Used thighs, doubled the garlic.\nBest version yet."},
+				{AuthorName: "Alex", Stars: 1, Note: "Too salty."},
+				{AuthorName: "Jo", Note: "Saving mine for tomorrow."},
+			},
+		},
+		ClubCookPage: cookPage{
+			appPage: appPage{Account: sam},
+			Reactions: []cook.Reaction{
+				{AuthorName: "Alex", Stars: 1, Note: "Too salty."},
+				{AuthorName: "Jo", Stars: 5, Note: "Added capers. Do that."},
+				{AuthorName: "Kim", Stars: 5, Note: "Froze half."},
+				{AuthorName: "Lee", Stars: 4, Note: "Needs 10 minutes more in my oven."},
+				{AuthorName: "Mo", Stars: 4, Note: "Used breasts and they dried out."},
+			},
+		},
 		// Why: drawn inline, so no sample image ships with the app.
 		Photos: []template.URL{
 			"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Crect width='400' height='300' fill='%23c8553d'/%3E%3Ccircle cx='200' cy='150' r='110' fill='%23f2d0a4'/%3E%3Ccircle cx='200' cy='150' r='85' fill='none' stroke='%23c8553d' stroke-opacity='.25' stroke-width='3'/%3E%3Ccircle cx='167' cy='182' r='20' fill='%23588b8b' opacity='.85'/%3E%3Ccircle cx='182' cy='125' r='33' fill='%23588b8b' opacity='.85'/%3E%3Ccircle cx='247' cy='167' r='33' fill='%23588b8b' opacity='.85'/%3E%3Ccircle cx='233' cy='158' r='24' fill='%23588b8b' opacity='.85'/%3E%3Ccircle cx='162' cy='172' r='18' fill='%23588b8b' opacity='.85'/%3E%3C/svg%3E",

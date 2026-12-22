@@ -17,7 +17,7 @@ type CookStore struct {
 	DB *sql.DB
 }
 
-func (s *CookStore) Create(ctx context.Context, c cook.Cook, newRecipe *recipe.Recipe) error {
+func (s *CookStore) Create(ctx context.Context, c cook.Cook, newRecipe *recipe.Recipe, reaction *cook.Reaction) error {
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -33,14 +33,23 @@ func (s *CookStore) Create(ctx context.Context, c cook.Cook, newRecipe *recipe.R
 		}
 	}
 	_, err = tx.ExecContext(ctx, `
-		INSERT INTO cooks (space_id, tid, author_id, recipe_tid, cooked_on, changes)
-		VALUES ($1, $2, $3, $4, $5, NULLIF($6, ''))`,
-		c.SpaceID, c.TID, c.AuthorID, c.RecipeTID, c.Date, c.Changes)
+		INSERT INTO cooks (space_id, tid, author_id, recipe_tid, cooked_on)
+		VALUES ($1, $2, $3, $4, $5)`,
+		c.SpaceID, c.TID, c.AuthorID, c.RecipeTID, c.Date)
 	if e := pq.As(err, pqerror.UniqueViolation); e != nil && e.Constraint == "one_cook_per_tid_in_a_space" {
 		return cook.ErrDuplicateTID
 	}
 	if err != nil {
 		return fmt.Errorf("insert cook: %w", err)
+	}
+	if reaction != nil {
+		_, err := tx.ExecContext(ctx, `
+			INSERT INTO reactions (space_id, tid, author_id, cook_tid, stars, note)
+			VALUES ($1, $2, $3, $4, NULLIF($5, 0), NULLIF($6, ''))`,
+			reaction.SpaceID, reaction.TID, reaction.AuthorID, reaction.CookTID, reaction.Stars, reaction.Note)
+		if err != nil {
+			return fmt.Errorf("insert reaction: %w", err)
+		}
 	}
 	return tx.Commit()
 }
@@ -62,7 +71,7 @@ func (s *CookStore) ListForRecipe(ctx context.Context, spaceID string, recipeTID
 
 func (s *CookStore) list(ctx context.Context, where string, args ...any) ([]cook.Cook, error) {
 	rows, err := s.DB.QueryContext(ctx, `
-		SELECT space_id, tid, author_id, recipe_tid, cooked_on, changes
+		SELECT space_id, tid, author_id, recipe_tid, cooked_on
 		FROM cooks
 		WHERE `+where+`
 		ORDER BY cooked_on DESC, created_at DESC, tid DESC`,
@@ -74,15 +83,114 @@ func (s *CookStore) list(ctx context.Context, where string, args ...any) ([]cook
 	var cooks []cook.Cook
 	for rows.Next() {
 		var c cook.Cook
-		var changes sql.NullString
-		if err := rows.Scan(&c.SpaceID, &c.TID, &c.AuthorID, &c.RecipeTID, &c.Date, &changes); err != nil {
+		if err := rows.Scan(&c.SpaceID, &c.TID, &c.AuthorID, &c.RecipeTID, &c.Date); err != nil {
 			return nil, fmt.Errorf("list cooks: %w", err)
 		}
-		c.Changes = changes.String
 		cooks = append(cooks, c)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("list cooks: %w", err)
 	}
 	return cooks, nil
+}
+
+// SaveStars leaves the author's note alone, and 0 clears their stars.
+func (s *CookStore) SaveStars(ctx context.Context, r cook.Reaction) error {
+	if r.Stars == 0 {
+		_, err := s.DB.ExecContext(ctx, `
+			WITH emptied AS (
+				DELETE FROM reactions
+				WHERE space_id = $1 AND cook_tid = $2 AND author_id = $3 AND note IS NULL
+			)
+			UPDATE reactions SET stars = NULL
+			WHERE space_id = $1 AND cook_tid = $2 AND author_id = $3 AND note IS NOT NULL`,
+			r.SpaceID, r.CookTID, r.AuthorID)
+		if err != nil {
+			return fmt.Errorf("clear stars: %w", err)
+		}
+		return nil
+	}
+	_, err := s.DB.ExecContext(ctx, `
+		INSERT INTO reactions (space_id, tid, author_id, cook_tid, stars)
+		VALUES ($1, $2, $3, $4, $5)
+		ON CONFLICT ON CONSTRAINT one_reaction_per_person_on_a_cook
+		DO UPDATE SET stars = EXCLUDED.stars`,
+		r.SpaceID, r.TID, r.AuthorID, r.CookTID, r.Stars)
+	if err != nil {
+		return fmt.Errorf("save stars: %w", err)
+	}
+	return nil
+}
+
+// SaveNote leaves the author's stars alone, and "" clears their note.
+func (s *CookStore) SaveNote(ctx context.Context, r cook.Reaction) error {
+	if r.Note == "" {
+		_, err := s.DB.ExecContext(ctx, `
+			WITH emptied AS (
+				DELETE FROM reactions
+				WHERE space_id = $1 AND cook_tid = $2 AND author_id = $3 AND stars IS NULL
+			)
+			UPDATE reactions SET note = NULL
+			WHERE space_id = $1 AND cook_tid = $2 AND author_id = $3 AND stars IS NOT NULL`,
+			r.SpaceID, r.CookTID, r.AuthorID)
+		if err != nil {
+			return fmt.Errorf("clear note: %w", err)
+		}
+		return nil
+	}
+	res, err := s.DB.ExecContext(ctx, `
+		INSERT INTO reactions (space_id, tid, author_id, cook_tid, note)
+		VALUES ($1, $2, $3, $4, $5)
+		ON CONFLICT ON CONSTRAINT one_reaction_per_tid_in_a_space
+		DO UPDATE SET note = EXCLUDED.note
+		WHERE reactions.author_id = EXCLUDED.author_id AND reactions.cook_tid = EXCLUDED.cook_tid`,
+		r.SpaceID, r.TID, r.AuthorID, r.CookTID, r.Note)
+	// Why: a star tapped after the form opened, or a second tap on Save, can
+	// get their reaction in first.
+	if e := pq.As(err, pqerror.UniqueViolation); e != nil && e.Constraint == "one_reaction_per_person_on_a_cook" {
+		res, err = s.DB.ExecContext(ctx, `
+			UPDATE reactions SET note = $4
+			WHERE space_id = $1 AND cook_tid = $2 AND author_id = $3`,
+			r.SpaceID, r.CookTID, r.AuthorID, r.Note)
+	}
+	if err != nil {
+		return fmt.Errorf("save note: %w", err)
+	}
+	saved, err := res.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("save note: %w", err)
+	}
+	if saved == 0 {
+		return cook.ErrNotYourReaction
+	}
+	return nil
+}
+
+func (s *CookStore) ListReactions(ctx context.Context, spaceID string, cookTID tid.TID) ([]cook.Reaction, error) {
+	rows, err := s.DB.QueryContext(ctx, `
+		SELECT r.space_id, r.tid, r.author_id, a.name, r.cook_tid, r.stars, r.note
+		FROM reactions r
+		JOIN accounts a ON a.id = r.author_id
+		WHERE r.space_id = $1 AND r.cook_tid = $2
+		ORDER BY r.created_at, r.tid`,
+		spaceID, cookTID)
+	if err != nil {
+		return nil, fmt.Errorf("list reactions: %w", err)
+	}
+	defer rows.Close()
+	var reactions []cook.Reaction
+	for rows.Next() {
+		var r cook.Reaction
+		var stars sql.NullInt64
+		var note sql.NullString
+		if err := rows.Scan(&r.SpaceID, &r.TID, &r.AuthorID, &r.AuthorName, &r.CookTID, &stars, &note); err != nil {
+			return nil, fmt.Errorf("list reactions: %w", err)
+		}
+		r.Stars, r.Note = int(stars.Int64), note.String
+		reactions = append(reactions, r)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("list reactions: %w", err)
+	}
+	return reactions, nil
 }

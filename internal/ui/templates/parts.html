@@ -115,10 +115,7 @@
           <label for="p-sort">Sort by</label>
           <select id="p-sort"><option>Last cooked</option><option>Stars</option></select>
         </div>
-        <div class="field">
-          <label for="p-changes">What you changed</label>
-          <textarea id="p-changes" rows="3">Used thighs, doubled garlic.</textarea>
-        </div>
+        {{template "reaction-fields" .CookForm}}
         <div class="field checks">
           <label class="check"><input type="checkbox" checked /> Make this my default space</label>
         </div>
@@ -128,15 +125,9 @@
     <section>
       <h2>Section label</h2>
       <p class="hint">A tomato label across the top edge of its plate. The plate's top grows to make room, so the label covers nothing.</p>
-      <h3 class="section-label">Your note</h3>
+      <h3 class="section-label">Notes</h3>
       <div class="plate">
         <p>Always double the garlic. Thighs, never breasts.</p>
-      </div>
-      <p class="hint">Text someone typed keeps its line breaks.</p>
-      <h3 class="section-label">Changes</h3>
-      <div class="plate">
-        <p class="typed">Used thighs, doubled the garlic.
-Lemon in at the end.</p>
       </div>
     </section>
 
@@ -148,11 +139,19 @@ Lemon in at the end.</p>
           <span class="visually-hidden">4.5 stars from 6 people</span>
         </span>
         <span class="stars stars--none">No stars</span>
-        <span class="stars">
-          <span aria-hidden="true">★★★★☆</span>
-          <span class="visually-hidden">4 stars</span>
-        </span>
       </div>
+      <p class="hint">On a cook's page, yours are the control: tap to rate, tap the same star to clear. Up to four other people are named under them.</p>
+      {{template "cook-stars" .CookPage}}
+      <p class="hint">From five, their average opens into who gave what.</p>
+      {{template "cook-stars" .ClubCookPage}}
+    </section>
+
+    <section>
+      <h2>Notes</h2>
+      <p class="hint">On a cook's page, yours first, with a quiet link to edit it. Notes keep their line breaks.</p>
+      <div class="plate">{{template "cook-notes" .CookPage}}</div>
+      <p class="hint">Without one of yours, an offer to add it. From five notes, the first three show and the rest open.</p>
+      <div class="plate">{{template "cook-notes" .ClubCookPage}}</div>
     </section>
 
     <section>
@@ -233,7 +232,6 @@ Lemon in at the end.</p>
       <h2>Card</h2>
       <article class="card">
         <p class="card__date">Thursday 12 March</p>
-        <p><strong>Changes:</strong> used thighs, doubled garlic.</p>
         <ul class="reactions">
           <li>
             <span class="avatar" aria-hidden="true">S</span>

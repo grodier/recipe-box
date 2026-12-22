@@ -1,0 +1,28 @@
+{{define "cook-notes"}}
+  {{- $notes := .Notes}}
+  <ul class="notes">
+    {{- if not .YourReaction.Note}}
+    <li><a class="notes__add" href="/spaces/{{.Space.Key}}/cooks/{{.Cook.TID}}/note">Add a note</a></li>
+    {{- end}}
+    {{- range $notes.First}}
+    <li>
+      <p class="typed">{{.Note}}</p>
+      <p class="notes__by">{{.AuthorName}}
+        {{- if eq .AuthorID $.Account.ID}} (you) <a class="quiet-link" href="/spaces/{{$.Space.Key}}/cooks/{{$.Cook.TID}}/note">Edit<span class="visually-hidden"> your note</span></a>{{end}}</p>
+    </li>
+    {{- end}}
+  </ul>
+  {{- with $notes.More}}
+  <details class="notes__more">
+    <summary><span class="quiet-link"><span class="when-closed">Show {{len .}} more notes</span> <span class="when-open">Show fewer notes</span></span></summary>
+    <ul class="notes">
+      {{- range .}}
+      <li>
+        <p class="typed">{{.Note}}</p>
+        <p class="notes__by">{{.AuthorName}}</p>
+      </li>
+      {{- end}}
+    </ul>
+  </details>
+  {{- end}}
+{{end}}

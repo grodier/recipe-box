@@ -62,10 +62,16 @@ const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Pag
     name: "cook",
     status: 200,
     loggedIn: true,
+    open: openCook,
+  },
+  {
+    name: "note",
+    status: 200,
+    loggedIn: true,
     open: async (page) => {
-      await openRecipe(page);
-      await page.locator('a[href*="/cooks/"]:not([href*="/new"])').first().click();
-      await page.waitForURL("**/cooks/*");
+      await openCook(page);
+      await page.getByRole("link", { name: "Edit your note" }).click();
+      await page.waitForURL("**/note");
       await page.waitForLoadState("load");
     },
   },
@@ -245,12 +251,20 @@ async function openRecipe(page: Page) {
   await page.waitForLoadState("load");
 }
 
+async function openCook(page: Page) {
+  await openRecipe(page);
+  await page.locator('a[href*="/cooks/"]:not([href*="/new"])').first().click();
+  await page.waitForURL("**/cooks/*");
+  await page.waitForLoadState("load");
+}
+
 async function saveSampleCook(page: Page) {
   await openRecipe(page);
   if ((await page.getByRole("heading", { name: "Cooks" }).count()) > 0) return;
   await page.getByRole("link", { name: "Log a cook" }).click();
   await page.waitForURL("**/cooks/new?*");
-  await page.getByLabel("What you changed").fill("Used thighs, doubled the garlic.\nLemon in at the end.");
+  await page.getByRole("radio", { name: "4 stars" }).check();
+  await page.getByLabel("Notes").fill("Used thighs, doubled the garlic.\nToo salty. Half the stock next time.");
   await page.getByRole("button", { name: "Save" }).click();
   await page.waitForURL("**/recipes/*");
 }

@@ -20,7 +20,8 @@ type cookForm struct {
 	RecipeTID   tid.TID
 	Title, Link string
 	Date        string
-	Changes     string
+	Stars       int
+	Note        string
 	validator.Validator
 }
 
@@ -71,7 +72,8 @@ func (s *Server) logCookFormHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id, err := tid.Parse(r.PostForm.Get("tid"))
-	if err != nil || r.PostForm.Get("space") == "" {
+	stars, ok := sentStars(r)
+	if err != nil || !ok || r.PostForm.Get("space") == "" {
 		http.Error(w, "That form couldn't be read.", http.StatusBadRequest)
 		return
 	}
@@ -90,7 +92,8 @@ func (s *Server) logCookFormHandler(w http.ResponseWriter, r *http.Request) {
 		Title:     strings.TrimSpace(r.PostForm.Get("title")),
 		Link:      strings.TrimSpace(r.PostForm.Get("link")),
 		Date:      r.PostForm.Get("date"),
-		Changes:   strings.TrimSpace(r.PostForm.Get("changes")),
+		Stars:     stars,
+		Note:      strings.TrimSpace(r.PostForm.Get("note")),
 	}
 	form := &page.Form
 
@@ -103,13 +106,13 @@ func (s *Server) logCookFormHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	c, newRecipe := page.checkForm(time.Now().UTC())
+	c, newRecipe, reaction := page.checkForm(time.Now().UTC())
 	if !form.Valid() {
 		s.render(w, r, http.StatusUnprocessableEntity, "log_cook.html", page)
 		return
 	}
 
-	err = s.cooks.Create(r.Context(), c, newRecipe)
+	err = s.cooks.Create(r.Context(), c, newRecipe, reaction)
 	if errors.Is(err, cook.ErrDuplicateTID) {
 		saved, err := s.cooks.Get(r.Context(), c.SpaceID, id)
 		if err != nil && !errors.Is(err, cook.ErrNotFound) {
@@ -138,7 +141,7 @@ func (s *Server) redirectWithCookSaved(w http.ResponseWriter, r *http.Request, p
 	http.Redirect(w, r, page.From.Path, http.StatusSeeOther)
 }
 
-func (p *logCookPage) checkForm(now time.Time) (cook.Cook, *recipe.Recipe) {
+func (p *logCookPage) checkForm(now time.Time) (cook.Cook, *recipe.Recipe, *cook.Reaction) {
 	form := &p.Form
 	date, err := time.Parse(time.DateOnly, form.Date)
 	form.CheckField(err == nil, "date", "Pick the day it was cooked.")
@@ -146,36 +149,64 @@ func (p *logCookPage) checkForm(now time.Time) (cook.Cook, *recipe.Recipe) {
 	// Why: a date has no time zone, and in the earliest one, UTC+14, today
 	// starts 14 hours before it does in UTC.
 	form.CheckField(!date.After(now.Add(14*time.Hour)), "date", "Pick today or an earlier day.")
-	form.CheckField(validator.MaxChars(form.Changes, 2000), "changes", "Make the changes 2,000 characters or fewer.")
 	c := cook.Cook{
-		SpaceID: p.Space.ID, TID: form.TID, AuthorID: p.Account.ID, RecipeTID: form.RecipeTID,
-		Date: date, Changes: form.Changes,
+		SpaceID: p.Space.ID, TID: form.TID, AuthorID: p.Account.ID, RecipeTID: form.RecipeTID, Date: date,
+	}
+	var reaction *cook.Reaction
+	checkNote(&form.Validator, form.Note)
+	if form.Stars != 0 || form.Note != "" {
+		reaction = &cook.Reaction{
+			SpaceID: c.SpaceID, TID: c.TID, AuthorID: c.AuthorID, CookTID: c.TID, Stars: form.Stars, Note: form.Note,
+		}
 	}
 	if form.RecipeTID != "" {
 		inSpace := slices.ContainsFunc(p.Recipes, func(rec recipe.Recipe) bool { return rec.TID == form.RecipeTID })
 		form.CheckField(inSpace, "recipe", "That recipe isn't in this space any more. Pick another.")
-		return c, nil
+		return c, nil, reaction
 	}
 	link := checkRecipe(&form.Validator, form.Title, form.Link)
 	c.RecipeTID = form.TID
-	return c, &recipe.Recipe{SpaceID: c.SpaceID, TID: form.TID, AuthorID: c.AuthorID, Title: form.Title, Link: link}
+	return c, &recipe.Recipe{SpaceID: c.SpaceID, TID: form.TID, AuthorID: c.AuthorID, Title: form.Title, Link: link}, reaction
 }
 
 type cookPage struct {
 	appPage
-	Recipe recipe.Recipe
-	Cook   cook.Cook
-	Date   string
+	Recipe    recipe.Recipe
+	Cook      cook.Cook
+	Date      string
+	Reactions []cook.Reaction
+}
+
+func (p cookPage) YourReaction() cook.Reaction {
+	for _, r := range p.Reactions {
+		if r.AuthorID == p.Account.ID {
+			return r
+		}
+	}
+	return cook.Reaction{}
+}
+
+func (s *Server) newCookPage(r *http.Request, at navPlace) (cookPage, error) {
+	page := cookPage{appPage: s.newAppPage(r, at)}
+	id, err := tid.Parse(chi.URLParam(r, "tid"))
+	if err != nil {
+		return cookPage{}, cook.ErrNotFound
+	}
+	page.Cook, err = s.cooks.Get(r.Context(), page.Space.ID, id)
+	if err != nil {
+		return cookPage{}, err
+	}
+	page.Recipe, err = s.recipes.Get(r.Context(), page.Space.ID, page.Cook.RecipeTID)
+	if err != nil {
+		return cookPage{}, err
+	}
+	page.Reactions, err = s.cooks.ListReactions(r.Context(), page.Space.ID, id)
+	page.Date = page.Cook.Date.Format("Monday ") + shownDate(page.Cook.Date, time.Now().UTC())
+	return page, err
 }
 
 func (s *Server) cookHandler(w http.ResponseWriter, r *http.Request) {
-	page := cookPage{appPage: s.newAppPage(r, pageUnder(navRecipes))}
-	id, err := tid.Parse(chi.URLParam(r, "tid"))
-	if err != nil {
-		http.NotFound(w, r)
-		return
-	}
-	page.Cook, err = s.cooks.Get(r.Context(), page.Space.ID, id)
+	page, err := s.newCookPage(r, pageUnder(navRecipes))
 	if errors.Is(err, cook.ErrNotFound) {
 		http.NotFound(w, r)
 		return
@@ -184,11 +215,5 @@ func (s *Server) cookHandler(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	page.Recipe, err = s.recipes.Get(r.Context(), page.Space.ID, page.Cook.RecipeTID)
-	if err != nil {
-		s.serverError(w, r, err)
-		return
-	}
-	page.Date = page.Cook.Date.Format("Monday ") + shownDate(page.Cook.Date, time.Now().UTC())
 	s.render(w, r, http.StatusOK, "cook.html", page)
 }

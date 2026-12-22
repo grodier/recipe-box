@@ -1,0 +1,24 @@
+{{define "reaction-fields"}}
+  <fieldset class="field" role="radiogroup">
+    <legend>Stars <span class="hint">(optional)</span></legend>
+    <div class="star-picker">
+      <label class="star-picker__none"><input type="radio" name="stars" value="0"{{if not .Stars}} checked{{end}} /> Not yet</label>
+      <span class="star-picker__stars">
+        {{- range $n := 6}}{{if $n}}
+        <label class="star-picker__star">
+          <input type="radio" name="stars" value="{{$n}}"{{if eq $.Stars $n}} checked{{end}} />
+          <span aria-hidden="true">★</span><span class="visually-hidden">{{$n}} star{{if ne $n 1}}s{{end}}</span>
+        </label>
+        {{- end}}{{end}}
+      </span>
+    </div>
+  </fieldset>
+  <div class="field">
+    <label for="note">Notes <span class="hint">(optional)</span></label>
+    <textarea id="note" name="note" rows="3" maxlength="2000"
+      aria-describedby="{{if .FieldErrors.note}}note-error {{end}}note-hint"{{if .FieldErrors.note}} aria-invalid="true"{{end}}
+      {{if eq (.FirstError "recipe" "title" "link" "date" "note") "note"}}autofocus{{end}}>{{.Note}}</textarea>
+    <span class="hint" id="note-hint">What you changed, how it turned out.</span>
+    {{with .FieldErrors.note}}<span class="error" id="note-error">{{.}}</span>{{end}}
+  </div>
+{{end}}

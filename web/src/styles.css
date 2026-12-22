@@ -315,6 +315,7 @@ a:hover {
 }
 
 .field > label,
+.field > legend,
 .field__name {
   font-family: var(--font-round);
   font-weight: 800;
@@ -354,6 +355,75 @@ select {
 [aria-invalid="true"] {
   border-color: var(--danger);
   background-color: var(--danger-soft);
+}
+
+fieldset.field {
+  padding: 0;
+  border: 0;
+}
+
+.field > legend {
+  margin-bottom: var(--space-s);
+  padding: 0;
+}
+
+.star-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  forced-color-adjust: none;
+}
+
+.star-picker__stars {
+  display: flex;
+}
+
+.star-picker label {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+
+.star-picker input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.star-picker label:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+}
+
+.star-picker__none {
+  margin-right: var(--space-s);
+  padding: 0 var(--space-m);
+  border: var(--rim);
+  background: var(--field);
+  font-weight: 700;
+}
+
+.star-picker__none:has(:checked) {
+  background: var(--success-soft);
+}
+
+.star-picker__star,
+.rate__star {
+  color: var(--star-empty);
+  font-size: var(--text-2xl);
+  line-height: 1;
+  -webkit-text-stroke: 1.5px var(--border);
+}
+
+.rate__star--on,
+.star-picker__star:has(:checked),
+.star-picker__star:has(~ .star-picker__star :checked) {
+  color: var(--star);
 }
 
 .checks {
@@ -1167,4 +1237,154 @@ input[type="checkbox"]:checked {
   gap: var(--space-xs) var(--space-m);
   padding: var(--space-s) 0;
   border-top: 2px dashed var(--line);
+}
+
+/* The negative margin gives back the space the 44px tap target adds to its line. */
+.quiet-link {
+  display: inline-flex;
+  align-items: center;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  margin-block: -0.625rem;
+  color: var(--muted);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.18em;
+}
+
+.quiet-link:hover,
+summary:hover > .quiet-link {
+  text-decoration-thickness: 2.5px;
+}
+
+summary {
+  width: fit-content;
+  border-radius: var(--radius-tiny);
+  cursor: pointer;
+  list-style: none;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+details[open] > summary .when-closed,
+details:not([open]) > summary .when-open {
+  display: none;
+}
+
+.rate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-s);
+}
+
+.rate__stars {
+  display: flex;
+  margin-left: -0.375rem;
+  forced-color-adjust: none;
+}
+
+.rate__star {
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  cursor: pointer;
+}
+
+.given-stars {
+  margin: 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+/* The tap target reaches down only: just above it are the stars you tap. */
+.given-stars .quiet-link {
+  align-items: flex-start;
+  margin-block: 0 -1.25rem;
+}
+
+.given-stars__groups {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-xs) var(--space-m);
+  margin: var(--space-s) 0 0;
+}
+
+.given-stars__groups dd {
+  margin: 0;
+}
+
+.notes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notes > li + li,
+.notes__more {
+  margin-top: var(--space-m);
+  padding-top: var(--space-m);
+  border-top: 2px dashed var(--line);
+}
+
+.notes p {
+  margin: 0;
+}
+
+.notes__by {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.notes__by .quiet-link {
+  margin-left: var(--space-s);
+}
+
+.notes__add {
+  display: flex;
+  align-items: center;
+  gap: var(--space-m);
+  min-height: var(--tap);
+  color: var(--muted);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.notes__add::before {
+  content: "+";
+  content: "+" / "";
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 2rem;
+  height: 2rem;
+  border: 2px dashed var(--muted);
+  border-radius: 50%;
+}
+
+.notes__add:hover {
+  text-decoration: underline;
+}
+
+/* Browsers that can't lay out details as a column leave the summary on top. */
+.notes__more[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.notes__more[open] > summary {
+  order: 1;
+}
+
+.notes__more > .notes {
+  margin-bottom: var(--space-m);
+  padding-bottom: var(--space-m);
+  border-bottom: 2px dashed var(--line);
 }
