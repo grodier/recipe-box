@@ -36,7 +36,10 @@ func (s *Server) starsHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	page.Form.TID = tid.New()
 	if yours := page.YourReaction(); yours != nil {
-		page.Form = starsForm{TID: yours.TID, Stars: strconv.Itoa(yours.Stars), Note: yours.Note}
+		page.Form = starsForm{TID: yours.TID, Note: yours.Note}
+		if yours.Stars != 0 {
+			page.Form.Stars = strconv.Itoa(yours.Stars)
+		}
 	}
 	s.render(w, r, http.StatusOK, "stars.html", page)
 }
@@ -64,7 +67,7 @@ func (s *Server) starsFormHandler(w http.ResponseWriter, r *http.Request) {
 	page.Form = starsForm{TID: id, Stars: r.PostForm.Get("stars"), Note: strings.TrimSpace(r.PostForm.Get("note"))}
 	form := &page.Form
 	form.CheckField(form.Stars != "" || form.Note != "", "stars", "Pick your stars or write a note.")
-	stars := checkStars(&form.Validator, form.Stars, form.Note)
+	stars := checkReaction(&form.Validator, form.Stars, form.Note)
 	if !form.Valid() {
 		s.render(w, r, http.StatusUnprocessableEntity, "stars.html", page)
 		return
@@ -87,7 +90,7 @@ func (s *Server) starsFormHandler(w http.ResponseWriter, r *http.Request) {
 		// old form, and saving it would replace a note you can't see from here.
 		if yours := page.YourReaction(); yours.TID != id {
 			form.TID = yours.TID
-			form.AddNonFieldError("You already have stars on this cook. Save again to replace them.")
+			form.AddNonFieldError("You already have stars or a note on this cook. Save again to replace them.")
 			s.render(w, r, http.StatusConflict, "stars.html", page)
 			return
 		}
@@ -99,7 +102,7 @@ func (s *Server) starsFormHandler(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, cookPath(page.Space.Key, page.Cook.TID), http.StatusSeeOther)
 }
 
-func checkStars(v *validator.Validator, typedStars, note string) (stars int) {
+func checkReaction(v *validator.Validator, typedStars, note string) (stars int) {
 	v.CheckField(validator.MaxChars(note, 2000), "note", "Make your note 2,000 characters or fewer.")
 	if typedStars == "" {
 		return 0

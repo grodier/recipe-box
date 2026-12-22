@@ -155,7 +155,7 @@ func (p *logCookPage) checkForm(now time.Time) (cook.Cook, *recipe.Recipe, *cook
 		Date: date, Changes: form.Changes,
 	}
 	var reaction *cook.Reaction
-	if stars := checkStars(&form.Validator, form.Stars, form.Note); stars != 0 || form.Note != "" {
+	if stars := checkReaction(&form.Validator, form.Stars, form.Note); stars != 0 || form.Note != "" {
 		reaction = &cook.Reaction{
 			SpaceID: c.SpaceID, TID: c.TID, AuthorID: c.AuthorID, CookTID: c.TID, Stars: stars, Note: form.Note,
 		}

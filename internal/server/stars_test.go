@@ -70,8 +70,8 @@ func TestACookShowsEachMembersStars(t *testing.T) {
 		t.Errorf("the back link goes to %q and Cancel to %q, want the cook %q", back, cancel, path)
 	}
 	values := form.filled(t)
-	if values.Get("stars") != "" {
-		t.Errorf("Alex's form starts on %q stars, want none picked", values.Get("stars"))
+	if !slices.Equal(values["stars"], []string{""}) {
+		t.Errorf("Alex's form starts on %q stars, want Not yet picked", values["stars"])
 	}
 	values = with(values, url.Values{"stars": {"1"}, "note": {"Too salty."}})
 	for range 2 {
@@ -102,6 +102,9 @@ func TestANoteNeedsNoStars(t *testing.T) {
 	saved.wantAt(t, path)
 	if got, want := reactions(t, saved), []string{"George No stars Resting till tomorrow.", "Alex (you) No stars Smells great."}; !slices.Equal(got, want) {
 		t.Errorf("the cook shows %q, want both notes %q", got, want)
+	}
+	if again := alex.get(path + "/stars").filled(t); !slices.Equal(again["stars"], []string{""}) || again.Get("note") != "Smells great." {
+		t.Errorf("Alex's form reopens on %q stars and note %q, want Not yet and the saved note", again["stars"], again.Get("note"))
 	}
 
 	for _, tt := range []struct{ button, stars, want string }{
@@ -145,7 +148,7 @@ func TestStarsAddedOnAnotherDeviceArentReplacedUnseen(t *testing.T) {
 	if p.status != http.StatusConflict {
 		t.Fatalf("landed on %s with %d, want the form again with 409", p.path, p.status)
 	}
-	p.wantText(t, "You already have stars on this cook. Save again to replace them.")
+	p.wantText(t, "You already have stars or a note on this cook. Save again to replace them.")
 	saved := b.post(path+"/stars", p.filled(t))
 	if got, want := reactions(t, saved), []string{"George (you) 2 stars Too salty."}; !slices.Equal(got, want) {
 		t.Errorf("after saving again the cook shows %q, want %q", got, want)

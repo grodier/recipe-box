@@ -32,6 +32,7 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 			Reactions: []cook.Reaction{
 				{AuthorID: sam.ID, AuthorName: "Sam", Stars: 5, Note: "Best version yet."},
 				{AuthorName: "Alex", Stars: 4, Note: "Too salty."},
+				{AuthorName: "Jo", Note: "Saving mine for tomorrow."},
 			},
 		},
 		// Why: drawn inline, so no sample image ships with the app.

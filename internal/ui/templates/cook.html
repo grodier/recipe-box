@@ -19,7 +19,7 @@
     <div class="plate">
       {{template "reactions" .}}
       <p class="actions">
-        <a class="btn btn--secondary" href="/spaces/{{.Space.Key}}/cooks/{{.Cook.TID}}/stars">{{with .YourReaction}}{{if .Stars}}Change{{else}}Add{{end}}{{else}}Add{{end}} your stars</a>
+        <a class="btn btn--secondary" href="/spaces/{{.Space.Key}}/cooks/{{.Cook.TID}}/stars">{{$yours := .YourReaction}}{{if and $yours $yours.Stars}}Change{{else}}Add{{end}} your stars</a>
       </p>
     </div>
   </main>
