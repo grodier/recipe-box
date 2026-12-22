@@ -23,8 +23,9 @@ type Reaction struct {
 	AuthorID   string
 	AuthorName string
 	CookTID    tid.TID
-	Stars      int
-	Note       string
+	// Stars is 0 for a note without stars.
+	Stars int
+	Note  string
 }
 
 var (

@@ -10,7 +10,7 @@
 - **Cook**: one time a space made a recipe: its date and changes. The calendar shows cooks. Its recipe is in the same space. Not a "meal" or "entry". Its page is `/spaces/<key>/cooks/<TID>`, made from "Log a cook" in the top bar. `cook.Cook`, the `cooks` table; the database refuses two with the same TID in one space.
 - **Changes**: what you did differently from the recipe that time ("used thighs, doubled garlic"). Belongs to a cook. `cook.Cook.Changes`.
 - **Recipe note**: one member's standing note on a recipe ("always double the garlic"). Only its author changes it. Not a reaction, which is about one cook. Not in code yet.
-- **Reaction**: one member's verdict on one cook: 1–5 stars and an optional note. Only its author changes it. Not a "rating" of a recipe; a recipe's stars are the average of its reactions. Pages call it "your stars" and "your note"; you add and change yours at `/spaces/<key>/cooks/<TID>/stars`. `cook.Reaction`, the `reactions` table; the database allows one per person per cook.
+- **Reaction**: one member's verdict on one cook: 1–5 stars, a note, or both. Only its author changes it. Not a "rating" of a recipe; a recipe's stars are the average of its reactions that have them. Pages call it "your stars" and "your note"; you add and change yours at `/spaces/<key>/cooks/<TID>/stars`. `cook.Reaction`, the `reactions` table; the database allows one per person per cook.
 - **Photo**: a picture attached to a cook by a member. A recipe's gallery is its cooks' photos. Not in code yet.
 - **Calendar**: the cooks of every space you're in, shown by date, with the same filter as Recipes. A view at `/calendar`, not a record. Not in code yet.
 - **Discover**: the third tab: new articles from food sites the app follows (#103). Not in code yet.

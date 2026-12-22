@@ -1,19 +1,22 @@
-{{define "star-options"}}
-  {{$focus := .FirstError "recipe" "title" "link" "date" "changes" "stars"}}
-  <span class="star-picker__stars">
-    {{- range $n := 6}}{{if $n}}
-    <label class="star-picker__star">
-      <input type="radio" name="stars" value="{{$n}}"
-        {{if eq $.Stars (print $n)}}checked{{end}}
-        {{if and (eq $n 1) (eq $focus "stars")}}autofocus{{end}} />
-      <span aria-hidden="true">★</span><span class="visually-hidden">{{$n}} star{{if ne $n 1}}s{{end}}</span>
-    </label>
-    {{- end}}{{end}}
-  </span>
-{{end}}
-
-{{define "note-field"}}
+{{define "reaction-fields"}}
   {{$focus := .FirstError "recipe" "title" "link" "date" "changes" "stars" "note"}}
+  <fieldset class="field" role="radiogroup"{{if .FieldErrors.stars}} aria-invalid="true" aria-describedby="stars-error"{{end}}>
+    <legend>Your stars <span class="hint">(optional)</span></legend>
+    <div class="star-picker">
+      <label class="star-picker__none"><input type="radio" name="stars" value=""{{if not .Stars}} checked{{end}} /> Not yet</label>
+      <span class="star-picker__stars">
+        {{- range $n := 6}}{{if $n}}
+        <label class="star-picker__star">
+          <input type="radio" name="stars" value="{{$n}}"
+            {{if eq $.Stars (print $n)}}checked{{end}}
+            {{if and (eq $n 1) (eq $focus "stars")}}autofocus{{end}} />
+          <span aria-hidden="true">★</span><span class="visually-hidden">{{$n}} star{{if ne $n 1}}s{{end}}</span>
+        </label>
+        {{- end}}{{end}}
+      </span>
+    </div>
+    {{with .FieldErrors.stars}}<span class="error" id="stars-error">{{.}}</span>{{end}}
+  </fieldset>
   <div class="field">
     <label for="note">Your note <span class="hint">(optional)</span></label>
     <textarea id="note" name="note" rows="3" maxlength="2000"

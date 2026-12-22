@@ -63,7 +63,7 @@ func (s *Server) starsFormHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	page.Form = starsForm{TID: id, Stars: r.PostForm.Get("stars"), Note: strings.TrimSpace(r.PostForm.Get("note"))}
 	form := &page.Form
-	form.CheckField(form.Stars != "", "stars", "Pick your stars.")
+	form.CheckField(form.Stars != "" || form.Note != "", "stars", "Pick your stars or write a note.")
 	stars := checkStars(&form.Validator, form.Stars, form.Note)
 	if !form.Valid() {
 		s.render(w, r, http.StatusUnprocessableEntity, "stars.html", page)
@@ -102,7 +102,6 @@ func (s *Server) starsFormHandler(w http.ResponseWriter, r *http.Request) {
 func checkStars(v *validator.Validator, typedStars, note string) (stars int) {
 	v.CheckField(validator.MaxChars(note, 2000), "note", "Make your note 2,000 characters or fewer.")
 	if typedStars == "" {
-		v.CheckField(note == "", "stars", "Pick your stars to go with your note.")
 		return 0
 	}
 	stars, err := strconv.Atoi(typedStars)

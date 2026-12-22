@@ -70,7 +70,7 @@ func TestACookShowsEachMembersStars(t *testing.T) {
 		t.Errorf("the back link goes to %q and Cancel to %q, want the cook %q", back, cancel, path)
 	}
 	values := form.filled(t)
-	if values.Has("stars") {
+	if values.Get("stars") != "" {
 		t.Errorf("Alex's form starts on %q stars, want none picked", values.Get("stars"))
 	}
 	values = with(values, url.Values{"stars": {"1"}, "note": {"Too salty."}})
@@ -92,6 +92,29 @@ func TestACookShowsEachMembersStars(t *testing.T) {
 	changed := alex.post(path+"/stars", with(again, url.Values{"stars": {"3"}, "note": {""}}))
 	if got, want := reactions(t, changed), []string{"George 5 stars Best version yet.", "Alex (you) 3 stars"}; !slices.Equal(got, want) {
 		t.Errorf("after Alex changes them the cook shows %q, want %q", got, want)
+	}
+}
+
+func TestANoteNeedsNoStars(t *testing.T) {
+	george, alex, key := georgeAndAlex(t)
+	path := george.logCook(t, george.postRecipe(t, key, "Dal", ""), url.Values{"note": {"Resting till tomorrow."}})
+	saved := alex.post(path+"/stars", with(alex.get(path+"/stars").filled(t), url.Values{"note": {"Smells great."}}))
+	saved.wantAt(t, path)
+	if got, want := reactions(t, saved), []string{"George No stars Resting till tomorrow.", "Alex (you) No stars Smells great."}; !slices.Equal(got, want) {
+		t.Errorf("the cook shows %q, want both notes %q", got, want)
+	}
+
+	for _, tt := range []struct{ button, stars, want string }{
+		{"Add your stars", "4", "Alex (you) 4 stars Smells great."},
+		{"Change your stars", "", "Alex (you) No stars Smells great."},
+	} {
+		if got := starsButton(t, alex.get(path)); got != tt.button {
+			t.Errorf("Alex's button says %q, want %q", got, tt.button)
+		}
+		saved := alex.post(path+"/stars", with(alex.get(path+"/stars").filled(t), url.Values{"stars": {tt.stars}}))
+		if got := reactions(t, saved); len(got) != 2 || got[1] != tt.want {
+			t.Errorf("after picking %q stars the cook shows %q, want %q last", tt.stars, got, tt.want)
+		}
 	}
 }
 
@@ -160,7 +183,7 @@ func TestStarsFieldErrors(t *testing.T) {
 		sent        url.Values
 		want        string
 	}{
-		{"no stars", "stars", url.Values{"note": {"Too salty."}}, "Pick your stars."},
+		{"no stars or note", "stars", url.Values{"note": {" "}}, "Pick your stars or write a note."},
 		{"no stars, as zero", "stars", url.Values{"stars": {"0"}, "note": {"Too salty."}}, "Pick 1 to 5 stars."},
 		{"six stars", "stars", url.Values{"stars": {"6"}, "note": {"Too salty."}}, "Pick 1 to 5 stars."},
 		{"a long note", "note", url.Values{"stars": {"4"}, "note": {strings.Repeat("a", 2001)}}, "Make your note 2,000 characters or fewer."},
@@ -172,7 +195,7 @@ func TestStarsFieldErrors(t *testing.T) {
 		if got := p.fieldError(t, tt.field); got != tt.want {
 			t.Errorf("%s: %s error = %q, want %q", tt.name, tt.field, got, tt.want)
 		}
-		if got := p.filled(t).Get("note"); got != tt.sent.Get("note") {
+		if got := p.filled(t).Get("note"); got != strings.TrimSpace(tt.sent.Get("note")) {
 			t.Errorf("%s: the note came back as %q, want it kept", tt.name, got)
 		}
 	}

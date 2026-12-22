@@ -99,7 +99,7 @@ func (s *CookStore) SaveReaction(ctx context.Context, r cook.Reaction) error {
 func saveReaction(ctx context.Context, db execer, r cook.Reaction) error {
 	res, err := db.ExecContext(ctx, `
 		INSERT INTO reactions (space_id, tid, author_id, cook_tid, stars, note)
-		VALUES ($1, $2, $3, $4, $5, NULLIF($6, ''))
+		VALUES ($1, $2, $3, $4, NULLIF($5, 0), NULLIF($6, ''))
 		ON CONFLICT ON CONSTRAINT one_reaction_per_tid_in_a_space
 		DO UPDATE SET stars = EXCLUDED.stars, note = EXCLUDED.note
 		WHERE reactions.author_id = EXCLUDED.author_id AND reactions.cook_tid = EXCLUDED.cook_tid`,
@@ -135,11 +135,12 @@ func (s *CookStore) ListReactions(ctx context.Context, spaceID string, cookTID t
 	var reactions []cook.Reaction
 	for rows.Next() {
 		var r cook.Reaction
+		var stars sql.NullInt64
 		var note sql.NullString
-		if err := rows.Scan(&r.SpaceID, &r.TID, &r.AuthorID, &r.AuthorName, &r.CookTID, &r.Stars, &note); err != nil {
+		if err := rows.Scan(&r.SpaceID, &r.TID, &r.AuthorID, &r.AuthorName, &r.CookTID, &stars, &note); err != nil {
 			return nil, fmt.Errorf("list reactions: %w", err)
 		}
-		r.Note = note.String
+		r.Stars, r.Note = int(stars.Int64), note.String
 		reactions = append(reactions, r)
 	}
 	if err := rows.Err(); err != nil {

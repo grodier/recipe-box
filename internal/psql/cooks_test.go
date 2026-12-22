@@ -195,8 +195,9 @@ func TestReactionRules(t *testing.T) {
 		change     func(*cook.Reaction)
 		constraint string
 	}{
-		{"no stars", func(r *cook.Reaction) { r.Stars = 0 }, "reactions_stars_check"},
+		{"minus one star", func(r *cook.Reaction) { r.Stars = -1 }, "reactions_stars_check"},
 		{"six stars", func(r *cook.Reaction) { r.Stars = 6 }, "reactions_stars_check"},
+		{"neither stars nor a note", func(r *cook.Reaction) { r.Stars = 0 }, "reaction_has_stars_or_a_note"},
 		{"a note that is too long", func(r *cook.Reaction) { r.Note = strings.Repeat("a", 2001) }, "reactions_note_check"},
 		{"an author who isn't a member", func(r *cook.Reaction) { r.AuthorID = outsider }, "reaction_author_is_a_member"},
 		{"a cook in another space", func(r *cook.Reaction) { r.CookTID = mine }, "cook_is_in_the_reactions_space"},
@@ -228,7 +229,7 @@ func TestReactionRules(t *testing.T) {
 		}
 	}
 
-	georges.Stars, georges.Note = 4, ""
+	georges.Stars = 0
 	if err := store.SaveReaction(ctx, georges); err != nil {
 		t.Errorf("George changing George's reaction: %v", err)
 	}

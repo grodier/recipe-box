@@ -45,7 +45,7 @@ const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Pag
     name: "log-cook-error",
     status: 422,
     loggedIn: true,
-    open: (page) => submit(page, "/cooks/new", { title: "", link: "Grandma's dal", date: "", note: "Too salty." }),
+    open: (page) => submit(page, "/cooks/new", { title: "", link: "Grandma's dal", date: "" }),
   },
   {
     name: "log-cook-recipe",
@@ -194,7 +194,7 @@ function signUp(page: Page, email: string) {
 async function submit(page: Page, path: string, fields: Record<string, string>) {
   await page.goto(path);
   for (const [name, value] of Object.entries(fields)) {
-    await page.locator(`:is(input, textarea)[name="${name}"]`).fill(value);
+    await page.locator(`input[name="${name}"]`).fill(value);
   }
   await Promise.all([
     page.waitForResponse((r) => r.request().method() === "POST"),

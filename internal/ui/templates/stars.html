@@ -14,12 +14,7 @@
       <p class="alert alert--error" role="alert">{{.}}</p>
       {{end}}
       <input type="hidden" name="tid" value="{{.Form.TID}}" />
-      <fieldset class="field" role="radiogroup"{{if .Form.FieldErrors.stars}} aria-invalid="true" aria-describedby="stars-error"{{end}}>
-        <legend>Stars</legend>
-        <div class="star-picker">{{template "star-options" .Form}}</div>
-        {{with .Form.FieldErrors.stars}}<span class="error" id="stars-error">{{.}}</span>{{end}}
-      </fieldset>
-      {{template "note-field" .Form}}
+      {{template "reaction-fields" .Form}}
       <p class="actions">
         <button class="btn" type="submit">Save</button>
         <a class="btn btn--secondary" href="/spaces/{{.Space.Key}}/cooks/{{.Cook.TID}}">Cancel</a>

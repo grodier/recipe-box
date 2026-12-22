@@ -5,10 +5,14 @@
     <li>
       <span class="avatar" aria-hidden="true">{{avatarLetter .AuthorName}}</span>
       <span class="reactions__name">{{.AuthorName}}{{if eq .AuthorID $.Account.ID}} (you){{end}}</span>
+      {{- if .Stars}}
       <span class="stars">
         <span aria-hidden="true">{{$stars := .Stars}}{{range $i := 5}}{{if lt $i $stars}}★{{else}}☆{{end}}{{end}}</span>
         <span class="visually-hidden">{{.Stars}} star{{if ne .Stars 1}}s{{end}}</span>
       </span>
+      {{- else}}
+      <span class="stars stars--none">No stars</span>
+      {{- end}}
       {{- with .Note}}
       <p class="reactions__note typed">{{.}}</p>
       {{- end}}
