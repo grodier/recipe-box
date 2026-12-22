@@ -225,7 +225,7 @@ async function saveSampleRecipes(page: Page) {
   await page.goto("/recipes?space=self");
   const saved = await Promise.all(oldestFirst.map((r) => page.getByRole("link", { name: r.title }).count()));
   if (saved.every((n) => n > 0)) return;
-  for (const r of oldestFirst) await submit(page, "/recipes/new?space=self", r);
+  for (const r of oldestFirst) await submit(page, "/recipes/new?from=/recipes?space=self", r);
 }
 
 // Why: an earlier width or run may have made the sample space.

@@ -47,7 +47,7 @@ func (s *Server) newLogCookPage(r *http.Request, from, spaceKey string) (logCook
 	if err != nil {
 		return logCookPage{}, err
 	}
-	opened, err := s.fromPage(r.Context(), from, spaces)
+	opened, err := s.findFromPage(r.Context(), from, spaces)
 	if err != nil {
 		return logCookPage{}, err
 	}
@@ -122,7 +122,9 @@ func (s *Server) logCookFormHandler(w http.ResponseWriter, r *http.Request) {
 		// Why: with the same TID, a second cook saved after going Back would
 		// be dropped as a retry.
 		form.TID = tid.New()
-		form.RecipeTID = ""
+		if len(form.CookedBy) == 0 {
+			form.CookedBy = []account.Account{page.Account}
+		}
 		page.SpaceChanged = true
 		s.render(w, r, http.StatusOK, "log_cook.html", page)
 		return
@@ -137,12 +139,12 @@ func (s *Server) logCookFormHandler(w http.ResponseWriter, r *http.Request) {
 	err = s.cooks.Create(r.Context(), c, newRecipe)
 	if errors.Is(err, cook.ErrDuplicateTID) {
 		saved, err := s.cooks.Get(r.Context(), c.SpaceID, id)
-		if err != nil {
+		if err != nil && !errors.Is(err, cook.ErrNotFound) {
 			s.serverError(w, r, err)
 			return
 		}
 		// Why: a double tap or a retry sends the same form twice.
-		if saved.AuthorID == page.Account.ID {
+		if err == nil && saved.AuthorID == page.Account.ID {
 			http.Redirect(w, r, page.From.Path, http.StatusSeeOther)
 			return
 		}

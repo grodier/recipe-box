@@ -536,6 +536,9 @@ func TestAddRecipeCancelGoesBackWhereItWasOpened(t *testing.T) {
 			if again.status != http.StatusUnprocessableEntity {
 				t.Fatalf("a form without a title answers %d, want 422", again.status)
 			}
+			if key, _ := startingSpace(t, again); key != "self" {
+				t.Errorf("after a field error, the Space field is on %q, want self, the one picked", key)
+			}
 			if got := cancelLink(t, again); got != tt.want {
 				t.Errorf("after a field error, Cancel goes to %q, want %q", got, tt.want)
 			}

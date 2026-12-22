@@ -167,7 +167,7 @@ func (s *Server) addRecipeHandler(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	page.From, err = s.fromPage(r.Context(), r.URL.Query().Get("from"), page.Spaces)
+	page.From, err = s.findFromPage(r.Context(), r.URL.Query().Get("from"), page.Spaces)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
@@ -198,7 +198,7 @@ func (s *Server) addRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "That form couldn't be read.", http.StatusBadRequest)
 		return
 	}
-	page.From, err = s.fromPage(r.Context(), r.PostForm.Get("from"), page.Spaces)
+	page.From, err = s.findFromPage(r.Context(), r.PostForm.Get("from"), page.Spaces)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
@@ -264,7 +264,7 @@ type fromPage struct {
 
 // Why: from comes from the address, so it could send the back link, Cancel
 // and Save off the site.
-func (s *Server) fromPage(ctx context.Context, from string, spaces []space.Space) (fromPage, error) {
+func (s *Server) findFromPage(ctx context.Context, from string, spaces []space.Space) (fromPage, error) {
 	start := defaultSpace(spaces)
 	recipes := fromPage{Path: "/recipes", Name: "Recipes", nav: navRecipes, space: start}
 	switch from {

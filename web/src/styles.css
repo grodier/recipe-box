@@ -47,6 +47,7 @@ h3 {
 h1 {
   font-size: var(--text-2xl);
   margin: 0 0 var(--space-m);
+  overflow-wrap: anywhere;
   text-wrap: balance;
 }
 
@@ -83,6 +84,7 @@ a:hover {
 
 .byline {
   color: var(--muted);
+  overflow-wrap: anywhere;
 }
 
 .byline time {
@@ -746,6 +748,10 @@ input[type="checkbox"]:checked {
   }
 
   /* The parts page's bars sit in the column, so they lose the names. */
+  .parts .topbar__links a {
+    padding: 0 var(--space-s);
+  }
+
   .parts .topbar :is(.topbar__brand span, .topbar__name) {
     position: absolute;
     width: 1px;

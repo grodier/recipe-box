@@ -182,6 +182,9 @@ func TestACooksPageSitsUnderItsRecipe(t *testing.T) {
 	if href, text := backLink(t, p); href != chicken || text != "Chicken thighs with lemon" {
 		t.Errorf("the cook's back link is %q to %q, want the recipe in Rodier kitchen, %q", text, href, chicken)
 	}
+	if text := p.mainText(t); strings.Contains(text, "Changes") {
+		t.Errorf("a cook with no changes says %q, want no Changes section", text)
+	}
 }
 
 func TestLogACookWithANewRecipe(t *testing.T) {
@@ -287,6 +290,30 @@ func TestGoingBackToASpaceChangeAfterSavingLogsAnotherCook(t *testing.T) {
 	if len(rows) != 2 || !strings.Contains(rows[0], " Second dish No stars No link cooked once") || !strings.Contains(rows[1], " First dish No stars No link cooked once") {
 		t.Errorf("Rodier kitchen lists %q, want both dishes, each cooked once", rows)
 	}
+}
+
+func TestChangingToASpaceWithNobodyTickedTicksYou(t *testing.T) {
+	b, kitchen := kitchenOfTwo(t)
+	form := b.openLogCook(t, "/recipes?space="+kitchen)
+	_, ids := whoCooked(t, form)
+	georgeID := ids["George (you)"]
+	_, sam := signedUpWithID(t, "Sam")
+	_, club := psqltest.NewSharedSpace(t, psqltest.NewDB(t), "Recipe club", georgeID, sam)
+	again := b.post("/cooks/new", with(form.filled(t), url.Values{"space": {club}, "cooked_by": {ids["Alex"]}}))
+	if got, want := again.filled(t)["cooked_by"], []string{georgeID}; !slices.Equal(got, want) {
+		t.Errorf("in Recipe club, without Alex, who cooked is %q, want you, %q", got, want)
+	}
+}
+
+func TestLogACookWithARecipesTIDAsksToSaveAgain(t *testing.T) {
+	b := signedUp(t, "George")
+	dal := b.postRecipe(t, "self", "Dal", "")
+	taken := strings.TrimPrefix(dal, "/spaces/self/recipes/")
+	p := b.post("/cooks/new", with(b.openLogCook(t, "/recipes").filled(t), url.Values{"title": {"Soup"}, "tid": {taken}}))
+	if p.status != http.StatusConflict {
+		t.Fatalf("landed on %s with %d, want the form again with 409", p.path, p.status)
+	}
+	b.post("/cooks/new", p.filled(t)).wantAt(t, "/recipes")
 }
 
 func TestLogACookGoesBackWhereItWasOpened(t *testing.T) {
