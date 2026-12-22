@@ -5,7 +5,6 @@ import (
 	"errors"
 	"time"
 
-	"github.com/grodier/recipe-box/internal/account"
 	"github.com/grodier/recipe-box/internal/tid"
 )
 
@@ -15,7 +14,6 @@ type Cook struct {
 	AuthorID  string
 	RecipeTID tid.TID
 	Date      time.Time
-	CookedBy  []account.Account
 	Changes   string
 }
 

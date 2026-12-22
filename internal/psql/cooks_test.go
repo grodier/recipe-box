@@ -9,7 +9,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/grodier/recipe-box/internal/account"
 	"github.com/grodier/recipe-box/internal/cook"
 	"github.com/grodier/recipe-box/internal/psql/psqltest"
 	"github.com/grodier/recipe-box/internal/recipe"
@@ -49,11 +48,10 @@ func TestCookStoreCreateGetAndList(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	both := []account.Account{{ID: george, Name: "George"}, {ID: alex, Name: "Alex"}}
-	latest := cook.Cook{SpaceID: kitchen, TID: tid.New(), AuthorID: george, RecipeTID: dal.TID, Date: december(17), CookedBy: both, Changes: "Doubled garlic."}
-	earlier := cook.Cook{SpaceID: kitchen, TID: tid.New(), AuthorID: alex, RecipeTID: dal.TID, Date: december(5), CookedBy: both[1:]}
-	sameDay := cook.Cook{SpaceID: kitchen, TID: tid.New(), AuthorID: alex, RecipeTID: dal.TID, Date: december(5), CookedBy: both[1:]}
-	soupCook := cook.Cook{SpaceID: kitchen, TID: tid.New(), AuthorID: alex, RecipeTID: soup.TID, Date: december(9), CookedBy: both[1:]}
+	latest := cook.Cook{SpaceID: kitchen, TID: tid.New(), AuthorID: george, RecipeTID: dal.TID, Date: december(17), Changes: "Doubled garlic."}
+	earlier := cook.Cook{SpaceID: kitchen, TID: tid.New(), AuthorID: alex, RecipeTID: dal.TID, Date: december(5)}
+	sameDay := cook.Cook{SpaceID: kitchen, TID: tid.New(), AuthorID: alex, RecipeTID: dal.TID, Date: december(5)}
+	soupCook := cook.Cook{SpaceID: kitchen, TID: tid.New(), AuthorID: alex, RecipeTID: soup.TID, Date: december(9)}
 	for _, c := range []cook.Cook{latest, earlier, sameDay, soupCook} {
 		if err := cooks.Create(ctx, c, nil); err != nil {
 			t.Fatalf("Create() error = %v", err)
@@ -94,7 +92,7 @@ func TestCookStoreSavesACookAndItsNewRecipeOnce(t *testing.T) {
 	george, personal := newMember(t, "George")
 	id := tid.New()
 	r := recipe.Recipe{SpaceID: personal.ID, TID: id, AuthorID: george, Title: "Dal"}
-	c := cook.Cook{SpaceID: personal.ID, TID: id, AuthorID: george, RecipeTID: id, Date: december(17), CookedBy: []account.Account{{ID: george}}}
+	c := cook.Cook{SpaceID: personal.ID, TID: id, AuthorID: george, RecipeTID: id, Date: december(17)}
 
 	const saves = 5
 	errs := make([]error, saves)
@@ -118,9 +116,9 @@ func TestCookStoreSavesACookAndItsNewRecipeOnce(t *testing.T) {
 	failing := c
 	failing.TID, failing.RecipeTID = tid.New(), tid.New()
 	r.TID = failing.RecipeTID
-	failing.CookedBy = []account.Account{{ID: "00000000-0000-0000-0000-000000000000"}}
+	failing.Changes = strings.Repeat("a", 2001)
 	if err := store.Create(ctx, failing, &r); err == nil {
-		t.Fatal("Create() with a cook who isn't a member succeeded")
+		t.Fatal("Create() with changes that are too long succeeded")
 	}
 	if _, err := (&RecipeStore{DB: db}).Get(ctx, personal.ID, r.TID); !errors.Is(err, recipe.ErrNotFound) {
 		t.Errorf("a cook that failed to save left its new recipe behind: %v", err)
@@ -142,11 +140,6 @@ func TestCookRules(t *testing.T) {
 		}
 	}
 
-	nobody := cook.Cook{SpaceID: personal.ID, TID: tid.New(), AuthorID: george, RecipeTID: mine.TID, Date: december(17)}
-	if err := store.Create(ctx, nobody, nil); err == nil {
-		t.Error("Create() saved a cook that nobody cooked")
-	}
-
 	for _, tt := range []struct {
 		name       string
 		change     func(*cook.Cook)
@@ -154,10 +147,9 @@ func TestCookRules(t *testing.T) {
 	}{
 		{"a recipe in another space", func(c *cook.Cook) { c.RecipeTID = alexs.TID }, "recipe_is_in_the_cooks_space"},
 		{"an author who isn't a member", func(c *cook.Cook) { c.AuthorID = alex }, "cook_author_is_a_member"},
-		{"a cook who isn't a member", func(c *cook.Cook) { c.CookedBy = []account.Account{{ID: alex}} }, "cooked_by_a_member"},
 		{"changes that are too long", func(c *cook.Cook) { c.Changes = strings.Repeat("a", 2001) }, "cooks_changes_check"},
 	} {
-		c := cook.Cook{SpaceID: personal.ID, TID: tid.New(), AuthorID: george, RecipeTID: mine.TID, Date: december(17), CookedBy: []account.Account{{ID: george}}}
+		c := cook.Cook{SpaceID: personal.ID, TID: tid.New(), AuthorID: george, RecipeTID: mine.TID, Date: december(17)}
 		tt.change(&c)
 		e := pq.As(store.Create(ctx, c, nil), pqerror.ForeignKeyViolation, pqerror.CheckViolation)
 		if e == nil || e.Constraint != tt.constraint {

@@ -14,18 +14,5 @@ CREATE TABLE cooks (
         FOREIGN KEY (space_id, recipe_tid) REFERENCES recipes (space_id, tid)
 );
 
-CREATE TABLE cooked_by (
-    -- Why: cascading only through cooks, the member rule below would stop
-    -- the space being deleted.
-    space_id   UUID NOT NULL REFERENCES spaces (id) ON DELETE CASCADE,
-    cook_tid   TEXT NOT NULL,
-    account_id UUID NOT NULL,
-    PRIMARY KEY (space_id, cook_tid, account_id),
-    FOREIGN KEY (space_id, cook_tid) REFERENCES cooks (space_id, tid) ON DELETE CASCADE,
-    CONSTRAINT cooked_by_a_member
-        FOREIGN KEY (space_id, account_id) REFERENCES space_members (space_id, account_id)
-);
-
 -- +goose Down
-DROP TABLE cooked_by;
 DROP TABLE cooks;

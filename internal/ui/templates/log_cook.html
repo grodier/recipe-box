@@ -8,13 +8,13 @@
   <main>
     <p><a class="back" href="{{.From.Path}}"><span class="back__name">{{.From.Name}}</span></a></p>
     <h1>Log a cook</h1>
-    {{$focus := .Form.FirstError "recipe" "title" "link" "date" "cooked_by" "changes"}}
+    {{$focus := .Form.FirstError "recipe" "title" "link" "date" "changes"}}
     <form class="plate form" action="/cooks/new" method="post" novalidate>
       {{range .Form.NonFieldErrors}}
       <p class="alert alert--error" role="alert">{{.}}</p>
       {{end}}
       {{if .SpaceChanged}}
-      <p class="alert" role="status" id="space-changed">Showing {{.Space.Name}}'s recipes and members. Not saved yet.</p>
+      <p class="alert" role="status" id="space-changed">Showing {{.Space.Name}}'s recipes. Not saved yet.</p>
       {{end}}
       <input type="hidden" name="tid" value="{{.Form.TID}}" />
       <input type="hidden" name="from" value="{{.From.Path}}" />
@@ -28,7 +28,7 @@
           <option value="{{.Key}}"{{if eq .Key $.Space.Key}} selected{{end}}>{{.Name}}</option>
           {{- end}}
         </select>
-        <span class="hint" id="space-hint">Changes the recipes and people below.</span>
+        <span class="hint" id="space-hint">Changes the recipes below.</span>
       </div>
       {{else}}
       <input type="hidden" name="space" value="{{.Space.Key}}" />
@@ -63,18 +63,6 @@
           {{if eq $focus "date"}}autofocus{{end}} />
         {{with .Form.FieldErrors.date}}<span class="error" id="date-error">{{.}}</span>{{end}}
       </div>
-      {{if gt (len .Members) 1}}
-      <fieldset class="field checks">
-        <legend>Who cooked</legend>
-        {{- range $i, $m := .Members}}
-        <label class="check"><input type="checkbox" name="cooked_by" value="{{.ID}}"{{if $.Form.Cooked .ID}} checked{{end}}
-          {{- if $.Form.FieldErrors.cooked_by}} aria-invalid="true" aria-describedby="cooked-by-error"{{if and (eq $i 0) (eq $focus "cooked_by")}} autofocus{{end}}{{end}} /> {{.Name}}{{if eq .ID $.Account.ID}} (you){{end}}</label>
-        {{- end}}
-        {{with .Form.FieldErrors.cooked_by}}<span class="error" id="cooked-by-error">{{.}}</span>{{end}}
-      </fieldset>
-      {{else}}
-      <input type="hidden" name="cooked_by" value="{{.Account.ID}}" />
-      {{end}}
       <div class="field">
         <label for="changes">What you changed <span class="hint">(optional)</span></label>
         <textarea id="changes" name="changes" rows="3" maxlength="2000"

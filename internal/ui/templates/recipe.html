@@ -16,7 +16,7 @@
     <h2 class="section-label">Cooks</h2>
     <ul class="plate rows">
       {{- range .}}
-      <li><a href="{{.Path}}">{{.Date}} · {{.CookedBy}}<span class="rows__chev" aria-hidden="true">›</span></a></li>
+      <li><a href="{{.Path}}">{{.Date}}<span class="rows__chev" aria-hidden="true">›</span></a></li>
       {{- end}}
     </ul>
     {{end}}

@@ -8,7 +8,7 @@
   <main>
     <p><a class="back" href="/spaces/{{.Space.Key}}/recipes/{{.Recipe.TID}}"><span class="back__name">{{.Recipe.Title}}</span></a></p>
     <h1>{{.Date}}</h1>
-    <p class="byline">{{.Recipe.Title}} · cooked by {{.CookedBy}} in {{.Space.Name}}</p>
+    <p class="byline">{{.Recipe.Title}} · {{.Space.Name}}</p>
     {{with .Cook.Changes}}
     <h2 class="section-label">Changes</h2>
     <div class="plate">

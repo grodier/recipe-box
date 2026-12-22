@@ -313,7 +313,7 @@ type recipePage struct {
 }
 
 type cookRow struct {
-	Path, Date, CookedBy string
+	Path, Date string
 }
 
 func (s *Server) recipeHandler(w http.ResponseWriter, r *http.Request) {
@@ -340,7 +340,7 @@ func (s *Server) recipeHandler(w http.ResponseWriter, r *http.Request) {
 	now := time.Now().UTC()
 	rows := make([]cookRow, len(cooks))
 	for i, c := range cooks {
-		rows[i] = cookRow{Path: cookPath(page.Space.Key, c.TID), Date: shownDate(c.Date, now), CookedBy: joinNames(c.CookedBy)}
+		rows[i] = cookRow{Path: cookPath(page.Space.Key, c.TID), Date: shownDate(c.Date, now)}
 	}
 	s.render(w, r, http.StatusOK, "recipe.html", recipePage{
 		appPage:   page,

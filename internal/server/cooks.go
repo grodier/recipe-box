@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/grodier/recipe-box/internal/account"
 	"github.com/grodier/recipe-box/internal/cook"
 	"github.com/grodier/recipe-box/internal/recipe"
 	"github.com/grodier/recipe-box/internal/space"
@@ -21,13 +20,8 @@ type cookForm struct {
 	RecipeTID   tid.TID
 	Title, Link string
 	Date        string
-	CookedBy    []account.Account
 	Changes     string
 	validator.Validator
-}
-
-func (f cookForm) Cooked(accountID string) bool {
-	return slices.ContainsFunc(f.CookedBy, func(a account.Account) bool { return a.ID == accountID })
 }
 
 type logCookPage struct {
@@ -35,7 +29,6 @@ type logCookPage struct {
 	From          fromPage
 	Spaces        []space.Space
 	Recipes       []recipe.Recipe
-	Members       []account.Account
 	SpaceChanged  bool
 	DateIsDefault bool
 	Form          cookForm
@@ -63,8 +56,7 @@ func (s *Server) newLogCookPage(r *http.Request, from, spaceKey string) (logCook
 	if err != nil {
 		return logCookPage{}, err
 	}
-	page.Members, err = s.spaces.Members(r.Context(), page.Space.ID)
-	return page, err
+	return page, nil
 }
 
 func (s *Server) logCookHandler(w http.ResponseWriter, r *http.Request) {
@@ -75,9 +67,8 @@ func (s *Server) logCookHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	page.DateIsDefault = true
 	page.Form = cookForm{
-		TID:      tid.New(),
-		Date:     time.Now().UTC().Format(time.DateOnly),
-		CookedBy: []account.Account{page.Account},
+		TID:  tid.New(),
+		Date: time.Now().UTC().Format(time.DateOnly),
 	}
 	s.render(w, r, http.StatusOK, "log_cook.html", page)
 }
@@ -112,19 +103,11 @@ func (s *Server) logCookFormHandler(w http.ResponseWriter, r *http.Request) {
 		Changes: strings.TrimSpace(strings.ReplaceAll(r.PostForm.Get("changes"), "\r\n", "\n")),
 	}
 	form := &page.Form
-	for _, m := range page.Members {
-		if slices.Contains(r.PostForm["cooked_by"], m.ID) {
-			form.CookedBy = append(form.CookedBy, m)
-		}
-	}
 
 	if r.PostForm.Get("shown_space") != page.Space.Key {
 		// Why: with the same TID, a second cook saved after going Back would
 		// be dropped as a retry.
 		form.TID = tid.New()
-		if len(form.CookedBy) == 0 {
-			form.CookedBy = []account.Account{page.Account}
-		}
 		page.SpaceChanged = true
 		s.render(w, r, http.StatusOK, "log_cook.html", page)
 		return
@@ -172,11 +155,10 @@ func (p *logCookPage) checkForm(now time.Time) (cook.Cook, *recipe.Recipe) {
 	form.CheckField(date.Year() >= 1900, "date", "Check the year.")
 	// Why: the reader's day can start up to 14 hours before UTC's.
 	form.CheckField(!date.After(now.Add(14*time.Hour)), "date", "Pick today or an earlier day.")
-	form.CheckField(len(form.CookedBy) > 0, "cooked_by", "Pick who cooked.")
 	form.CheckField(validator.MaxChars(form.Changes, 2000), "changes", "Make the changes 2,000 characters or fewer.")
 	c := cook.Cook{
 		SpaceID: p.Space.ID, TID: form.TID, AuthorID: p.Account.ID, RecipeTID: form.RecipeTID,
-		Date: date, CookedBy: form.CookedBy, Changes: form.Changes,
+		Date: date, Changes: form.Changes,
 	}
 	if form.RecipeTID != "" {
 		inSpace := slices.ContainsFunc(p.Recipes, func(rec recipe.Recipe) bool { return rec.TID == form.RecipeTID })
@@ -190,10 +172,9 @@ func (p *logCookPage) checkForm(now time.Time) (cook.Cook, *recipe.Recipe) {
 
 type cookPage struct {
 	appPage
-	Recipe   recipe.Recipe
-	Cook     cook.Cook
-	Date     string
-	CookedBy string
+	Recipe recipe.Recipe
+	Cook   cook.Cook
+	Date   string
 }
 
 func (s *Server) cookHandler(w http.ResponseWriter, r *http.Request) {
@@ -218,18 +199,5 @@ func (s *Server) cookHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	page.Date = page.Cook.Date.Format("Monday ") + shownDate(page.Cook.Date, time.Now().UTC())
-	page.CookedBy = joinNames(page.Cook.CookedBy)
 	s.render(w, r, http.StatusOK, "cook.html", page)
-}
-
-func joinNames(people []account.Account) string {
-	all := make([]string, len(people))
-	for i, a := range people {
-		all[i] = a.Name
-	}
-	if len(all) < 2 {
-		return strings.Join(all, "")
-	}
-	last := len(all) - 1
-	return strings.Join(all[:last], ", ") + " and " + all[last]
 }
