@@ -66,7 +66,7 @@ type CookStore interface {
 	ListForRecipe(ctx context.Context, spaceID string, recipeTID tid.TID) ([]cook.Cook, error)
 	SaveStars(ctx context.Context, r cook.Reaction) error
 	SaveNote(ctx context.Context, r cook.Reaction) error
-	ListReactions(ctx context.Context, spaceID string, cookTID tid.TID) ([]cook.Reaction, error)
+	ListReactions(ctx context.Context, spaceID string, cookTIDs []tid.TID) ([]cook.Reaction, error)
 }
 
 // Stores are where the server reads and writes the app's data. Tests of pages

@@ -174,16 +174,24 @@ type cookPage struct {
 	Recipe    recipe.Recipe
 	Cook      cook.Cook
 	Date      string
-	Reactions []cook.Reaction
+	Reactions cookReactions
 }
 
-func (p cookPage) YourReaction() cook.Reaction {
-	for _, r := range p.Reactions {
-		if r.AuthorID == p.Account.ID {
-			return r
+type cookReactions struct {
+	Yours  cook.Reaction
+	Others []cook.Reaction
+}
+
+func newCookReactions(reactions []cook.Reaction, yourID string) cookReactions {
+	var split cookReactions
+	for _, r := range reactions {
+		if r.AuthorID == yourID {
+			split.Yours = r
+		} else {
+			split.Others = append(split.Others, r)
 		}
 	}
-	return cook.Reaction{}
+	return split
 }
 
 func (s *Server) newCookPage(r *http.Request, at navPlace) (cookPage, error) {
@@ -200,7 +208,8 @@ func (s *Server) newCookPage(r *http.Request, at navPlace) (cookPage, error) {
 	if err != nil {
 		return cookPage{}, err
 	}
-	page.Reactions, err = s.cooks.ListReactions(r.Context(), page.Space.ID, id)
+	reactions, err := s.cooks.ListReactions(r.Context(), page.Space.ID, []tid.TID{id})
+	page.Reactions = newCookReactions(reactions, page.Account.ID)
 	page.Date = page.Cook.Date.Format("Monday ") + shownDate(page.Cook.Date, time.Now().UTC())
 	return page, err
 }

@@ -1,7 +1,7 @@
 {{define "cook-notes"}}
   {{- $notes := .Notes}}
   <ul class="notes">
-    {{- if not .YourReaction.Note}}
+    {{- if not .Reactions.Yours.Note}}
     <li><a class="notes__add" href="/spaces/{{.Space.Key}}/cooks/{{.Cook.TID}}/note">Add a note</a></li>
     {{- end}}
     {{- range $notes.First}}

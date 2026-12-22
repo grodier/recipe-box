@@ -34,7 +34,7 @@ func (s *Server) noteHandler(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	yours := page.YourReaction()
+	yours := page.Reactions.Yours
 	page.Form = noteForm{TID: yours.TID, Note: yours.Note, OpenedWith: yours.Note}
 	if yours.TID == "" {
 		page.Form.TID = tid.New()
@@ -71,7 +71,7 @@ func (s *Server) noteFormHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	// Why: don't replace a note saved since on another device. If it matches
 	// this one, it's a double tap.
-	if saved := page.YourReaction().Note; saved != form.OpenedWith && saved != form.Note {
+	if saved := page.Reactions.Yours.Note; saved != form.OpenedWith && saved != form.Note {
 		form.OpenedWith = saved
 		form.AddNonFieldError("Your note has changed since you opened this page. Save again to replace it with this one.")
 		s.render(w, r, http.StatusConflict, "note.html", page)
@@ -96,18 +96,23 @@ func checkNote(v *validator.Validator, note string) {
 	v.CheckField(validator.MaxChars(note, 2000), "note", "Make your note 2,000 characters or fewer.")
 }
 
-type cookNotes struct{ First, More []cook.Reaction }
-
-func (p cookPage) Notes() cookNotes {
+func (c cookReactions) Notes() []cook.Reaction {
 	var notes []cook.Reaction
-	if yours := p.YourReaction(); yours.Note != "" {
-		notes = append(notes, yours)
+	if c.Yours.Note != "" {
+		notes = append(notes, c.Yours)
 	}
-	for _, r := range p.Reactions {
-		if r.Note != "" && r.AuthorID != p.Account.ID {
+	for _, r := range c.Others {
+		if r.Note != "" {
 			notes = append(notes, r)
 		}
 	}
+	return notes
+}
+
+type cookNotes struct{ First, More []cook.Reaction }
+
+func (p cookPage) Notes() cookNotes {
+	notes := p.Reactions.Notes()
 	// Why: showing four but splitting at three means "more" is never just one.
 	if len(notes) <= 4 {
 		return cookNotes{First: notes}

@@ -22,7 +22,6 @@
       {{range .}}<li><a class="list__link" href="{{.Path}}">
         <span class="photo photo--thumb photo--none" aria-hidden="true"></span>
         <span class="list__title">{{.Title}}</span>
-        <span class="list__stars stars stars--none">No stars</span>
         <span class="list__meta">
           <span class="list__source">{{or .Site "No link"}}</span>
           <span class="list__cooks"><span class="list__count">{{.CookCountText}}</span>{{with .LastCookedText}} · {{.}}{{end}}</span>

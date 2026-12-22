@@ -134,11 +134,7 @@
     <section>
       <h2>Stars</h2>
       <div class="plate specimens">
-        <span class="stars">
-          <span aria-hidden="true"><span class="stars__value">4.5</span> ★ <span class="stars__count">(6)</span></span>
-          <span class="visually-hidden">4.5 stars from 6 people</span>
-        </span>
-        <span class="stars stars--none">No stars</span>
+        <span class="byline">{{template "stars" "4.5"}} from 6 ratings</span>
       </div>
       <p class="hint">On a cook's page, yours are the control: tap to rate, tap the same star to clear. Up to four other people are named under them.</p>
       {{template "cook-stars" .CookPage}}
@@ -152,6 +148,12 @@
       <div class="plate">{{template "cook-notes" .CookPage}}</div>
       <p class="hint">Without one of yours, an offer to add it. From five notes, the first three show and the rest open.</p>
       <div class="plate">{{template "cook-notes" .ClubCookPage}}</div>
+    </section>
+
+    <section>
+      <h2>Cook rows</h2>
+      <p class="hint">On a recipe's page. The whole row is the link. Stars follow the cook page's rule, with you first, and up to two notes are cut to one line each.</p>
+      {{template "cook-rows" .CookRows}}
     </section>
 
     <section>
@@ -179,10 +181,7 @@
         <li><a class="list__link" href="/dev/parts">
           <img class="photo photo--thumb" src="{{index .Photos 0}}" alt="" />
           <span class="list__title">Chicken thighs with lemon</span>
-          <span class="list__stars stars">
-            <span aria-hidden="true"><span class="stars__value">4.5</span> ★</span>
-            <span class="visually-hidden">4.5 stars</span>
-          </span>
+          <span class="list__stars">{{template "stars" "4.5"}}</span>
           <span class="list__meta">
             <span class="list__source">bonappetit.com</span>
             <span class="list__cooks"><span class="list__count">cooked 3 times</span> · last 12 March</span>
@@ -192,10 +191,7 @@
         <li><a class="list__link" href="/dev/parts">
           <img class="photo photo--thumb" src="{{index .Photos 1}}" alt="" />
           <span class="list__title">Miso butter noodles</span>
-          <span class="list__stars stars">
-            <span aria-hidden="true"><span class="stars__value">3</span> ★</span>
-            <span class="visually-hidden">3 stars</span>
-          </span>
+          <span class="list__stars">{{template "stars" "3"}}</span>
           <span class="list__meta">
             <span class="list__source">instagram.com</span>
             <span class="list__cooks"><span class="list__count">cooked once</span> · 2 March</span>
@@ -205,10 +201,7 @@
         <li><a class="list__link" href="/dev/parts">
           <img class="photo photo--thumb" src="{{index .Photos 2}}" alt="" />
           <span class="list__title">Sheet-pan gnocchi with peppers and a very long title that wraps</span>
-          <span class="list__stars stars">
-            <span aria-hidden="true"><span class="stars__value">5</span> ★</span>
-            <span class="visually-hidden">5 stars</span>
-          </span>
+          <span class="list__stars">{{template "stars" "5"}}</span>
           <span class="list__meta">
             <span class="list__source">smittenkitchen.com</span>
             <span class="list__cooks"><span class="list__count">cooked twice</span> · 24 February</span>
@@ -218,7 +211,6 @@
         <li><a class="list__link" href="/dev/parts">
           <span class="photo photo--thumb photo--none" aria-hidden="true"></span>
           <span class="list__title">Crispy tofu tacos</span>
-          <span class="list__stars stars stars--none">No stars</span>
           <span class="list__meta">
             <span class="list__source">No link</span>
             <span class="list__cooks"><span class="list__count">not cooked yet</span></span>

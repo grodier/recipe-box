@@ -290,7 +290,7 @@ func TestStarsAndNotesAreSavedAndClearedSeparately(t *testing.T) {
 			r.Stars, r.Note = step.stars, step.note
 			want = append(want, r)
 		}
-		if got, err := store.ListReactions(ctx, kitchen, id); err != nil || !reflect.DeepEqual(got, want) {
+		if got, err := store.ListReactions(ctx, kitchen, []tid.TID{id}); err != nil || !reflect.DeepEqual(got, want) {
 			t.Fatalf("after %s: ListReactions() = %+v, %v\nwant %+v", step.name, got, err, want)
 		}
 	}
@@ -301,7 +301,7 @@ func TestStarsAndNotesAreSavedAndClearedSeparately(t *testing.T) {
 	if err := setStars(0)(); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := store.ListReactions(ctx, kitchen, id); err != nil || !reflect.DeepEqual(got, []cook.Reaction{alexs}) {
+	if got, err := store.ListReactions(ctx, kitchen, []tid.TID{id}); err != nil || !reflect.DeepEqual(got, []cook.Reaction{alexs}) {
 		t.Errorf("after clearing stars that had no note: ListReactions() = %+v, %v, want only Alex's", got, err)
 	}
 }
@@ -332,7 +332,7 @@ func TestSavingStarsAndANoteAtOnceKeepsOneReaction(t *testing.T) {
 	if err := errors.Join(errs...); err != nil {
 		t.Errorf("saving stars and a note at once: %v", err)
 	}
-	got, err := store.ListReactions(ctx, personal.ID, id)
+	got, err := store.ListReactions(ctx, personal.ID, []tid.TID{id})
 	if err != nil || len(got) != 1 || got[0].Stars != 4 || got[0].Note != "Too salty." {
 		t.Errorf("ListReactions() = %+v, %v, want one with both", got, err)
 	}
@@ -350,7 +350,7 @@ func TestCookStoreSavesACookAndItsReactionTogether(t *testing.T) {
 		r := cook.Reaction{SpaceID: personal.ID, TID: id, AuthorID: george, CookTID: id, Stars: stars}
 		createErr := store.Create(ctx, c, &dal, &r)
 		_, getErr := store.Get(ctx, personal.ID, id)
-		reactions, err := store.ListReactions(ctx, personal.ID, id)
+		reactions, err := store.ListReactions(ctx, personal.ID, []tid.TID{id})
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -11,6 +12,7 @@ import (
 	"time"
 
 	"github.com/grodier/recipe-box/internal/account"
+	"github.com/grodier/recipe-box/internal/cook"
 	"github.com/grodier/recipe-box/internal/psql/psqltest"
 	"github.com/grodier/recipe-box/internal/recipe"
 	"github.com/grodier/recipe-box/internal/tid"
@@ -118,8 +120,8 @@ func TestRecipesListsTheSpacesRecipesNewestFirst(t *testing.T) {
 
 	p := b.get("/recipes")
 	want := []string{
-		chicken + " Chicken thighs with lemon No stars bonappetit.com not cooked yet",
-		dal + " Grandma's dal No stars No link not cooked yet",
+		chicken + " Chicken thighs with lemon bonappetit.com not cooked yet",
+		dal + " Grandma's dal No link not cooked yet",
 	}
 	if got := listed(t, p); !slices.Equal(got, want) {
 		t.Errorf("recipe links, with what a screen reader hears:\n%q\nwant, newest saved first:\n%q", got, want)
@@ -165,9 +167,9 @@ func TestRecipesShowsEverySpaceWithTheSameLinkAsOneRow(t *testing.T) {
 
 	p := k.b.get("/recipes")
 	want := []string{
-		k.kitchenDal + " Grandma's dal No stars No link not cooked yet Rodier kitchen",
-		k.myDal + " Grandma's dal No stars No link not cooked yet Personal",
-		k.myChicken + " Chicken thighs with lemon No stars bonappetit.com not cooked yet Personal · Rodier kitchen",
+		k.kitchenDal + " Grandma's dal No link not cooked yet Rodier kitchen",
+		k.myDal + " Grandma's dal No link not cooked yet Personal",
+		k.myChicken + " Chicken thighs with lemon bonappetit.com not cooked yet Personal · Rodier kitchen",
 	}
 	if got := listed(t, p); !slices.Equal(got, want) {
 		t.Errorf("recipe rows, with what a screen reader hears:\n%q\nwant the chicken as one row opening Personal's, and the dals apart:\n%q", got, want)
@@ -186,8 +188,8 @@ func TestRecipesFilteredToOneSpace(t *testing.T) {
 
 	p := k.b.get("/recipes?space=self")
 	want := []string{
-		k.myDal + " Grandma's dal No stars No link not cooked yet",
-		k.myChicken + " Chicken thighs with lemon No stars bonappetit.com not cooked yet",
+		k.myDal + " Grandma's dal No link not cooked yet",
+		k.myChicken + " Chicken thighs with lemon bonappetit.com not cooked yet",
 	}
 	if got := listed(t, p); !slices.Equal(got, want) {
 		t.Errorf("rows on ?space=self:\n%q\nwant only Personal's, without space labels:\n%q", got, want)
@@ -200,8 +202,8 @@ func TestRecipesFilteredToOneSpace(t *testing.T) {
 
 	p = k.b.get("/recipes?space=" + k.key)
 	want = []string{
-		k.kitchenDal + " Grandma's dal No stars No link not cooked yet",
-		k.kitchenChicken + " Lemon chicken No stars bonappetit.com not cooked yet",
+		k.kitchenDal + " Grandma's dal No link not cooked yet",
+		k.kitchenChicken + " Lemon chicken bonappetit.com not cooked yet",
 	}
 	if got := listed(t, p); !slices.Equal(got, want) {
 		t.Errorf("rows on ?space=<kitchen>:\n%q\nwant only the kitchen's:\n%q", got, want)
@@ -219,7 +221,7 @@ func TestRecipesInOneSpaceHasNoFilterOrLabels(t *testing.T) {
 	if got := filterLinks(t, p); got != nil {
 		t.Errorf("Recipes offers a filter with only Personal to pick: %q", got)
 	}
-	if got, want := listed(t, p), []string{dal + " Grandma's dal No stars No link not cooked yet"}; !slices.Equal(got, want) {
+	if got, want := listed(t, p), []string{dal + " Grandma's dal No link not cooked yet"}; !slices.Equal(got, want) {
 		t.Errorf("rows: %q, want %q, without a space label", got, want)
 	}
 }
@@ -437,9 +439,9 @@ func TestRecipesOpensADishInPersonalElseTheFirstSpaceListed(t *testing.T) {
 	mySecondDal := b.postRecipe(t, "self", "My second dal", dal)
 
 	want := []string{
-		mySecondDal + " My second dal No stars example.com not cooked yet Personal · A club · Home",
-		myDal + " My dal No stars example.com not cooked yet Personal · Home",
-		clubGnocchi + " Club's gnocchi No stars example.com not cooked yet A club · Home",
+		mySecondDal + " My second dal example.com not cooked yet Personal · A club · Home",
+		myDal + " My dal example.com not cooked yet Personal · Home",
+		clubGnocchi + " Club's gnocchi example.com not cooked yet A club · Home",
 	}
 	if got := listed(t, b.get("/recipes")); !slices.Equal(got, want) {
 		t.Errorf("rows:\n%q\nwant the dal in every space as one row opening Personal's, each space's second dal in a second row, "+
@@ -454,7 +456,7 @@ func TestRecipesOpensADishInYourDefaultSpace(t *testing.T) {
 	b.postRecipe(t, "self", "My dal", dal)
 	kitchenDal := b.postRecipe(t, kitchen, "Kitchen dal", dal)
 
-	want := []string{kitchenDal + " Kitchen dal No stars example.com not cooked yet Personal · Rodier kitchen"}
+	want := []string{kitchenDal + " Kitchen dal example.com not cooked yet Personal · Rodier kitchen"}
 	if got := listed(t, b.get("/recipes")); !slices.Equal(got, want) {
 		t.Errorf("rows:\n%q\nwant the dal opening Rodier kitchen's, George's default:\n%q", got, want)
 	}
@@ -543,5 +545,75 @@ func TestAddRecipeCancelGoesBackWhereItWasOpened(t *testing.T) {
 				t.Errorf("after a field error, Cancel goes to %q, want %q", got, tt.want)
 			}
 		})
+	}
+}
+
+func TestARecipeShowsEachCooksStarsAndNotesAndItsAverage(t *testing.T) {
+	george, alex, key := georgeAndAlex(t)
+	dal := george.postRecipe(t, key, "Dal", "")
+	george.logCook(t, george.postRecipe(t, key, "Soup", ""), url.Values{"stars": {"1"}, "note": {"Thin."}})
+	may := george.logCook(t, dal, url.Values{"date": {"2025-05-02"}, "stars": {"5"}, "note": {"Best yet.\r\nReally."}})
+	march := alex.logCook(t, dal, url.Values{"date": {"2025-03-12"}, "stars": {"4"}, "note": {"Too salty."}})
+	alex.tapStar(t, may, 1)
+	george.post(march+"/note", with(george.get(march+"/note").filled(t), url.Values{"note": {"Smells great."}})).wantAt(t, march)
+
+	for _, tt := range []struct {
+		name   string
+		reader *browser
+		want   []string
+	}{
+		{"George", george, []string{
+			"2 May 2025 You 5 stars · Alex 1 star Best yet. Really. You",
+			"12 March 2025 Alex 4 stars Smells great. You Too salty. Alex",
+		}},
+		{"Alex", alex, []string{
+			"2 May 2025 You 1 star · George 5 stars Best yet. Really. George",
+			"12 March 2025 You 4 stars Too salty. You Smells great. George",
+		}},
+	} {
+		p := tt.reader.get(dal)
+		if rows, _ := cooksOnRecipe(t, p); !slices.Equal(rows, tt.want) {
+			t.Errorf("%s sees the cooks\n%q\nwant\n%q", tt.name, rows, tt.want)
+		}
+		if text, want := p.mainText(t), "Dal 3.3 stars from 3 ratings "; !strings.HasPrefix(text, want) {
+			t.Errorf("%s sees %q, want it to start %q: stars of 5, 1 and 4, and none from the note without stars", tt.name, text, want)
+		}
+	}
+}
+
+func TestARecipeWithoutRatingsShowsNoAverage(t *testing.T) {
+	b := signedUp(t, "George")
+	dal := b.postRecipe(t, "self", "Dal", "")
+	path := b.logCook(t, dal, url.Values{"date": {"2025-03-12"}, "note": {"Too salty."}})
+	p := b.get(dal)
+	if text := p.mainText(t); strings.Contains(text, "star") || strings.Contains(text, "rating") {
+		t.Errorf("a recipe nobody has rated says %q, want nothing about stars", text)
+	}
+	if rows, _ := cooksOnRecipe(t, p); !slices.Equal(rows, []string{"12 March 2025 Too salty. You"}) {
+		t.Errorf("the cook nobody has rated says %q, want only its date and note", rows)
+	}
+
+	b.tapStar(t, path, 4)
+	if text, want := b.get(dal).mainText(t), "Dal 4 stars from 1 rating "; !strings.HasPrefix(text, want) {
+		t.Errorf("after one rating the recipe says %q, want it to start %q", text, want)
+	}
+}
+
+func TestACookWithManyRatersShowsAnAverageAndTwoNotes(t *testing.T) {
+	given := []int{1, 4, 5, 5, 4}
+	george, path := cookWithOthers(t, 5, func(n int) cook.Reaction {
+		r := cook.Reaction{Stars: given[n-1]}
+		if n <= 2 {
+			r.Note = fmt.Sprintf("Note %d.", n)
+		}
+		return r
+	})
+	george.tapStar(t, path, 5)
+	george.post(path+"/note", with(george.get(path+"/note").filled(t), url.Values{"note": {"Mine."}})).wantAt(t, path)
+
+	dal, _ := backLink(t, george.get(path))
+	rows, _ := cooksOnRecipe(t, george.get(dal))
+	if want := " 4 stars from 6 people Mine. You Note 1. Person 1"; len(rows) != 1 || !strings.HasSuffix(rows[0], want) {
+		t.Errorf("the recipe lists %q, want one cook ending %q", rows, want)
 	}
 }

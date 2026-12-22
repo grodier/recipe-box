@@ -8,6 +8,7 @@
   <main>
     <p><a class="back" href="/recipes">Recipes</a></p>
     <h1>{{.Recipe.Title}}</h1>
+    {{with .AverageStars}}<p class="byline">{{template "stars" .}} from {{$.RatingCount}} rating{{if ne $.RatingCount 1}}s{{end}}</p>{{end}}
     <p class="byline">
       {{- with .Recipe.Link}}<a href="{{.}}">{{$.Site}}</a> · {{end -}}
       added by {{.Recipe.AuthorName}}, <time datetime="{{.Recipe.CreatedAt.UTC.Format "2006-01-02T15:04:05Z07:00"}}" data-local-date>{{.AddedDate}}</time><br />
@@ -15,11 +16,7 @@
     </p>
     {{with .Cooks}}
     <h2 class="section-label">Cooks</h2>
-    <ul class="plate rows">
-      {{- range .}}
-      <li><a href="{{.Path}}">{{.Date}}<span class="rows__chev" aria-hidden="true">›</span></a></li>
-      {{- end}}
-    </ul>
+    {{template "cook-rows" .}}
     {{end}}
   </main>
   {{template "tabbar" .}}
