@@ -115,11 +115,7 @@
           <label for="p-sort">Sort by</label>
           <select id="p-sort"><option>Last cooked</option><option>Stars</option></select>
         </div>
-        <div class="field">
-          <label for="p-changes">What you changed</label>
-          <textarea id="p-changes" rows="3">Used thighs, doubled garlic.</textarea>
-        </div>
-        {{template "reaction-fields" .StarsForm}}
+        {{template "reaction-fields" .NotesForm}}
         <div class="field checks">
           <label class="check"><input type="checkbox" checked /> Make this my default space</label>
         </div>
@@ -134,7 +130,7 @@
         <p>Always double the garlic. Thighs, never breasts.</p>
       </div>
       <p class="hint">Text someone typed keeps its line breaks.</p>
-      <h3 class="section-label">Changes</h3>
+      <h3 class="section-label">Notes</h3>
       <div class="plate">
         <p class="typed">Used thighs, doubled the garlic.
 Lemon in at the end.</p>
@@ -232,7 +228,6 @@ Lemon in at the end.</p>
       <h2>Card</h2>
       <article class="card">
         <p class="card__date">Thursday 12 March</p>
-        <p><strong>Changes:</strong> used thighs, doubled garlic.</p>
         {{template "reactions" .CookPage}}
       </article>
     </section>

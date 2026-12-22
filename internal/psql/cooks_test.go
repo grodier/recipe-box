@@ -48,7 +48,7 @@ func TestCookStoreCreateGetAndList(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	latest := cook.Cook{SpaceID: kitchen, TID: tid.New(), AuthorID: george, RecipeTID: dal.TID, Date: december(17), Changes: "Doubled garlic."}
+	latest := cook.Cook{SpaceID: kitchen, TID: tid.New(), AuthorID: george, RecipeTID: dal.TID, Date: december(17)}
 	earlier := cook.Cook{SpaceID: kitchen, TID: tid.New(), AuthorID: alex, RecipeTID: dal.TID, Date: december(5)}
 	sameDay := cook.Cook{SpaceID: kitchen, TID: tid.New(), AuthorID: alex, RecipeTID: dal.TID, Date: december(5)}
 	soupCook := cook.Cook{SpaceID: kitchen, TID: tid.New(), AuthorID: alex, RecipeTID: soup.TID, Date: december(9)}
@@ -122,9 +122,9 @@ func TestCookStoreSavesACookAndItsNewRecipeOnce(t *testing.T) {
 	failing := c
 	failing.TID, failing.RecipeTID = tid.New(), tid.New()
 	r.TID = failing.RecipeTID
-	failing.Changes = strings.Repeat("a", 2001)
-	if err := store.Create(ctx, failing, &r, nil); err == nil {
-		t.Fatal("Create() with changes that are too long succeeded")
+	tooLong := cook.Reaction{SpaceID: personal.ID, TID: failing.TID, AuthorID: george, CookTID: failing.TID, Note: strings.Repeat("a", 2001)}
+	if err := store.Create(ctx, failing, &r, &tooLong); err == nil {
+		t.Fatal("Create() with a note that is too long succeeded")
 	}
 	if _, err := (&RecipeStore{DB: db}).Get(ctx, personal.ID, r.TID); !errors.Is(err, recipe.ErrNotFound) {
 		t.Errorf("a cook that failed to save left its new recipe behind: %v", err)
@@ -153,7 +153,6 @@ func TestCookRules(t *testing.T) {
 	}{
 		{"a recipe in another space", func(c *cook.Cook) { c.RecipeTID = alexs.TID }, "recipe_is_in_the_cooks_space"},
 		{"an author who isn't a member", func(c *cook.Cook) { c.AuthorID = alex }, "cook_author_is_a_member"},
-		{"changes that are too long", func(c *cook.Cook) { c.Changes = strings.Repeat("a", 2001) }, "cooks_changes_check"},
 	} {
 		c := cook.Cook{SpaceID: personal.ID, TID: tid.New(), AuthorID: george, RecipeTID: mine.TID, Date: december(17)}
 		tt.change(&c)

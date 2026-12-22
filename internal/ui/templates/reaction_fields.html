@@ -1,7 +1,7 @@
 {{define "reaction-fields"}}
-  {{$focus := .FirstError "recipe" "title" "link" "date" "changes" "stars" "note"}}
+  {{$focus := .FirstError "recipe" "title" "link" "date" "stars" "note"}}
   <fieldset class="field" role="radiogroup"{{if .FieldErrors.stars}} aria-invalid="true" aria-describedby="stars-error"{{end}}>
-    <legend>Your stars <span class="hint">(optional)</span></legend>
+    <legend>Stars <span class="hint">(optional)</span></legend>
     <div class="star-picker">
       <label class="star-picker__none"><input type="radio" name="stars" value=""{{if not .Stars}} checked{{end}} /> Not yet</label>
       <span class="star-picker__stars">
@@ -18,10 +18,11 @@
     {{with .FieldErrors.stars}}<span class="error" id="stars-error">{{.}}</span>{{end}}
   </fieldset>
   <div class="field">
-    <label for="note">Your note <span class="hint">(optional)</span></label>
+    <label for="note">Notes <span class="hint">(optional)</span></label>
     <textarea id="note" name="note" rows="3" maxlength="2000"
-      {{with .FieldErrors.note}}aria-invalid="true" aria-describedby="note-error"{{end}}
+      aria-describedby="{{if .FieldErrors.note}}note-error {{end}}note-hint"{{if .FieldErrors.note}} aria-invalid="true"{{end}}
       {{if eq $focus "note"}}autofocus{{end}}>{{.Note}}</textarea>
+    <span class="hint" id="note-hint">What you changed, how it turned out.</span>
     {{with .FieldErrors.note}}<span class="error" id="note-error">{{.}}</span>{{end}}
   </div>
 {{end}}

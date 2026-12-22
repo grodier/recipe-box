@@ -15,7 +15,7 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 		RecipesPage, SettingsPage appPage
 		Spaces                    []space.Space
 		LinkError                 string
-		StarsForm                 starsForm
+		NotesForm                 notesForm
 		CookPage                  cookPage
 		Photos                    []template.URL
 	}{
@@ -26,7 +26,7 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 			{Key: "3jzfcijpj2z2a", Kind: space.Shared, Name: "Rodier kitchen", Default: true},
 		},
 		LinkError: "That isn't a web address. Paste the link to the recipe.",
-		StarsForm: starsForm{Stars: "4"},
+		NotesForm: notesForm{Stars: "4"},
 		CookPage: cookPage{
 			appPage: appPage{Account: sam},
 			Reactions: []cook.Reaction{

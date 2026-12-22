@@ -30,7 +30,7 @@ func TestPartsPage(t *testing.T) {
 		for _, part := range []string{
 			"Log a cook", "Cancel", "Delete recipe", "Saving…", ">Recipes</a>", "That email and password don", "Cook saved.",
 			"Only you can see this space.", "Chicken thighs with lemon", "Password", "At least 8 characters.", "Sort by", "Last cooked",
-			"What you changed", "Make this my default space", "Sam", "Alex", `href="/settings"`, `aria-current="page"`, `id="account-plate-name"`,
+			"What you changed, how it turned out.", "Make this my default space", "Sam", "Alex", `href="/settings"`, `aria-current="page"`, `id="account-plate-name"`,
 			"Your note", "4.5 stars from 6 people", "No stars", "Personal", "Thursday 12 March",
 			"Best version yet.", "Too salty.", "Add recipe", "added by Sam", `class="tabbar"`, `href="/calendar"`, `href="/discover"`,
 			"Your spaces", "New shared space", ", your default space", "Members",

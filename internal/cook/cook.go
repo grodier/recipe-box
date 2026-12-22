@@ -14,7 +14,6 @@ type Cook struct {
 	AuthorID  string
 	RecipeTID tid.TID
 	Date      time.Time
-	Changes   string
 }
 
 type Reaction struct {

@@ -11,19 +11,19 @@ import (
 	"github.com/grodier/recipe-box/internal/validator"
 )
 
-type starsForm struct {
+type notesForm struct {
 	TID         tid.TID
 	Stars, Note string
 	validator.Validator
 }
 
-type starsPage struct {
+type notesPage struct {
 	cookPage
-	Form starsForm
+	Form notesForm
 }
 
-func (s *Server) starsHandler(w http.ResponseWriter, r *http.Request) {
-	var page starsPage
+func (s *Server) notesHandler(w http.ResponseWriter, r *http.Request) {
+	var page notesPage
 	var err error
 	page.cookPage, err = s.newCookPage(r, formUnder(navRecipes))
 	if errors.Is(err, cook.ErrNotFound) {
@@ -36,15 +36,15 @@ func (s *Server) starsHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	page.Form.TID = tid.New()
 	if yours := page.YourReaction(); yours != nil {
-		page.Form = starsForm{TID: yours.TID, Note: yours.Note}
+		page.Form = notesForm{TID: yours.TID, Note: yours.Note}
 		if yours.Stars != 0 {
 			page.Form.Stars = strconv.Itoa(yours.Stars)
 		}
 	}
-	s.render(w, r, http.StatusOK, "stars.html", page)
+	s.render(w, r, http.StatusOK, "notes.html", page)
 }
 
-func (s *Server) starsFormHandler(w http.ResponseWriter, r *http.Request) {
+func (s *Server) notesFormHandler(w http.ResponseWriter, r *http.Request) {
 	if err := parseForm(w, r); err != nil {
 		formError(w, err)
 		return
@@ -54,7 +54,7 @@ func (s *Server) starsFormHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "That form couldn't be read.", http.StatusBadRequest)
 		return
 	}
-	var page starsPage
+	var page notesPage
 	page.cookPage, err = s.newCookPage(r, formUnder(navRecipes))
 	if errors.Is(err, cook.ErrNotFound) {
 		http.NotFound(w, r)
@@ -64,12 +64,12 @@ func (s *Server) starsFormHandler(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	page.Form = starsForm{TID: id, Stars: r.PostForm.Get("stars"), Note: strings.TrimSpace(r.PostForm.Get("note"))}
+	page.Form = notesForm{TID: id, Stars: r.PostForm.Get("stars"), Note: strings.TrimSpace(r.PostForm.Get("note"))}
 	form := &page.Form
 	form.CheckField(form.Stars != "" || form.Note != "", "stars", "Pick your stars or write a note.")
 	stars := checkReaction(&form.Validator, form.Stars, form.Note)
 	if !form.Valid() {
-		s.render(w, r, http.StatusUnprocessableEntity, "stars.html", page)
+		s.render(w, r, http.StatusUnprocessableEntity, "notes.html", page)
 		return
 	}
 
@@ -77,7 +77,7 @@ func (s *Server) starsFormHandler(w http.ResponseWriter, r *http.Request) {
 		SpaceID: page.Space.ID, TID: id, AuthorID: page.Account.ID, CookTID: page.Cook.TID, Stars: stars, Note: form.Note,
 	})
 	if errors.Is(err, cook.ErrNotYourReaction) {
-		http.Error(w, "You can only change your own stars.", http.StatusForbidden)
+		http.Error(w, "You can only change your own notes.", http.StatusForbidden)
 		return
 	}
 	if errors.Is(err, cook.ErrAlreadyReacted) {
@@ -91,7 +91,7 @@ func (s *Server) starsFormHandler(w http.ResponseWriter, r *http.Request) {
 		if yours := page.YourReaction(); yours.TID != id {
 			form.TID = yours.TID
 			form.AddNonFieldError("You already have stars or a note on this cook. Save again to replace them.")
-			s.render(w, r, http.StatusConflict, "stars.html", page)
+			s.render(w, r, http.StatusConflict, "notes.html", page)
 			return
 		}
 	}
@@ -103,7 +103,7 @@ func (s *Server) starsFormHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func checkReaction(v *validator.Validator, typedStars, note string) (stars int) {
-	v.CheckField(validator.MaxChars(note, 2000), "note", "Make your note 2,000 characters or fewer.")
+	v.CheckField(validator.MaxChars(note, 2000), "note", "Make your notes 2,000 characters or fewer.")
 	if typedStars == "" {
 		return 0
 	}

@@ -33,9 +33,9 @@ func (s *CookStore) Create(ctx context.Context, c cook.Cook, newRecipe *recipe.R
 		}
 	}
 	_, err = tx.ExecContext(ctx, `
-		INSERT INTO cooks (space_id, tid, author_id, recipe_tid, cooked_on, changes)
-		VALUES ($1, $2, $3, $4, $5, NULLIF($6, ''))`,
-		c.SpaceID, c.TID, c.AuthorID, c.RecipeTID, c.Date, c.Changes)
+		INSERT INTO cooks (space_id, tid, author_id, recipe_tid, cooked_on)
+		VALUES ($1, $2, $3, $4, $5)`,
+		c.SpaceID, c.TID, c.AuthorID, c.RecipeTID, c.Date)
 	if e := pq.As(err, pqerror.UniqueViolation); e != nil && e.Constraint == "one_cook_per_tid_in_a_space" {
 		return cook.ErrDuplicateTID
 	}
@@ -67,7 +67,7 @@ func (s *CookStore) ListForRecipe(ctx context.Context, spaceID string, recipeTID
 
 func (s *CookStore) list(ctx context.Context, where string, args ...any) ([]cook.Cook, error) {
 	rows, err := s.DB.QueryContext(ctx, `
-		SELECT space_id, tid, author_id, recipe_tid, cooked_on, changes
+		SELECT space_id, tid, author_id, recipe_tid, cooked_on
 		FROM cooks
 		WHERE `+where+`
 		ORDER BY cooked_on DESC, created_at DESC, tid DESC`,
@@ -79,11 +79,9 @@ func (s *CookStore) list(ctx context.Context, where string, args ...any) ([]cook
 	var cooks []cook.Cook
 	for rows.Next() {
 		var c cook.Cook
-		var changes sql.NullString
-		if err := rows.Scan(&c.SpaceID, &c.TID, &c.AuthorID, &c.RecipeTID, &c.Date, &changes); err != nil {
+		if err := rows.Scan(&c.SpaceID, &c.TID, &c.AuthorID, &c.RecipeTID, &c.Date); err != nil {
 			return nil, fmt.Errorf("list cooks: %w", err)
 		}
-		c.Changes = changes.String
 		cooks = append(cooks, c)
 	}
 	if err := rows.Err(); err != nil {

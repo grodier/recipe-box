@@ -8,7 +8,7 @@
   <main>
     <p><a class="back" href="{{.From.Path}}"><span class="back__name">{{.From.Name}}</span></a></p>
     <h1>Log a cook</h1>
-    {{$focus := .Form.FirstError "recipe" "title" "link" "date" "changes"}}
+    {{$focus := .Form.FirstError "recipe" "title" "link" "date"}}
     <form class="plate form" action="/cooks/new" method="post" novalidate>
       {{range .Form.NonFieldErrors}}
       <p class="alert alert--error" role="alert">{{.}}</p>
@@ -62,13 +62,6 @@
           {{with .Form.FieldErrors.date}}aria-invalid="true" aria-describedby="date-error"{{else}}data-local-today{{end}}
           {{if eq $focus "date"}}autofocus{{end}} />
         {{with .Form.FieldErrors.date}}<span class="error" id="date-error">{{.}}</span>{{end}}
-      </div>
-      <div class="field">
-        <label for="changes">What you changed <span class="hint">(optional)</span></label>
-        <textarea id="changes" name="changes" rows="3" maxlength="2000"
-          {{with .Form.FieldErrors.changes}}aria-invalid="true" aria-describedby="changes-error"{{end}}
-          {{if eq $focus "changes"}}autofocus{{end}}>{{.Form.Changes}}</textarea>
-        {{with .Form.FieldErrors.changes}}<span class="error" id="changes-error">{{.}}</span>{{end}}
       </div>
       {{template "reaction-fields" .Form}}
       <p class="actions">

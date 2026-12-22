@@ -65,13 +65,13 @@ const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Pag
     open: openCook,
   },
   {
-    name: "stars",
+    name: "notes",
     status: 200,
     loggedIn: true,
     open: async (page) => {
       await openCook(page);
-      await page.getByRole("link", { name: "Change your stars" }).click();
-      await page.waitForURL("**/stars");
+      await page.getByRole("link", { name: "Edit yours" }).click();
+      await page.waitForURL("**/notes");
       await page.waitForLoadState("load");
     },
   },
@@ -263,9 +263,8 @@ async function saveSampleCook(page: Page) {
   if ((await page.getByRole("heading", { name: "Cooks" }).count()) > 0) return;
   await page.getByRole("link", { name: "Log a cook" }).click();
   await page.waitForURL("**/cooks/new?*");
-  await page.getByLabel("What you changed").fill("Used thighs, doubled the garlic.\nLemon in at the end.");
   await page.getByRole("radio", { name: "4 stars" }).check();
-  await page.getByLabel("Your note").fill("Too salty. Half the stock next time.");
+  await page.getByLabel("Notes").fill("Used thighs, doubled the garlic.\nToo salty. Half the stock next time.");
   await page.getByRole("button", { name: "Save" }).click();
   await page.waitForURL("**/recipes/*");
 }

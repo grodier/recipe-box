@@ -1,15 +1,15 @@
 <!doctype html>
 <html lang="en">
 <head>
-  {{template "head" (printf "Your stars, %s" .Recipe.Title)}}
+  {{template "head" (printf "Your notes, %s" .Recipe.Title)}}
 </head>
 <body class="page--app">
   {{template "topbar" .}}
   <main>
     <p><a class="back" href="/spaces/{{.Space.Key}}/cooks/{{.Cook.TID}}"><span class="back__name">{{.Date}}</span></a></p>
-    <h1>Your stars</h1>
+    <h1>Your notes</h1>
     <p class="byline">{{.Recipe.Title}}</p>
-    <form class="plate form" action="/spaces/{{.Space.Key}}/cooks/{{.Cook.TID}}/stars" method="post" novalidate>
+    <form class="plate form" action="/spaces/{{.Space.Key}}/cooks/{{.Cook.TID}}/notes" method="post" novalidate>
       {{range .Form.NonFieldErrors}}
       <p class="alert alert--error" role="alert">{{.}}</p>
       {{end}}
