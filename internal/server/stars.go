@@ -23,7 +23,7 @@ type starsPage struct {
 }
 
 func (s *Server) starsHandler(w http.ResponseWriter, r *http.Request) {
-	cookPage, err := s.newCookPage(r, formUnder(navRecipes))
+	cooked, err := s.newCookPage(r, formUnder(navRecipes))
 	if errors.Is(err, cook.ErrNotFound) {
 		http.NotFound(w, r)
 		return
@@ -32,7 +32,7 @@ func (s *Server) starsHandler(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	page := starsPage{cookPage: cookPage, Form: starsForm{TID: tid.New()}}
+	page := starsPage{cookPage: cooked, Form: starsForm{TID: tid.New()}}
 	if yours := page.YourReaction(); yours != nil {
 		page.Form = starsForm{TID: yours.TID, Stars: strconv.Itoa(yours.Stars), Note: yours.Note}
 	}
@@ -49,7 +49,7 @@ func (s *Server) starsFormHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "That form couldn't be read.", http.StatusBadRequest)
 		return
 	}
-	cookPage, err := s.newCookPage(r, formUnder(navRecipes))
+	cooked, err := s.newCookPage(r, formUnder(navRecipes))
 	if errors.Is(err, cook.ErrNotFound) {
 		http.NotFound(w, r)
 		return
@@ -58,7 +58,7 @@ func (s *Server) starsFormHandler(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	page := starsPage{cookPage: cookPage, Form: starsForm{
+	page := starsPage{cookPage: cooked, Form: starsForm{
 		TID: id, Stars: r.PostForm.Get("stars"), Note: strings.TrimSpace(r.PostForm.Get("note")),
 	}}
 	form := &page.Form
@@ -72,21 +72,31 @@ func (s *Server) starsFormHandler(w http.ResponseWriter, r *http.Request) {
 	err = s.cooks.SaveReaction(r.Context(), cook.Reaction{
 		SpaceID: page.Space.ID, TID: id, AuthorID: page.Account.ID, CookTID: page.Cook.TID, Stars: stars, Note: form.Note,
 	})
-	yours := page.YourReaction()
-	switch {
-	case errors.Is(err, cook.ErrNotYourReaction):
+	if errors.Is(err, cook.ErrNotYourReaction) {
 		http.Error(w, "You can only change your own stars.", http.StatusForbidden)
-	case errors.Is(err, cook.ErrAlreadyReacted) && yours != nil:
-		// Why: a form opened before you saved stars on another device would
-		// otherwise replace a note you can't see from here.
-		form.TID = yours.TID
-		form.AddNonFieldError("You already have stars on this cook. Save again to replace them.")
-		s.render(w, r, http.StatusConflict, "stars.html", page)
-	case err != nil:
-		s.serverError(w, r, err)
-	default:
-		http.Redirect(w, r, cookPath(page.Space.Key, page.Cook.TID), http.StatusSeeOther)
+		return
 	}
+	if errors.Is(err, cook.ErrAlreadyReacted) {
+		page.Reactions, err = s.cooks.ListReactions(r.Context(), page.Space.ID, page.Cook.TID)
+		if err != nil {
+			s.serverError(w, r, err)
+			return
+		}
+		// Why: the same TID is a double tap, already saved. Another is a form
+		// opened before you saved stars on another device, and saving it would
+		// replace a note you can't see from here.
+		if yours := page.YourReaction(); yours.TID != id {
+			form.TID = yours.TID
+			form.AddNonFieldError("You already have stars on this cook. Save again to replace them.")
+			s.render(w, r, http.StatusConflict, "stars.html", page)
+			return
+		}
+	}
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	http.Redirect(w, r, cookPath(page.Space.Key, page.Cook.TID), http.StatusSeeOther)
 }
 
 func checkStars(v *validator.Validator, typedStars, note string) (stars int) {

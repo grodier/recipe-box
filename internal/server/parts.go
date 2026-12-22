@@ -29,7 +29,7 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 		StarsForm: starsForm{Stars: "4"},
 		Reactions: []cook.Reaction{
 			{AuthorName: "Sam", Stars: 5, Note: "Best version yet."},
-			{AuthorName: "Alex", Stars: 4},
+			{AuthorName: "Alex", Stars: 4, Note: "Too salty."},
 		},
 		// Why: drawn inline, so no sample image ships with the app.
 		Photos: []template.URL{

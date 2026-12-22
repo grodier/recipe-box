@@ -1,16 +1,16 @@
 package server
 
 import (
+	"context"
 	"net/http"
 	"net/url"
 	"slices"
 	"strings"
 	"testing"
 
+	"github.com/grodier/recipe-box/internal/cook"
 	"github.com/grodier/recipe-box/internal/psql/psqltest"
 	"github.com/grodier/recipe-box/internal/tid"
-
-	xhtml "golang.org/x/net/html"
 )
 
 func georgeAndAlex(t *testing.T) (george, alex *browser, key string) {
@@ -21,34 +21,28 @@ func georgeAndAlex(t *testing.T) (george, alex *browser, key string) {
 	return george, alex, key
 }
 
-func (b *browser) logCook(t *testing.T, recipe string, fields url.Values) (path string) {
+func (b *browser) logCook(t *testing.T, recipePath string, fields url.Values) (path string) {
 	t.Helper()
-	values := with(b.openLogCook(t, recipe).filled(t), fields)
-	b.post("/cooks/new", values).wantAt(t, recipe)
-	before, _, _ := strings.Cut(recipe, "/recipes/")
+	values := with(b.openLogCook(t, recipePath).filled(t), fields)
+	b.post("/cooks/new", values).wantAt(t, recipePath)
+	before, _, _ := strings.Cut(recipePath, "/recipes/")
 	return before + "/cooks/" + values.Get("tid")
 }
 
-func starsButton(t *testing.T, p page) (text, href string) {
+func starsButton(t *testing.T, p page) string {
 	t.Helper()
 	a := find(find(p.doc(t), tag("main")), linkTo(p.path+"/stars"))
 	if a == nil {
 		t.Fatalf("%s has no link to its stars page:\n%s", p.path, p.body)
 	}
-	return screenReaderText(a), attr(a, "href")
+	return screenReaderText(a)
 }
 
 func reactions(t *testing.T, p page) []string {
 	t.Helper()
-	label := find(p.doc(t), func(n *xhtml.Node) bool { return n.Data == "h2" && textOf(n) == "Stars" })
-	if label == nil {
-		t.Fatalf("%s has no Stars section:\n%s", p.path, p.body)
-	}
 	var rows []string
-	for n := label.NextSibling; n != nil; n = n.NextSibling {
-		for _, li := range findAll(n, tag("li")) {
-			rows = append(rows, screenReaderText(li))
-		}
+	for _, li := range findAll(find(p.doc(t), tag("main")), tag("li")) {
+		rows = append(rows, screenReaderText(li))
 	}
 	return rows
 }
@@ -62,12 +56,11 @@ func TestACookShowsEachMembersStars(t *testing.T) {
 	if got, want := reactions(t, p), []string{"George 5 stars Best version yet."}; !slices.Equal(got, want) {
 		t.Errorf("before Alex adds stars the cook shows %q, want %q", got, want)
 	}
-	text, href := starsButton(t, p)
-	if text != "Add your stars" {
+	if text := starsButton(t, p); text != "Add your stars" {
 		t.Errorf("Alex's button says %q, want Add your stars", text)
 	}
 
-	form := alex.get(href)
+	form := alex.get(path + "/stars")
 	form.wantBars(t, "Recipes", "true", "")
 	if link := logCookLink(t, form); link != "" {
 		t.Errorf("the stars page has a second blue button, to %s, beside Save", link)
@@ -82,21 +75,21 @@ func TestACookShowsEachMembersStars(t *testing.T) {
 	}
 	values = with(values, url.Values{"stars": {"1"}, "note": {"Too salty."}})
 	for range 2 {
-		saved := alex.post(href, values)
+		saved := alex.post(path+"/stars", values)
 		saved.wantAt(t, path)
 		if got, want := reactions(t, saved), []string{"George 5 stars Best version yet.", "Alex 1 star Too salty."}; !slices.Equal(got, want) {
 			t.Errorf("the cook shows %q, want both people's stars %q", got, want)
 		}
-		if text, _ := starsButton(t, saved); text != "Change your stars" {
+		if text := starsButton(t, saved); text != "Change your stars" {
 			t.Errorf("after saving, Alex's button says %q, want Change your stars", text)
 		}
 	}
 
-	again := alex.get(href).filled(t)
+	again := alex.get(path + "/stars").filled(t)
 	if again.Get("stars") != "1" || again.Get("note") != "Too salty." {
 		t.Errorf("Alex's form opens on %q stars and note %q, want what Alex saved", again.Get("stars"), again.Get("note"))
 	}
-	changed := alex.post(href, with(again, url.Values{"stars": {"3"}, "note": {""}}))
+	changed := alex.post(path+"/stars", with(again, url.Values{"stars": {"3"}, "note": {""}}))
 	if got, want := reactions(t, changed), []string{"George 5 stars Best version yet.", "Alex 3 stars"}; !slices.Equal(got, want) {
 		t.Errorf("after Alex changes them the cook shows %q, want %q", got, want)
 	}
@@ -133,6 +126,29 @@ func TestStarsAddedOnAnotherDeviceArentReplacedUnseen(t *testing.T) {
 	saved := b.post(path+"/stars", p.filled(t))
 	if got, want := reactions(t, saved), []string{"George 2 stars Too salty."}; !slices.Equal(got, want) {
 		t.Errorf("after saving again the cook shows %q, want %q", got, want)
+	}
+}
+
+type savesInTwoTaps struct{ CookStore }
+
+func (s savesInTwoTaps) SaveReaction(ctx context.Context, r cook.Reaction) error {
+	if err := s.CookStore.SaveReaction(ctx, r); err != nil {
+		return err
+	}
+	return cook.ErrAlreadyReacted
+}
+
+func TestADoubleTapOnSaveGoesBackToTheCook(t *testing.T) {
+	email := newEmail(t)
+	b := newBrowserWith(t, Config{Env: "development", SignupEmails: email},
+		browserOptions{cooks: func(s CookStore) CookStore { return savesInTwoTaps{s} }})
+	b.post("/signup", url.Values{"name": {"George"}, "email": {email}, "password": {pw}})
+	path := b.logCook(t, b.postRecipe(t, "self", "Dal", ""), nil)
+
+	saved := b.post(path+"/stars", with(b.get(path+"/stars").filled(t), url.Values{"stars": {"4"}}))
+	saved.wantAt(t, path)
+	if got, want := reactions(t, saved), []string{"George 4 stars"}; !slices.Equal(got, want) {
+		t.Errorf("the cook shows %q, want %q", got, want)
 	}
 }
 

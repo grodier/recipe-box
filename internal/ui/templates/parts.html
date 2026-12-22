@@ -155,10 +155,6 @@ Lemon in at the end.</p>
           <span class="visually-hidden">4.5 stars from 6 people</span>
         </span>
         <span class="stars stars--none">No stars</span>
-        <span class="stars">
-          <span aria-hidden="true">★★★★☆</span>
-          <span class="visually-hidden">4 stars</span>
-        </span>
       </div>
       <p class="hint">On a cook's page, each person's name, stars and note.</p>
       <div class="plate">{{template "reactions" .Reactions}}</div>
@@ -243,20 +239,7 @@ Lemon in at the end.</p>
       <article class="card">
         <p class="card__date">Thursday 12 March</p>
         <p><strong>Changes:</strong> used thighs, doubled garlic.</p>
-        <ul class="reactions">
-          <li>
-            <span class="avatar" aria-hidden="true">S</span>
-            <span class="visually-hidden">Sam:</span>
-            <span class="stars"><span aria-hidden="true">★★★★★</span><span class="visually-hidden">5 stars</span></span>
-            <span>Best version yet.</span>
-          </li>
-          <li>
-            <span class="avatar avatar--2" aria-hidden="true">A</span>
-            <span class="visually-hidden">Alex:</span>
-            <span class="stars"><span aria-hidden="true">★★★★☆</span><span class="visually-hidden">4 stars</span></span>
-            <span>Too salty.</span>
-          </li>
-        </ul>
+        {{template "reactions" .Reactions}}
       </article>
     </section>
   </main>

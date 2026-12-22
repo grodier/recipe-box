@@ -1,0 +1,24 @@
+{{define "star-options"}}
+  {{$focus := .FirstError "recipe" "title" "link" "date" "changes" "stars" "note"}}
+  <span class="star-picker__stars">
+    {{- range $n := 6}}{{if $n}}
+    <label class="star-picker__star">
+      <input type="radio" name="stars" value="{{$n}}"
+        {{if eq $.Stars (print $n)}}checked{{end}}
+        {{if and (eq $n 1) (eq $focus "stars")}}autofocus{{end}} />
+      <span aria-hidden="true">★</span><span class="visually-hidden">{{$n}} star{{if ne $n 1}}s{{end}}</span>
+    </label>
+    {{- end}}{{end}}
+  </span>
+{{end}}
+
+{{define "note-field"}}
+  {{$focus := .FirstError "recipe" "title" "link" "date" "changes" "stars" "note"}}
+  <div class="field">
+    <label for="note">Your note <span class="hint">(optional)</span></label>
+    <textarea id="note" name="note" rows="3" maxlength="2000"
+      {{with .FieldErrors.note}}aria-invalid="true" aria-describedby="note-error"{{end}}
+      {{if eq $focus "note"}}autofocus{{end}}>{{.Note}}</textarea>
+    {{with .FieldErrors.note}}<span class="error" id="note-error">{{.}}</span>{{end}}
+  </div>
+{{end}}

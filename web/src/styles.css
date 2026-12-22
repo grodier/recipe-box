@@ -315,6 +315,7 @@ a:hover {
 }
 
 .field > label,
+.field > legend,
 .field__name {
   font-family: var(--font-round);
   font-weight: 800;
@@ -364,14 +365,17 @@ fieldset.field {
 .field > legend {
   margin-bottom: var(--space-s);
   padding: 0;
-  font-family: var(--font-round);
-  font-weight: 800;
 }
 
 .star-picker {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  forced-color-adjust: none;
+}
+
+.star-picker__stars {
+  display: flex;
 }
 
 .star-picker label {
@@ -408,19 +412,19 @@ fieldset.field {
   background: var(--success-soft);
 }
 
-.star {
+.star-picker__star {
   color: var(--star-empty);
   font-size: var(--text-2xl);
   line-height: 1;
   -webkit-text-stroke: 1.5px var(--border);
 }
 
-[aria-invalid="true"] .star {
+[aria-invalid="true"] .star-picker__star {
   -webkit-text-stroke-color: var(--danger);
 }
 
-.star:has(:checked),
-.star:has(~ .star :checked) {
+.star-picker__star:has(:checked),
+.star-picker__star:has(~ .star-picker__star :checked) {
   color: var(--star);
 }
 
