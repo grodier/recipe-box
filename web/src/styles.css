@@ -352,7 +352,7 @@ select {
   font-weight: 600;
 }
 
-:is(input, select, textarea)[aria-invalid="true"] {
+[aria-invalid="true"] {
   border-color: var(--danger);
   background-color: var(--danger-soft);
 }
@@ -418,10 +418,6 @@ fieldset.field {
   font-size: var(--text-2xl);
   line-height: 1;
   -webkit-text-stroke: 1.5px var(--border);
-}
-
-[aria-invalid="true"] .star-picker__star {
-  -webkit-text-stroke-color: var(--danger);
 }
 
 .rate__star--on,
@@ -1243,8 +1239,7 @@ input[type="checkbox"]:checked {
   border-top: 2px dashed var(--line);
 }
 
-/* For an action you may never take. The box is a full tap target; the
-   negative margins give the space back to the line it sits in. */
+/* The negative margin gives back the space the 44px tap target adds to its line. */
 .quiet-link {
   display: inline-flex;
   align-items: center;
@@ -1302,20 +1297,26 @@ details:not([open]) > summary .when-open {
   cursor: pointer;
 }
 
-.others {
+.given-stars {
   margin: 0;
   color: var(--muted);
   overflow-wrap: anywhere;
 }
 
-.others__groups {
+/* The tap target reaches down only: just above it are the stars you tap. */
+.given-stars .quiet-link {
+  align-items: flex-start;
+  margin-block: 0 -1.25rem;
+}
+
+.given-stars__groups {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: var(--space-xs) var(--space-m);
   margin: var(--space-s) 0 0;
 }
 
-.others__groups dd {
+.given-stars__groups dd {
   margin: 0;
 }
 
@@ -1325,21 +1326,11 @@ details:not([open]) > summary .when-open {
   list-style: none;
 }
 
-.notes > li {
-  padding: var(--space-m) 0;
-}
-
 .notes > li + li,
 .notes__more {
+  margin-top: var(--space-m);
+  padding-top: var(--space-m);
   border-top: 2px dashed var(--line);
-}
-
-.notes > li:first-child {
-  padding-top: 0;
-}
-
-.notes:last-child > li:last-child {
-  padding-bottom: 0;
 }
 
 .notes p {
@@ -1367,6 +1358,7 @@ details:not([open]) > summary .when-open {
 }
 
 .notes__add::before {
+  content: "+";
   content: "+" / "";
   display: grid;
   place-items: center;
@@ -1381,10 +1373,6 @@ details:not([open]) > summary .when-open {
   text-decoration: underline;
 }
 
-.notes__more > summary {
-  padding-top: var(--space-m);
-}
-
 /* Browsers that can't lay out details as a column leave the summary on top. */
 .notes__more[open] {
   display: flex;
@@ -1396,6 +1384,7 @@ details:not([open]) > summary .when-open {
 }
 
 .notes__more > .notes {
-  padding: var(--space-m) 0;
+  margin-bottom: var(--space-m);
+  padding-bottom: var(--space-m);
   border-bottom: 2px dashed var(--line);
 }

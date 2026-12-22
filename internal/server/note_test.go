@@ -124,22 +124,57 @@ func TestChangingSomeoneElsesNoteIsRefused(t *testing.T) {
 
 func TestANoteAddedOnAnotherDeviceIsntReplacedUnseen(t *testing.T) {
 	b := signedUp(t, "George")
-	path := b.logCook(t, b.postRecipe(t, "self", "Dal", ""), nil)
-	phone, laptop := b.get(path+"/note").filled(t), b.get(path+"/note").filled(t)
-	b.post(path+"/note", with(phone, url.Values{"note": {"Best yet."}})).wantAt(t, path)
+	dal := b.postRecipe(t, "self", "Dal", "")
+	for _, logged := range []url.Values{nil, {"stars": {"4"}}, {"note": {"Resting."}}} {
+		path := b.logCook(t, dal, logged)
+		phone, laptop := b.get(path+"/note").filled(t), b.get(path+"/note").filled(t)
+		b.post(path+"/note", with(phone, url.Values{"note": {"Best yet.\r\nReally."}})).wantAt(t, path)
 
-	b.post(path+"/note", laptop).wantAt(t, path)
-	if got, want := notes(t, b.get(path)), "Best yet. George (you) Edit your note"; got != want {
-		t.Errorf("saving the older, empty form left %q, want the note kept: %q", got, want)
+		for _, typed := range []string{"", "Too salty."} {
+			p := b.post(path+"/note", with(laptop, url.Values{"note": {typed}}))
+			if p.status != http.StatusConflict {
+				t.Fatalf("logged with %v, saving %q landed on %s with %d, want the form again with 409", logged, typed, p.path, p.status)
+			}
+			p.wantText(t, "Your note has changed since you opened this page. Save again to replace it with this one.")
+			if got, want := notes(t, b.get(path)), "Best yet. Really. George (you) Edit your note"; got != want {
+				t.Errorf("logged with %v, saving %q left %q, want the note kept: %q", logged, typed, got, want)
+			}
+			if typed == "" {
+				continue
+			}
+			saved := b.post(path+"/note", p.filled(t))
+			if got, want := notes(t, saved), "Too salty. George (you) Edit your note"; got != want {
+				t.Errorf("logged with %v, after saving again the cook shows %q, want %q", logged, got, want)
+			}
+		}
 	}
-	p := b.post(path+"/note", with(laptop, url.Values{"note": {"Too salty."}}))
-	if p.status != http.StatusConflict {
-		t.Fatalf("landed on %s with %d, want the form again with 409", p.path, p.status)
+}
+
+func TestRatingWhileWritingANoteKeepsBoth(t *testing.T) {
+	b := signedUp(t, "George")
+	path := b.logCook(t, b.postRecipe(t, "self", "Dal", ""), nil)
+	form := b.get(path + "/note").filled(t)
+	b.tapStar(t, path, 4)
+	saved := b.post(path+"/note", with(form, url.Values{"note": {"Too salty."}}))
+	saved.wantAt(t, path)
+	if got, want := stars(t, saved), "1 star 2 stars 3 stars Clear your 4 stars 5 stars Yours"; got != want {
+		t.Errorf("the stars say %q, want %q", got, want)
 	}
-	p.wantText(t, "You've added to this cook since you opened this page. Save again, and this replaces any note you already have.")
-	saved := b.post(path+"/note", p.filled(t))
 	if got, want := notes(t, saved), "Too salty. George (you) Edit your note"; got != want {
-		t.Errorf("after saving again the cook shows %q, want %q", got, want)
+		t.Errorf("the notes say %q, want %q", got, want)
+	}
+}
+
+func TestANoteSavedWithPlainLineBreaksCanBeEdited(t *testing.T) {
+	b := signedUp(t, "George")
+	path := b.logCook(t, b.postRecipe(t, "self", "Dal", ""), nil)
+	b.post(path+"/note", with(b.get(path+"/note").filled(t), url.Values{"note": {"Used thighs.\nDoubled garlic."}}))
+	form := b.get(path + "/note").filled(t)
+	form.Set("opened_with", strings.ReplaceAll(form.Get("opened_with"), "\n", "\r\n"))
+	saved := b.post(path+"/note", with(form, url.Values{"note": {"Used thighs."}}))
+	saved.wantAt(t, path)
+	if got, want := notes(t, saved), "Used thighs. George (you) Edit your note"; got != want {
+		t.Errorf("the notes say %q, want %q", got, want)
 	}
 }
 
@@ -183,29 +218,6 @@ func cookWithOthers(t *testing.T, others int, reaction func(n int) cook.Reaction
 		}
 	}
 	return george, path
-}
-
-type otherTapSavedFirst struct{ CookStore }
-
-func (s otherTapSavedFirst) SaveNote(ctx context.Context, r cook.Reaction) error {
-	if err := s.CookStore.SaveNote(ctx, r); err != nil {
-		return err
-	}
-	return cook.ErrAlreadyReacted
-}
-
-func TestADoubleTapOnSaveGoesBackToTheCook(t *testing.T) {
-	email := newEmail(t)
-	b := newBrowserWith(t, Config{Env: "development", SignupEmails: email},
-		browserOptions{cooks: func(s CookStore) CookStore { return otherTapSavedFirst{s} }})
-	b.post("/signup", url.Values{"name": {"George"}, "email": {email}, "password": {pw}})
-	path := b.logCook(t, b.postRecipe(t, "self", "Dal", ""), nil)
-
-	saved := b.post(path+"/note", with(b.get(path+"/note").filled(t), url.Values{"note": {"Too salty."}}))
-	saved.wantAt(t, path)
-	if got, want := notes(t, saved), "Too salty. George (you) Edit your note"; got != want {
-		t.Errorf("the cook shows %q, want %q", got, want)
-	}
 }
 
 func TestALongNoteIsRefusedAndKept(t *testing.T) {

@@ -94,8 +94,7 @@ func (s *CookStore) list(ctx context.Context, where string, args ...any) ([]cook
 	return cooks, nil
 }
 
-// SaveStars sets r.AuthorID's stars on the cook and leaves their note alone.
-// 0 stars clears them.
+// SaveStars leaves the author's note alone, and 0 clears their stars.
 func (s *CookStore) SaveStars(ctx context.Context, r cook.Reaction) error {
 	if r.Stars == 0 {
 		_, err := s.DB.ExecContext(ctx, `
@@ -123,20 +122,19 @@ func (s *CookStore) SaveStars(ctx context.Context, r cook.Reaction) error {
 	return nil
 }
 
-// SaveNote sets the note on the reaction r.TID and leaves its stars alone.
-// An empty note removes it.
+// SaveNote leaves the author's stars alone, and "" clears their note.
 func (s *CookStore) SaveNote(ctx context.Context, r cook.Reaction) error {
 	if r.Note == "" {
 		_, err := s.DB.ExecContext(ctx, `
 			WITH emptied AS (
 				DELETE FROM reactions
-				WHERE space_id = $1 AND tid = $2 AND author_id = $3 AND stars IS NULL
+				WHERE space_id = $1 AND cook_tid = $2 AND author_id = $3 AND stars IS NULL
 			)
 			UPDATE reactions SET note = NULL
-			WHERE space_id = $1 AND tid = $2 AND author_id = $3 AND stars IS NOT NULL`,
-			r.SpaceID, r.TID, r.AuthorID)
+			WHERE space_id = $1 AND cook_tid = $2 AND author_id = $3 AND stars IS NOT NULL`,
+			r.SpaceID, r.CookTID, r.AuthorID)
 		if err != nil {
-			return fmt.Errorf("remove note: %w", err)
+			return fmt.Errorf("clear note: %w", err)
 		}
 		return nil
 	}
@@ -147,8 +145,13 @@ func (s *CookStore) SaveNote(ctx context.Context, r cook.Reaction) error {
 		DO UPDATE SET note = EXCLUDED.note
 		WHERE reactions.author_id = EXCLUDED.author_id AND reactions.cook_tid = EXCLUDED.cook_tid`,
 		r.SpaceID, r.TID, r.AuthorID, r.CookTID, r.Note)
+	// Why: the author tapped a star after opening the form, or tapped Save
+	// twice, so their reaction has its own TID by now.
 	if e := pq.As(err, pqerror.UniqueViolation); e != nil && e.Constraint == "one_reaction_per_person_on_a_cook" {
-		return cook.ErrAlreadyReacted
+		res, err = s.DB.ExecContext(ctx, `
+			UPDATE reactions SET note = $4
+			WHERE space_id = $1 AND cook_tid = $2 AND author_id = $3`,
+			r.SpaceID, r.CookTID, r.AuthorID, r.Note)
 	}
 	if err != nil {
 		return fmt.Errorf("save note: %w", err)

@@ -17,8 +17,8 @@ func (s *Server) starsFormHandler(w http.ResponseWriter, r *http.Request) {
 		formError(w, err)
 		return
 	}
-	stars, err := strconv.Atoi(r.PostForm.Get("stars"))
-	if err != nil || stars < 0 || stars > 5 {
+	stars, ok := sentStars(r)
+	if !ok {
 		http.Error(w, "That form couldn't be read.", http.StatusBadRequest)
 		return
 	}
@@ -46,7 +46,11 @@ func (s *Server) starsFormHandler(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, cookPath(sp.Key, id), http.StatusSeeOther)
 }
 
-// OthersStars is every reaction with stars but yours.
+func sentStars(r *http.Request) (stars int, ok bool) {
+	stars, err := strconv.Atoi(r.PostForm.Get("stars"))
+	return stars, err == nil && stars >= 0 && stars <= 5
+}
+
 func (p cookPage) OthersStars() []cook.Reaction {
 	var others []cook.Reaction
 	for _, r := range p.Reactions {
@@ -68,10 +72,9 @@ type starGroup struct {
 	Names string
 }
 
-// StarSummary is nil while four or fewer other people have rated the cook:
-// their names fit on a line, and an average of so few hides who disagrees.
 func (p cookPage) StarSummary() *starSummary {
 	rated := p.OthersStars()
+	// Why: four names fit on a line, and an average of so few hides who disagrees.
 	if len(rated) <= 4 {
 		return nil
 	}

@@ -4,7 +4,7 @@ The look is prototype K, "Picnic on the fridge door". It is a starting point and
 
 ## Colour jobs
 
-- Fridge cream: the page. Notepaper: plates, cards, the top bar, and every button but one.
+- Fridge cream: the page. Notepaper: plates, cards, the top bar, and buttons (rule 1).
 - Powder blue, speckled: the one main button per screen, cook dates and avatars.
 - Camp green: where you are and what's done. Never a button.
 - Tomato: section labels only.

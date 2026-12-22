@@ -11,8 +11,9 @@ import (
 )
 
 type noteForm struct {
-	TID  tid.TID
-	Note string
+	TID        tid.TID
+	Note       string
+	OpenedWith string
 	validator.Validator
 }
 
@@ -34,7 +35,7 @@ func (s *Server) noteHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	yours := page.YourReaction()
-	page.Form = noteForm{TID: yours.TID, Note: yours.Note}
+	page.Form = noteForm{TID: yours.TID, Note: yours.Note, OpenedWith: yours.Note}
 	if yours.TID == "" {
 		page.Form.TID = tid.New()
 	}
@@ -61,11 +62,19 @@ func (s *Server) noteFormHandler(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	page.Form = noteForm{TID: id, Note: strings.TrimSpace(r.PostForm.Get("note"))}
+	page.Form = noteForm{TID: id, Note: strings.TrimSpace(r.PostForm.Get("note")), OpenedWith: r.PostForm.Get("opened_with")}
 	form := &page.Form
 	checkNote(&form.Validator, form.Note)
 	if !form.Valid() {
 		s.render(w, r, http.StatusUnprocessableEntity, "note.html", page)
+		return
+	}
+	// Why: a note saved on another device since would be replaced unseen. When
+	// it's the same as this one, it's a double tap, already saved.
+	if saved := page.YourReaction().Note; !sameText(saved, form.OpenedWith) && !sameText(saved, form.Note) {
+		form.OpenedWith = saved
+		form.AddNonFieldError("Your note has changed since you opened this page. Save again to replace it with this one.")
+		s.render(w, r, http.StatusConflict, "note.html", page)
 		return
 	}
 
@@ -76,28 +85,16 @@ func (s *Server) noteFormHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "You can only change your own note.", http.StatusForbidden)
 		return
 	}
-	if errors.Is(err, cook.ErrAlreadyReacted) {
-		page.Reactions, err = s.cooks.ListReactions(r.Context(), page.Space.ID, page.Cook.TID)
-		if err != nil {
-			s.serverError(w, r, err)
-			return
-		}
-		// Why: the same TID is a double tap, already saved. A different one is an
-		// old form, and saving it could replace a note you can't see from here.
-		if yours := page.YourReaction(); yours.TID != id {
-			if yours.TID != "" {
-				form.TID = yours.TID
-			}
-			form.AddNonFieldError("You've added to this cook since you opened this page. Save again, and this replaces any note you already have.")
-			s.render(w, r, http.StatusConflict, "note.html", page)
-			return
-		}
-	}
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
 	http.Redirect(w, r, cookPath(page.Space.Key, page.Cook.TID), http.StatusSeeOther)
+}
+
+// Why: browsers send every line break as \r\n, however it was saved.
+func sameText(a, b string) bool {
+	return strings.ReplaceAll(a, "\r\n", "\n") == strings.ReplaceAll(b, "\r\n", "\n")
 }
 
 func checkNote(v *validator.Validator, note string) {
@@ -106,8 +103,6 @@ func checkNote(v *validator.Validator, note string) {
 
 type cookNotes struct{ First, More []cook.Reaction }
 
-// Notes puts yours first. When there are more than four, it splits them after
-// the third, so a long list doesn't fill the page and "more" is never just one.
 func (p cookPage) Notes() cookNotes {
 	var notes []cook.Reaction
 	if yours := p.YourReaction(); yours.Note != "" {
@@ -118,6 +113,7 @@ func (p cookPage) Notes() cookNotes {
 			notes = append(notes, r)
 		}
 	}
+	// Why: showing four but splitting at three means "more" is never just one.
 	if len(notes) <= 4 {
 		return cookNotes{First: notes}
 	}

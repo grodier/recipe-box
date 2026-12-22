@@ -76,10 +76,14 @@ func TestADoubleTapOnAStarSavesItOnce(t *testing.T) {
 
 func TestStarsOutsideOneToFiveAreRefused(t *testing.T) {
 	b := signedUp(t, "George")
-	path := b.logCook(t, b.postRecipe(t, "self", "Dal", ""), nil)
+	dal := b.postRecipe(t, "self", "Dal", "")
+	path := b.logCook(t, dal, nil)
+	form := b.openLogCook(t, dal).filled(t)
 	for _, value := range []string{"-1", "6", "x", ""} {
-		if status, _ := b.unfollowed(http.MethodPost, path+"/stars", url.Values{"stars": {value}}); status != http.StatusBadRequest {
-			t.Errorf("stars=%q gets %d, want 400", value, status)
+		for _, to := range []string{path + "/stars", "/cooks/new"} {
+			if status, _ := b.unfollowed(http.MethodPost, to, with(form, url.Values{"stars": {value}})); status != http.StatusBadRequest {
+				t.Errorf("stars=%q to %s gets %d, want 400", value, to, status)
+			}
 		}
 	}
 }

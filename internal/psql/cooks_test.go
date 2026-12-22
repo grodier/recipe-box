@@ -222,21 +222,12 @@ func TestReactionRules(t *testing.T) {
 		t.Errorf("neither stars nor a note: error = %v, want reaction_has_stars_or_a_note refused", e)
 	}
 
-	second, notAlexs, moved := georges, georges, georges
-	second.TID = tid.New()
+	notAlexs, moved := georges, georges
 	notAlexs.AuthorID, notAlexs.Note = alex, "Awful."
 	moved.CookTID = soup
-	for _, tt := range []struct {
-		name string
-		r    cook.Reaction
-		want error
-	}{
-		{"a second reaction by George", second, cook.ErrAlreadyReacted},
-		{"George's note saved by Alex", notAlexs, cook.ErrNotYourReaction},
-		{"a note moved to another cook", moved, cook.ErrNotYourReaction},
-	} {
-		if err := store.SaveNote(ctx, tt.r); !errors.Is(err, tt.want) {
-			t.Errorf("%s: error = %v, want %v", tt.name, err, tt.want)
+	for name, r := range map[string]cook.Reaction{"George's note saved by Alex": notAlexs, "a note moved to another cook": moved} {
+		if err := store.SaveNote(ctx, r); !errors.Is(err, cook.ErrNotYourReaction) {
+			t.Errorf("%s: error = %v, want ErrNotYourReaction", name, err)
 		}
 	}
 }
@@ -312,6 +303,38 @@ func TestStarsAndNotesAreSavedAndClearedSeparately(t *testing.T) {
 	}
 	if got, err := store.ListReactions(ctx, kitchen, id); err != nil || !reflect.DeepEqual(got, []cook.Reaction{alexs}) {
 		t.Errorf("after clearing stars that had no note: ListReactions() = %+v, %v, want only Alex's", got, err)
+	}
+}
+
+func TestTappingSaveManyTimesAtOnceSavesOneReaction(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	store := &CookStore{DB: psqltest.NewDB(t)}
+	george, personal := newMember(t, "George")
+	id := tid.New()
+	dal := recipe.Recipe{SpaceID: personal.ID, TID: id, AuthorID: george, Title: "Dal"}
+	if err := store.Create(ctx, cook.Cook{SpaceID: personal.ID, TID: id, AuthorID: george, RecipeTID: id, Date: december(17)}, &dal, nil); err != nil {
+		t.Fatal(err)
+	}
+	r := cook.Reaction{SpaceID: personal.ID, TID: tid.New(), AuthorID: george, CookTID: id, Stars: 4, Note: "Too salty."}
+	const taps = 8
+	errs := make([]error, 2*taps)
+	var wg sync.WaitGroup
+	for i := range taps {
+		wg.Go(func() { errs[i] = store.SaveNote(ctx, r) })
+		wg.Go(func() {
+			tapped := r
+			tapped.TID = tid.New()
+			errs[taps+i] = store.SaveStars(ctx, tapped)
+		})
+	}
+	wg.Wait()
+	if err := errors.Join(errs...); err != nil {
+		t.Errorf("saving stars and a note at once: %v", err)
+	}
+	got, err := store.ListReactions(ctx, personal.ID, id)
+	if err != nil || len(got) != 1 || got[0].Stars != 4 || got[0].Note != "Too salty." {
+		t.Errorf("ListReactions() = %+v, %v, want one with both", got, err)
 	}
 }
 

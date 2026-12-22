@@ -4,7 +4,6 @@ import (
 	"errors"
 	"net/http"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
@@ -21,7 +20,8 @@ type cookForm struct {
 	RecipeTID   tid.TID
 	Title, Link string
 	Date        string
-	Stars, Note string
+	Stars       int
+	Note        string
 	validator.Validator
 }
 
@@ -72,7 +72,8 @@ func (s *Server) logCookFormHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id, err := tid.Parse(r.PostForm.Get("tid"))
-	if err != nil || r.PostForm.Get("space") == "" {
+	stars, ok := sentStars(r)
+	if err != nil || !ok || r.PostForm.Get("space") == "" {
 		http.Error(w, "That form couldn't be read.", http.StatusBadRequest)
 		return
 	}
@@ -91,7 +92,7 @@ func (s *Server) logCookFormHandler(w http.ResponseWriter, r *http.Request) {
 		Title:     strings.TrimSpace(r.PostForm.Get("title")),
 		Link:      strings.TrimSpace(r.PostForm.Get("link")),
 		Date:      r.PostForm.Get("date"),
-		Stars:     r.PostForm.Get("stars"),
+		Stars:     stars,
 		Note:      strings.TrimSpace(r.PostForm.Get("note")),
 	}
 	form := &page.Form
@@ -152,15 +153,10 @@ func (p *logCookPage) checkForm(now time.Time) (cook.Cook, *recipe.Recipe, *cook
 		SpaceID: p.Space.ID, TID: form.TID, AuthorID: p.Account.ID, RecipeTID: form.RecipeTID, Date: date,
 	}
 	var reaction *cook.Reaction
-	stars := 0
-	if form.Stars != "" {
-		stars, err = strconv.Atoi(form.Stars)
-		form.CheckField(err == nil && stars >= 1 && stars <= 5, "stars", "Pick 1 to 5 stars.")
-	}
 	checkNote(&form.Validator, form.Note)
-	if stars != 0 || form.Note != "" {
+	if form.Stars != 0 || form.Note != "" {
 		reaction = &cook.Reaction{
-			SpaceID: c.SpaceID, TID: c.TID, AuthorID: c.AuthorID, CookTID: c.TID, Stars: stars, Note: form.Note,
+			SpaceID: c.SpaceID, TID: c.TID, AuthorID: c.AuthorID, CookTID: c.TID, Stars: form.Stars, Note: form.Note,
 		}
 	}
 	if form.RecipeTID != "" {
@@ -181,7 +177,6 @@ type cookPage struct {
 	Reactions []cook.Reaction
 }
 
-// YourReaction is empty when you have none.
 func (p cookPage) YourReaction() cook.Reaction {
 	for _, r := range p.Reactions {
 		if r.AuthorID == p.Account.ID {

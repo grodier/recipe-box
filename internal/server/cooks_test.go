@@ -357,7 +357,7 @@ func TestFormsLeaveLogACookOutOfTheTopBar(t *testing.T) {
 		if link := logCookLink(t, b.get(path)); link != "" {
 			t.Errorf("%s has a second blue button, to %s, beside Save", path, link)
 		}
-		blank := url.Values{"space": {"self"}, "shown_space": {"self"}, "tid": {string(tid.New())}}
+		blank := url.Values{"space": {"self"}, "shown_space": {"self"}, "tid": {string(tid.New())}, "stars": {"0"}}
 		again := b.post(path, blank)
 		if again.status != http.StatusUnprocessableEntity {
 			t.Fatalf("a blank %s answers %d, want the form again with 422", path, again.status)
@@ -382,7 +382,6 @@ func TestLogACookFieldErrors(t *testing.T) {
 		{"not a day", "date", url.Values{"date": {"2026-02-30"}}, "Pick the day it was cooked."},
 		{"a future date", "date", url.Values{"date": {time.Now().UTC().AddDate(0, 0, 2).Format(time.DateOnly)}}, "Pick today or an earlier day."},
 		{"a two-digit year", "date", url.Values{"date": {"0026-03-12"}}, "Check the year."},
-		{"six stars", "stars", url.Values{"stars": {"6"}}, "Pick 1 to 5 stars."},
 		{"a long note", "note", url.Values{"stars": {"4"}, "note": {strings.Repeat("a", 2001)}}, "Make your note 2,000 characters or fewer. What you changed, how it turned out."},
 		{"another space's recipe", "recipe", url.Values{"recipe": {strings.TrimPrefix(dal, "/spaces/self/recipes/")}}, "That recipe isn't in this space any more. Pick another."},
 	} {
@@ -435,10 +434,10 @@ func TestLogACookFocusesOnlyTheFirstFieldWithAnError(t *testing.T) {
 	b := signedUp(t, "George")
 	long := strings.Repeat("a", 2001)
 	wrong := with(b.openLogCook(t, "/recipes").filled(t), url.Values{
-		"title": {""}, "link": {"Grandma's dal"}, "date": {""}, "stars": {"6"}, "note": {long},
+		"title": {""}, "link": {"Grandma's dal"}, "date": {""}, "note": {long},
 	})
 	for _, fix := range []struct{ field, value string }{
-		{"title", "Dal"}, {"link", ""}, {"date", "2025-03-12"}, {"stars", "4"}, {"note", ""},
+		{"title", "Dal"}, {"link", ""}, {"date", "2025-03-12"}, {"note", ""},
 	} {
 		focused := findAll(b.post("/cooks/new", wrong).doc(t), func(n *xhtml.Node) bool { return has(n, "autofocus") })
 		if len(focused) != 1 || attr(focused[0], "name") != fix.field {

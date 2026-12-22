@@ -11,12 +11,12 @@
     <span class="hint">{{if $yours}}Yours{{else}}Tap to rate{{end}}</span>
   </form>
   {{- with .StarSummary}}
-  <details class="others">
+  <details class="given-stars">
     <summary>
       <span class="stars"><span class="stars__value">{{.Average}}</span> <span aria-hidden="true">★</span><span class="visually-hidden">stars</span></span>
       from {{.People}} people · <span class="quiet-link"><span class="when-closed">See who</span> <span class="when-open">Hide</span></span>
     </summary>
-    <dl class="others__groups">
+    <dl class="given-stars__groups">
       {{- range .Groups}}
       <dt class="stars"><span class="stars__value">{{.Stars}}</span> <span aria-hidden="true">★</span><span class="visually-hidden">star{{if ne .Stars 1}}s{{end}}</span></dt>
       <dd>{{.Names}}</dd>
@@ -24,7 +24,7 @@
     </dl>
   </details>
   {{- else}}{{with .OthersStars}}
-  <p class="others">
+  <p class="given-stars">
     {{- range $i, $r := .}}{{if $i}} · {{end}}{{.AuthorName}}&nbsp;<span class="stars"><span class="stars__value">{{.Stars}}</span> <span aria-hidden="true">★</span><span class="visually-hidden">star{{if ne .Stars 1}}s{{end}}</span></span>{{end -}}
   </p>
   {{- end}}{{end}}

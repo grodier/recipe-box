@@ -14,6 +14,7 @@
       <p class="alert alert--error" role="alert">{{.}}</p>
       {{end}}
       <input type="hidden" name="tid" value="{{.Form.TID}}" />
+      <input type="hidden" name="opened_with" value="{{.Form.OpenedWith}}" />
       <div class="field">
         <label for="note">Note</label>
         <textarea id="note" name="note" rows="3" maxlength="2000"
