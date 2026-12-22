@@ -320,7 +320,8 @@ type cookRow struct {
 	Reactions  cookReactions
 }
 
-func (c cookRow) Notes() []cook.Reaction {
+func (c cookRow) FirstNotes() []cook.Reaction {
+	c.Reactions.Yours.AuthorName = "You"
 	notes := c.Reactions.Notes()
 	return notes[:min(len(notes), 2)]
 }
@@ -350,7 +351,7 @@ func (s *Server) recipeHandler(w http.ResponseWriter, r *http.Request) {
 	for i, c := range cooks {
 		cookTIDs[i] = c.TID
 	}
-	reactions, err := s.cooks.ListReactions(r.Context(), page.Space.ID, cookTIDs...)
+	reactions, err := s.cooks.ListReactions(r.Context(), page.Space.ID, cookTIDs)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
@@ -368,14 +369,14 @@ func (s *Server) recipeHandler(w http.ResponseWriter, r *http.Request) {
 			Reactions: newCookReactions(byCook[c.TID], page.Account.ID),
 		}
 	}
-	averageStars, ratingCount := averageStars(reactions)
+	average, ratingCount := averageStars(reactions)
 	countText, lastText := cookedText(rec.CookCount, shownDate(rec.LastCooked, now))
 	s.render(w, r, http.StatusOK, "recipe.html", recipePage{
 		appPage:        page,
 		Recipe:         rec,
 		Site:           site(rec.Link),
 		AddedDate:      shownDate(rec.CreatedAt.UTC(), now),
-		AverageStars:   averageStars,
+		AverageStars:   average,
 		RatingCount:    ratingCount,
 		CookCountText:  countText,
 		LastCookedText: lastText,

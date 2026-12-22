@@ -208,7 +208,7 @@ func (s *Server) newCookPage(r *http.Request, at navPlace) (cookPage, error) {
 	if err != nil {
 		return cookPage{}, err
 	}
-	reactions, err := s.cooks.ListReactions(r.Context(), page.Space.ID, id)
+	reactions, err := s.cooks.ListReactions(r.Context(), page.Space.ID, []tid.TID{id})
 	page.Reactions = newCookReactions(reactions, page.Account.ID)
 	page.Date = page.Cook.Date.Format("Monday ") + shownDate(page.Cook.Date, time.Now().UTC())
 	return page, err

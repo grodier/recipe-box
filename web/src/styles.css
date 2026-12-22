@@ -785,19 +785,20 @@ input[type="checkbox"]:checked {
   gap: var(--space-s);
 }
 
-.cook-row__note-text {
+.cook-row__note-text,
+.cook-row__by {
   overflow: hidden;
-  color: var(--text);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.cook-row__note-text {
+  color: var(--text);
 }
 
 .cook-row__by {
   flex: none;
   max-width: 40%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .rows a.rows__new {

@@ -83,7 +83,7 @@ type starGroup struct {
 }
 
 func (c cookReactions) StarSummary() *starSummary {
-	// Why: four names fit on a line, and an average of so few hides who disagrees.
+	// Why: an average of so few hides who disagrees.
 	if len(c.OthersStars()) <= 4 {
 		return nil
 	}

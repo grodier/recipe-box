@@ -166,7 +166,7 @@ func (s *CookStore) SaveNote(ctx context.Context, r cook.Reaction) error {
 	return nil
 }
 
-func (s *CookStore) ListReactions(ctx context.Context, spaceID string, cookTIDs ...tid.TID) ([]cook.Reaction, error) {
+func (s *CookStore) ListReactions(ctx context.Context, spaceID string, cookTIDs []tid.TID) ([]cook.Reaction, error) {
 	rows, err := s.DB.QueryContext(ctx, `
 		SELECT r.space_id, r.tid, r.author_id, a.name, r.cook_tid, r.stars, r.note
 		FROM reactions r
