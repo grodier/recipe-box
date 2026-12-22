@@ -71,6 +71,17 @@ func with(values url.Values, changes url.Values) url.Values {
 	return values
 }
 
+func savedCookLink(t *testing.T, p page) string {
+	t.Helper()
+	message := find(p.doc(t), func(n *xhtml.Node) bool {
+		return attr(n, "role") == "status" && strings.HasPrefix(textOf(n), "Cook saved.")
+	})
+	if message == nil {
+		return ""
+	}
+	return attr(find(message, tag("a")), "href")
+}
+
 func menu(t *testing.T, p page, name string) []string {
 	t.Helper()
 	field := find(p.doc(t), func(n *xhtml.Node) bool { return n.Data == "select" && attr(n, "name") == name })
@@ -215,7 +226,11 @@ func TestSavingTheSameCookFormTwiceMakesOneCookAndOneRecipe(t *testing.T) {
 	b := signedUp(t, "George")
 	values := with(b.openLogCook(t, "/recipes").filled(t), url.Values{"title": {"Dal"}})
 	for range 2 {
-		b.post("/cooks/new", values).wantAt(t, "/recipes")
+		p := b.post("/cooks/new", values)
+		p.wantAt(t, "/recipes")
+		if got, want := savedCookLink(t, p), "/spaces/self/cooks/"+values.Get("tid"); got != want {
+			t.Errorf("Cook saved links to %q, want %q", got, want)
+		}
 	}
 	if rows := listed(t, b.get("/recipes")); len(rows) != 1 || !strings.Contains(rows[0], " Dal No stars No link cooked once · ") {
 		t.Errorf("saving the form twice leaves %q on Recipes, want one dal, cooked once", rows)
@@ -349,6 +364,12 @@ func TestLogACookGoesBackWhereItWasOpened(t *testing.T) {
 		}
 		if _, to := b.unfollowed(http.MethodPost, "/cooks/new", values); to != tt.from {
 			t.Errorf("from %s, Save goes to %q", tt.from, to)
+		}
+		if got, want := savedCookLink(t, b.get(tt.from)), "/spaces/"+tt.space+"/cooks/"+values.Get("tid"); got != want {
+			t.Errorf("back on %s, Cook saved links to %q, want the new cook %q", tt.from, got, want)
+		}
+		if got := savedCookLink(t, b.get(tt.from)); got != "" {
+			t.Errorf("%s still says Cook saved when opened again", tt.from)
 		}
 	}
 

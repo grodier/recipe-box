@@ -12,7 +12,7 @@ type settingsPage struct {
 }
 
 func (s *Server) settingsHandler(w http.ResponseWriter, r *http.Request) {
-	page := newAppPage(r, pageAt(navSettings))
+	page := s.newAppPage(r, pageAt(navSettings))
 	spaces, err := s.spaces.List(r.Context(), page.Account.ID)
 	if err != nil {
 		s.serverError(w, r, err)

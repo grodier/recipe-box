@@ -12,6 +12,7 @@
       <span class="topbar__name">{{.Account.Name}}</span><span class="visually-hidden">: spaces and settings</span>
     </a>
   </header>
+  {{with .SavedCookPath}}<p class="alert alert--success" role="status">Cook saved. <a href="{{.}}">See the cook</a></p>{{end}}
 {{end}}
 
 {{define "tabbar"}}

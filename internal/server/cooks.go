@@ -51,7 +51,7 @@ func (s *Server) newLogCookPage(r *http.Request, from, spaceKey string) (logCook
 	if err != nil {
 		return logCookPage{}, err
 	}
-	page := logCookPage{appPage: newAppPage(r, formUnder(opened.nav)), From: opened, Spaces: spaces}
+	page := logCookPage{appPage: s.newAppPage(r, formUnder(opened.nav)), From: opened, Spaces: spaces}
 	page.Space = opened.space
 	if spaceKey != "" {
 		page.Space, err = findSpace(spaces, spaceKey)
@@ -145,7 +145,7 @@ func (s *Server) logCookFormHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		// Why: a double tap or a retry sends the same form twice.
 		if err == nil && saved.AuthorID == page.Account.ID {
-			http.Redirect(w, r, page.From.Path, http.StatusSeeOther)
+			s.backWithCookSaved(w, r, page)
 			return
 		}
 		form.TID = tid.New()
@@ -157,6 +157,11 @@ func (s *Server) logCookFormHandler(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
+	s.backWithCookSaved(w, r, page)
+}
+
+func (s *Server) backWithCookSaved(w http.ResponseWriter, r *http.Request, page logCookPage) {
+	s.sessions.Put(r.Context(), sessionSavedCook, cookPath(page.Space.Key, page.Form.TID))
 	http.Redirect(w, r, page.From.Path, http.StatusSeeOther)
 }
 
@@ -192,7 +197,7 @@ type cookPage struct {
 }
 
 func (s *Server) cookHandler(w http.ResponseWriter, r *http.Request) {
-	page := cookPage{appPage: newAppPage(r, pageUnder(navRecipes))}
+	page := cookPage{appPage: s.newAppPage(r, pageUnder(navRecipes))}
 	id, err := tid.Parse(chi.URLParam(r, "tid"))
 	if err != nil {
 		http.NotFound(w, r)

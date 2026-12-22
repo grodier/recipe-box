@@ -7,6 +7,6 @@ func (s *Server) comingSoon(link navLink, name string) http.HandlerFunc {
 		s.render(w, r, http.StatusOK, "coming_soon.html", struct {
 			appPage
 			Name string
-		}{newAppPage(r, pageAt(link)), name})
+		}{s.newAppPage(r, pageAt(link)), name})
 	}
 }

@@ -8,6 +8,8 @@ import (
 	"github.com/grodier/recipe-box/internal/space"
 )
 
+const sessionSavedCook = "saved_cook_path"
+
 type navLink string
 
 const (
@@ -28,15 +30,22 @@ func pageUnder(l navLink) navPlace { return navPlace{link: l, under: true} }
 func formUnder(l navLink) navPlace { return navPlace{link: l, under: true, form: true} }
 
 type appPage struct {
-	Account account.Account
-	Space   space.Space
-	Address string
-	nav     navPlace
+	Account       account.Account
+	Space         space.Space
+	Address       string
+	SavedCookPath string
+	nav           navPlace
 }
 
-func newAppPage(r *http.Request, at navPlace) appPage {
+func (s *Server) newAppPage(r *http.Request, at navPlace) appPage {
 	a, _ := currentAccount(r)
-	return appPage{Account: a, Space: currentSpace(r), Address: r.URL.RequestURI(), nav: at}
+	return appPage{
+		Account:       a,
+		Space:         currentSpace(r),
+		Address:       r.URL.RequestURI(),
+		SavedCookPath: s.sessions.PopString(r.Context(), sessionSavedCook),
+		nav:           at,
+	}
 }
 
 func (p appPage) IsForm() bool { return p.nav.form }

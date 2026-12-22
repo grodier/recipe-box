@@ -47,7 +47,7 @@ type recipeRow struct {
 }
 
 func (s *Server) recipesHandler(w http.ResponseWriter, r *http.Request) {
-	page := newAppPage(r, pageAt(navRecipes))
+	page := s.newAppPage(r, pageAt(navRecipes))
 	spaces, err := s.spaces.List(r.Context(), page.Account.ID)
 	if err != nil {
 		s.serverError(w, r, err)
@@ -160,7 +160,7 @@ type addRecipePage struct {
 }
 
 func (s *Server) addRecipeHandler(w http.ResponseWriter, r *http.Request) {
-	page := addRecipePage{appPage: newAppPage(r, formUnder(navRecipes))}
+	page := addRecipePage{appPage: s.newAppPage(r, formUnder(navRecipes))}
 	var err error
 	page.Spaces, err = s.spaces.List(r.Context(), page.Account.ID)
 	if err != nil {
@@ -178,7 +178,7 @@ func (s *Server) addRecipeHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) addRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
-	page := addRecipePage{appPage: newAppPage(r, formUnder(navRecipes))}
+	page := addRecipePage{appPage: s.newAppPage(r, formUnder(navRecipes))}
 	if err := parseForm(w, r); err != nil {
 		formError(w, err)
 		return
@@ -317,7 +317,7 @@ type cookRow struct {
 }
 
 func (s *Server) recipeHandler(w http.ResponseWriter, r *http.Request) {
-	page := newAppPage(r, pageUnder(navRecipes))
+	page := s.newAppPage(r, pageUnder(navRecipes))
 	id, err := tid.Parse(chi.URLParam(r, "tid"))
 	if err != nil {
 		http.NotFound(w, r)

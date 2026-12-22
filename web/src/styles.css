@@ -268,6 +268,13 @@ a:hover {
   background: var(--success-soft);
 }
 
+.page--app > .alert {
+  box-sizing: border-box;
+  width: calc(100% - 2 * var(--space-l));
+  max-width: calc(var(--measure) - 2 * var(--space-l));
+  margin: var(--space-l) auto 0;
+}
+
 .typed {
   overflow-wrap: anywhere;
   white-space: pre-line;
@@ -741,6 +748,11 @@ input[type="checkbox"]:checked {
   .page--app > main {
     max-width: var(--column);
     padding: var(--space-2xl) var(--space-2xl) var(--space-3xl);
+  }
+
+  .page--app > .alert {
+    width: calc(100% - 2 * var(--space-2xl));
+    max-width: calc(var(--column) - 2 * var(--space-2xl));
   }
 
   .page--app > .tabbar {

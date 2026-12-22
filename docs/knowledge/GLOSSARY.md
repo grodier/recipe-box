@@ -16,7 +16,7 @@
 - **Discover**: the third tab: new articles from food sites the app follows (#103). Not in code yet.
 - **Settings**: your page, opened from your avatar: your spaces, "New shared space", password and Log out. Not "profile" or "account page". `/settings`.
 - **Invite**: a single-use link, valid 7 days, that joins a person to a shared space. It lets them sign up even if their email isn't on the sign-up list. Not in code yet.
-- **Author**: the member who created a record. Every record has one, and only its author edits or deletes it. Shown as "added by". `recipe.Recipe.AuthorID`; the database requires the author to be a member of the record's space.
+- **Author**: the member who created a record. Every record has one, and only its author edits or deletes it. A recipe shows it as "added by"; a cook doesn't show it. `recipe.Recipe.AuthorID`; the database requires the author to be a member of the record's space.
 - **TID**: atproto timestamp ID, 13 characters, made by the client when a record is created. Identifies a record together with its author and record type, never alone. Not a DID. `tid.TID`.
 - **DID**: atproto account ID, linked to an account when atproto sign-in arrives. Not a TID. Not in code yet.
 - **Account**: one person's login: a name and one or more sign-in methods. Its ID is internal, never shown. A member is an account in a space. Not a "user" or "profile". `account.Account`, the `accounts` table.
