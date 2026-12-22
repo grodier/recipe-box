@@ -5,11 +5,13 @@ import (
 	"maps"
 	"net/http"
 	"net/url"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/grodier/recipe-box/internal/account"
 	"github.com/grodier/recipe-box/internal/cook"
 	"github.com/grodier/recipe-box/internal/psql/psqltest"
 	"github.com/grodier/recipe-box/internal/recipe"
@@ -42,9 +44,6 @@ func (p page) filled(t *testing.T) url.Values {
 	t.Helper()
 	values := url.Values{}
 	form := find(find(p.doc(t), tag("main")), tag("form"))
-	has := func(n *xhtml.Node, key string) bool {
-		return slices.ContainsFunc(n.Attr, func(a xhtml.Attribute) bool { return a.Key == key })
-	}
 	for _, n := range findAll(form, func(n *xhtml.Node) bool { return attr(n, "name") != "" }) {
 		name := attr(n, "name")
 		switch {
@@ -128,7 +127,9 @@ func TestLogACookFromARecipesPage(t *testing.T) {
 	if got := menu(t, form, "space"); got != nil {
 		t.Errorf("from a recipe's page the form offers other spaces: %q", got)
 	}
-	form.wantText(t, "Chicken thighs with lemon")
+	if text := form.mainText(t); !strings.HasPrefix(text, "Log a cook Recipe Chicken thighs with lemon Space Rodier kitchen Date") {
+		t.Errorf("the form shows %q, want the recipe and its space as fixed text", text)
+	}
 	if href, text := backLink(t, form); href != chicken || text != "Chicken thighs with lemon" {
 		t.Errorf("the form's back link is %q to %q, want the recipe", text, href)
 	}
@@ -161,9 +162,9 @@ func TestLogACookFromARecipesPage(t *testing.T) {
 
 	p := b.get(links[0])
 	p.wantAt(t, links[0])
-	p.wantText(t, "Chicken thighs with lemon")
-	p.wantText(t, "Wednesday 12 March 2025")
-	p.wantText(t, "Cooked by George and Alex in Rodier kitchen")
+	if got, want := p.mainText(t), "Wednesday 12 March 2025 Chicken thighs with lemon · cooked by George and Alex in Rodier kitchen Changes Used thighs. Doubled garlic."; got != want {
+		t.Errorf("the cook's page says %q, want %q", got, want)
+	}
 	p.wantText(t, "Used thighs.\nDoubled garlic.")
 }
 
@@ -213,16 +214,8 @@ func TestSavingTheSameCookFormTwiceMakesOneCookAndOneRecipe(t *testing.T) {
 	for range 2 {
 		b.post("/cooks/new", values).wantAt(t, "/recipes")
 	}
-	db := psqltest.NewDB(t)
-	for _, table := range []string{"cooks", "recipes"} {
-		var n int
-		err := db.QueryRow(`SELECT count(*) FROM `+table+` WHERE author_id = (SELECT author_id FROM cooks WHERE tid = $1)`, values.Get("tid")).Scan(&n)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if n != 1 {
-			t.Errorf("saving the form twice left %d %s, want 1", n, table)
-		}
+	if rows := listed(t, b.get("/recipes")); len(rows) != 1 || !strings.Contains(rows[0], " Dal No stars No link cooked once · ") {
+		t.Errorf("saving the form twice leaves %q on Recipes, want one dal, cooked once", rows)
 	}
 }
 
@@ -249,10 +242,21 @@ func TestChangingSpaceShowsItsRecipesAndMembersBeforeSaving(t *testing.T) {
 	if got, want := menu(t, form, "recipe"), []string{"A new recipe…", "My dal"}; !slices.Equal(got, want) {
 		t.Fatalf("the recipe menu offers %q, want Personal's, the default space: %q", got, want)
 	}
+	if got, want := form.description(t, "space"), "Changes the recipes and people below."; got != want {
+		t.Errorf("the Space field is described as %q, want %q", got, want)
+	}
+	if !has(form.field(t, "space"), "data-submit-on-change") {
+		t.Error("the Space field isn't marked for the script that sends the form when it changes")
+	}
 	values := with(form.filled(t), url.Values{"space": {kitchen}, "date": {"2025-03-12"}, "changes": {"Doubled garlic."}})
 	again := b.post("/cooks/new", values)
 	again.wantAt(t, "/cooks/new")
-	again.wantText(t, "Showing Rodier kitchen's recipes and members. Not saved yet.")
+	if got, want := again.description(t, "space"), "Showing Rodier kitchen's recipes and members. Not saved yet. Changes the recipes and people below."; got != want {
+		t.Errorf("after changing space, the Space field is described as %q, want %q", got, want)
+	}
+	if !has(again.field(t, "space"), "autofocus") {
+		t.Error("after changing space, the Space field isn't focused again")
+	}
 	if got, want := menu(t, again, "recipe"), []string{"A new recipe…", "Kitchen noodles"}; !slices.Equal(got, want) {
 		t.Errorf("after changing space the recipe menu offers %q, want %q", got, want)
 	}
@@ -267,11 +271,21 @@ func TestChangingSpaceShowsItsRecipesAndMembersBeforeSaving(t *testing.T) {
 	}
 
 	b.post("/cooks/new", with(kept, url.Values{"title": {"Dal"}})).wantAt(t, "/recipes")
-	// Why: Back after saving asks the browser to send the space change again.
-	back := b.post("/cooks/new", values)
-	b.post("/cooks/new", with(back.filled(t), url.Values{"title": {"Second dish"}})).wantAt(t, "/recipes")
-	if rows := listed(t, b.get("/recipes?space="+kitchen)); len(rows) != 3 || !strings.Contains(rows[0], "Second dish No stars No link cooked once") || !strings.Contains(rows[1], "Dal No stars No link cooked once") {
-		t.Errorf("Rodier kitchen lists %q, want the new dal and then the second dish, each cooked once", rows)
+	if rows := listed(t, b.get("/recipes?space="+kitchen)); len(rows) != 2 || !strings.Contains(rows[0], " Dal No stars No link cooked once") {
+		t.Errorf("Rodier kitchen lists %q, want the new dal, cooked once, first", rows)
+	}
+}
+
+func TestGoingBackToASpaceChangeAfterSavingLogsAnotherCook(t *testing.T) {
+	b, kitchen := kitchenOfTwo(t)
+	spaceChange := with(b.openLogCook(t, "/recipes").filled(t), url.Values{"space": {kitchen}})
+	for _, title := range []string{"First dish", "Second dish"} {
+		form := b.post("/cooks/new", spaceChange)
+		b.post("/cooks/new", with(form.filled(t), url.Values{"title": {title}})).wantAt(t, "/recipes")
+	}
+	rows := listed(t, b.get("/recipes?space="+kitchen))
+	if len(rows) != 2 || !strings.Contains(rows[0], " Second dish No stars No link cooked once") || !strings.Contains(rows[1], " First dish No stars No link cooked once") {
+		t.Errorf("Rodier kitchen lists %q, want both dishes, each cooked once", rows)
 	}
 }
 
@@ -318,6 +332,12 @@ func TestLogACookGoesBackWhereItWasOpened(t *testing.T) {
 		if got := cancelLink(t, b.get("/cooks/new?"+url.Values{"from": {from}}.Encode())); got != "/recipes" {
 			t.Errorf("from %q, Cancel goes to %q, want Recipes", from, got)
 		}
+		values := with(b.openLogCook(t, "/recipes").filled(t), url.Values{"title": {"Dal"}, "from": {from}})
+		for _, save := range []string{"Save", "saving again"} {
+			if _, to := b.unfollowed(http.MethodPost, "/cooks/new", values); to != "/recipes" {
+				t.Errorf("from %q, %s goes to %q, want Recipes", from, save, to)
+			}
+		}
 	}
 }
 
@@ -326,6 +346,14 @@ func TestFormsLeaveLogACookOutOfTheTopBar(t *testing.T) {
 	for _, path := range []string{"/recipes/new", "/spaces/new", "/cooks/new"} {
 		if link := logCookLink(t, b.get(path)); link != "" {
 			t.Errorf("%s has a second blue button, to %s, beside Save", path, link)
+		}
+		blank := url.Values{"space": {"self"}, "shown_space": {"self"}, "tid": {string(tid.New())}}
+		again := b.post(path, blank)
+		if again.status != http.StatusUnprocessableEntity {
+			t.Fatalf("a blank %s answers %d, want the form again with 422", path, again.status)
+		}
+		if link := logCookLink(t, again); link != "" {
+			t.Errorf("%s with errors has a second blue button, to %s, beside Save", path, link)
 		}
 	}
 }
@@ -343,6 +371,7 @@ func TestLogACookFieldErrors(t *testing.T) {
 		{"no date", "date", url.Values{"date": {""}}, "Pick the day it was cooked."},
 		{"not a day", "date", url.Values{"date": {"2026-02-30"}}, "Pick the day it was cooked."},
 		{"a future date", "date", url.Values{"date": {time.Now().UTC().AddDate(0, 0, 2).Format(time.DateOnly)}}, "Pick today or an earlier day."},
+		{"a two-digit year", "date", url.Values{"date": {"0026-03-12"}}, "Check the year."},
 		{"nobody cooked", "cooked_by", url.Values{"cooked_by": nil}, "Pick who cooked."},
 		{"a stranger cooked", "cooked_by", url.Values{"cooked_by": {"00000000-0000-0000-0000-000000000000"}}, "Pick who cooked."},
 		{"long changes", "changes", url.Values{"changes": {strings.Repeat("a", 2001)}}, "Make the changes 2,000 characters or fewer."},
@@ -367,14 +396,71 @@ func TestLogACookFieldErrors(t *testing.T) {
 	}
 
 	longest := strings.Repeat("a\r\n", 999) + "aa"
-	tomorrow := time.Now().UTC().AddDate(0, 0, 1).Format(time.DateOnly)
-	values := with(b.openLogCook(t, dal).filled(t), url.Values{"changes": {longest}, "date": {tomorrow}})
+	values := with(b.openLogCook(t, dal).filled(t), url.Values{"changes": {longest}})
 	b.post("/cooks/new", values).wantAt(t, dal)
+}
+
+func TestLogACookKeepsWhatYouTypedAfterAnError(t *testing.T) {
+	b, kitchen := kitchenOfTwo(t)
+	b.postRecipe(t, kitchen, "Noodles", "")
+	dal := b.postRecipe(t, kitchen, "Dal", "")
+	b.postRecipe(t, kitchen, "Soup", "")
+	form := b.openLogCook(t, "/recipes?space="+kitchen)
+	if !has(form.field(t, "date"), "data-local-today") {
+		t.Error("a fresh form's date isn't marked for the script that sets the reader's own day")
+	}
+	_, ids := whoCooked(t, form)
+	sent := with(form.filled(t), url.Values{
+		"recipe": {strings.TrimPrefix(dal, "/spaces/"+kitchen+"/recipes/")}, "title": {"Chick"}, "link": {"example.com/chick"},
+		"date": {"2025-03-12"}, "cooked_by": {ids["George (you)"], ids["Alex"]}, "changes": {strings.Repeat("a", 2001)},
+	})
+
+	p := b.post("/cooks/new", sent)
+	if p.status != http.StatusUnprocessableEntity {
+		t.Fatalf("landed on %s with %d, want the form again with 422", p.path, p.status)
+	}
+	if got := p.filled(t); !reflect.DeepEqual(got, sent) {
+		t.Errorf("the form came back with\n%v\nwant what was sent\n%v", got, sent)
+	}
+	if !has(p.field(t, "changes"), "autofocus") {
+		t.Error("the field with the error isn't focused")
+	}
+	if has(p.field(t, "date"), "data-local-today") {
+		t.Error("the script would replace the date you picked with today")
+	}
+}
+
+func TestLatestDateIsTodayInTheFirstTimeZoneToReachIt(t *testing.T) {
+	for _, tt := range []struct{ now, date, want string }{
+		{"2026-12-21T09:59:00Z", "2026-12-21", ""},
+		{"2026-12-21T09:59:00Z", "2026-12-22", "Pick today or an earlier day."},
+		{"2026-12-21T10:00:00Z", "2026-12-22", ""},
+		{"2026-12-21T23:59:00Z", "2026-12-23", "Pick today or an earlier day."},
+	} {
+		now, err := time.Parse(time.RFC3339, tt.now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		page := logCookPage{Form: cookForm{Date: tt.date}}
+		page.checkForm(now)
+		if got := page.Form.FieldErrors["date"]; got != tt.want {
+			t.Errorf("at %s, %s gives %q, want %q", tt.now, tt.date, got, tt.want)
+		}
+	}
+}
+
+func TestJoinNames(t *testing.T) {
+	people := []account.Account{{Name: "George"}, {Name: "Alex"}, {Name: "Sam"}}
+	for i, want := range []string{"George", "George and Alex", "George, Alex and Sam"} {
+		if got := joinNames(people[:i+1]); got != want {
+			t.Errorf("%d people: %q, want %q", i+1, got, want)
+		}
+	}
 }
 
 func TestLogACookRefusesAFormItDidntMake(t *testing.T) {
 	b := signedUp(t, "George")
-	for _, change := range []url.Values{{"tid": {"not-a-tid"}}, {"space": {"someone"}}} {
+	for _, change := range []url.Values{{"tid": {"not-a-tid"}}, {"space": {"someone"}}, {"space": {""}}} {
 		values := with(b.openLogCook(t, "/recipes").filled(t), url.Values{"title": {"Dal"}})
 		if status, _ := b.unfollowed(http.MethodPost, "/cooks/new", with(values, change)); status != http.StatusBadRequest {
 			t.Errorf("a form with %v answers %d, want 400", change, status)
@@ -386,11 +472,18 @@ func TestOnlyTheSpacesMembersSeeItsCooks(t *testing.T) {
 	sam := signedUp(t, "Sam")
 	dal := sam.postRecipe(t, "self", "Sam's dal", "")
 	_, links := cooksOnRecipe(t, sam.post("/cooks/new", sam.openLogCook(t, dal).filled(t)))
+	kitchen := sam.newSharedSpace(t, "Sam's kitchen")
+	noodles := sam.postRecipe(t, kitchen, "Noodles", "")
+	_, shared := cooksOnRecipe(t, sam.post("/cooks/new", sam.openLogCook(t, noodles).filled(t)))
 	alex := signedUp(t, "Alex")
-	for _, path := range []string{links[0], "/spaces/self/cooks/not-a-tid"} {
+	for _, path := range []string{links[0], shared[0], "/spaces/self/cooks/not-a-tid"} {
 		if status, _ := alex.unfollowed(http.MethodGet, path, nil); status != http.StatusNotFound {
 			t.Errorf("Alex opening %s gets %d, want 404", path, status)
 		}
+	}
+	out := newBrowser(t, "")
+	for _, path := range []string{"/cooks/new", shared[0]} {
+		out.get(path).wantAt(t, "/login")
 	}
 }
 

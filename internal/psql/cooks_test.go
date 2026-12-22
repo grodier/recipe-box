@@ -43,7 +43,8 @@ func TestCookStoreCreateGetAndList(t *testing.T) {
 	kitchen, _ := psqltest.NewSharedSpace(t, db, "Rodier kitchen", george, alex)
 	dal := recipe.Recipe{SpaceID: kitchen, TID: tid.New(), AuthorID: alex, Title: "Dal"}
 	uncooked := recipe.Recipe{SpaceID: kitchen, TID: tid.New(), AuthorID: alex, Title: "Noodles"}
-	for _, r := range []recipe.Recipe{dal, uncooked} {
+	soup := recipe.Recipe{SpaceID: kitchen, TID: tid.New(), AuthorID: alex, Title: "Soup"}
+	for _, r := range []recipe.Recipe{dal, soup, uncooked} {
 		if err := recipes.Create(ctx, r); err != nil {
 			t.Fatal(err)
 		}
@@ -51,7 +52,9 @@ func TestCookStoreCreateGetAndList(t *testing.T) {
 	both := []account.Account{{ID: george, Name: "George"}, {ID: alex, Name: "Alex"}}
 	latest := cook.Cook{SpaceID: kitchen, TID: tid.New(), AuthorID: george, RecipeTID: dal.TID, Date: december(17), CookedBy: both, Changes: "Doubled garlic."}
 	earlier := cook.Cook{SpaceID: kitchen, TID: tid.New(), AuthorID: alex, RecipeTID: dal.TID, Date: december(5), CookedBy: both[1:]}
-	for _, c := range []cook.Cook{latest, earlier} {
+	sameDay := cook.Cook{SpaceID: kitchen, TID: tid.New(), AuthorID: alex, RecipeTID: dal.TID, Date: december(5), CookedBy: both[1:]}
+	soupCook := cook.Cook{SpaceID: kitchen, TID: tid.New(), AuthorID: alex, RecipeTID: soup.TID, Date: december(9), CookedBy: both[1:]}
+	for _, c := range []cook.Cook{latest, earlier, sameDay, soupCook} {
 		if err := cooks.Create(ctx, c, nil); err != nil {
 			t.Fatalf("Create() error = %v", err)
 		}
@@ -61,8 +64,8 @@ func TestCookStoreCreateGetAndList(t *testing.T) {
 	for i := range got {
 		got[i].Date = got[i].Date.UTC()
 	}
-	if want := []cook.Cook{latest, earlier}; err != nil || !reflect.DeepEqual(got, want) {
-		t.Errorf("ListForRecipe() = %+v, %v\nwant last cooked first: %+v", got, err, want)
+	if want := []cook.Cook{latest, sameDay, earlier}; err != nil || !reflect.DeepEqual(got, want) {
+		t.Errorf("ListForRecipe() = %+v, %v\nwant only the dal's, last cooked first, then last saved: %+v", got, err, want)
 	}
 	if got, err := cooks.Get(ctx, kitchen, earlier.TID); err != nil || got.TID != earlier.TID || !got.Date.Equal(earlier.Date) {
 		t.Errorf("Get() = %+v, %v, want %+v", got, err, earlier)
@@ -72,14 +75,14 @@ func TestCookStoreCreateGetAndList(t *testing.T) {
 	}
 
 	listed, err := recipes.List(ctx, []string{kitchen})
-	if err != nil || len(listed) != 2 {
-		t.Fatalf("recipes.List() = %v, %v, want both recipes", listed, err)
+	if err != nil || len(listed) != 3 {
+		t.Fatalf("recipes.List() = %v, %v, want all three recipes", listed, err)
 	}
 	if r := listed[0]; r.CookCount != 0 || !r.LastCooked.IsZero() {
 		t.Errorf("the uncooked recipe has %d cooks, last on %v, want none", r.CookCount, r.LastCooked)
 	}
-	if r := listed[1]; r.CookCount != 2 || !r.LastCooked.Equal(december(17)) {
-		t.Errorf("the dal has %d cooks, last on %v, want 2, last on 17 December", r.CookCount, r.LastCooked)
+	if r := listed[2]; r.CookCount != 3 || !r.LastCooked.Equal(december(17)) {
+		t.Errorf("the dal has %d cooks, last on %v, want 3, last on 17 December", r.CookCount, r.LastCooked)
 	}
 }
 
@@ -137,6 +140,11 @@ func TestCookRules(t *testing.T) {
 		if err := (&RecipeStore{DB: db}).Create(ctx, r); err != nil {
 			t.Fatal(err)
 		}
+	}
+
+	nobody := cook.Cook{SpaceID: personal.ID, TID: tid.New(), AuthorID: george, RecipeTID: mine.TID, Date: december(17)}
+	if err := store.Create(ctx, nobody, nil); err == nil {
+		t.Error("Create() saved a cook that nobody cooked")
 	}
 
 	for _, tt := range []struct {

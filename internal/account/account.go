@@ -7,8 +7,7 @@ import (
 	"strings"
 )
 
-// An Account's ID is internal: pages never show it. A form can carry it, to
-// say which members were ticked.
+// An Account's ID is internal: pages never show it.
 type Account struct {
 	ID   string
 	Name string

@@ -459,6 +459,7 @@ input[type="checkbox"]:checked {
   align-items: center;
   gap: var(--space-s);
   min-height: var(--tap);
+  margin-right: auto;
   color: var(--text);
   font-family: var(--font-round);
   font-size: var(--text-md);
@@ -561,23 +562,10 @@ input[type="checkbox"]:checked {
 }
 
 .topbar__log {
-  position: relative;
   flex: none;
   gap: var(--space-xs);
-  min-height: 2.5rem;
   padding: 0 var(--space-m) 0 var(--space-s);
   white-space: nowrap;
-}
-
-/* Grows the tap area past 44px. */
-.topbar__log::after {
-  content: "";
-  position: absolute;
-  inset: -4px 0;
-}
-
-.topbar__links + * {
-  margin-left: auto;
 }
 
 .topbar__account {
@@ -779,6 +767,7 @@ input[type="checkbox"]:checked {
 
   .topbar__links {
     display: flex;
+    flex: 1;
     align-self: stretch;
     gap: var(--space-xs);
   }
@@ -802,7 +791,6 @@ input[type="checkbox"]:checked {
   }
 
   .topbar__log {
-    min-height: var(--tap);
     padding: 0 var(--space-xl) 0 var(--space-l);
   }
 

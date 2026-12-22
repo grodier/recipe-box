@@ -8,7 +8,7 @@
   <main>
     <div class="page-head">
       <h1>Recipes</h1>
-      <a class="btn btn--secondary" href="{{.AddRecipePath}}">Add recipe</a>
+      <a class="btn btn--secondary" href="/recipes/new?from={{.Address}}">Add recipe</a>
     </div>
     {{if gt (len .Spaces) 1}}
     <nav class="filter" aria-label="Spaces">
@@ -25,12 +25,7 @@
         <span class="list__stars stars stars--none">No stars</span>
         <span class="list__meta">
           <span class="list__source">{{or .Site "No link"}}</span>
-          <span class="list__cooks"><span class="list__count">
-            {{- if eq .CookCount 0}}not cooked yet
-            {{- else if eq .CookCount 1}}cooked once
-            {{- else if eq .CookCount 2}}cooked twice
-            {{- else}}cooked {{.CookCount}} times{{end -}}
-          </span>{{if .CookCount}} · {{if gt .CookCount 1}}last {{end}}{{.LastCooked}}{{end}}</span>
+          <span class="list__cooks"><span class="list__count">{{.Cooked}}</span>{{with .LastCooked}} · {{.}}{{end}}</span>
           {{- with .SpaceNames}}
           <span class="list__spaces">{{.}}</span>
           {{- end}}

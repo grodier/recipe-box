@@ -2,7 +2,6 @@ package server
 
 import (
 	"net/http"
-	"net/url"
 	"unicode"
 
 	"github.com/grodier/recipe-box/internal/account"
@@ -31,22 +30,16 @@ func formUnder(l navLink) navPlace { return navPlace{link: l, under: true, form:
 type appPage struct {
 	Account account.Account
 	Space   space.Space
-	address string
+	Address string
 	nav     navPlace
 }
 
 func newAppPage(r *http.Request, at navPlace) appPage {
 	a, _ := currentAccount(r)
-	return appPage{Account: a, Space: currentSpace(r), address: r.URL.RequestURI(), nav: at}
+	return appPage{Account: a, Space: currentSpace(r), Address: r.URL.RequestURI(), nav: at}
 }
 
-// LogCookPath is empty on a form, whose one blue button is Save.
-func (p appPage) LogCookPath() string {
-	if p.nav.form {
-		return ""
-	}
-	return "/cooks/new?" + url.Values{"from": {p.address}}.Encode()
-}
+func (p appPage) IsForm() bool { return p.nav.form }
 
 // AriaCurrent is the aria-current value for the bar link l: "page" on l's
 // own page, "true" on a page under it, like a recipe under Recipes, and

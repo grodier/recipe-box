@@ -1,14 +1,18 @@
 package server
 
 import (
+	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
+	"path"
 	"slices"
 	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/grodier/recipe-box/internal/cook"
 	"github.com/grodier/recipe-box/internal/recipe"
 	"github.com/grodier/recipe-box/internal/space"
 	"github.com/grodier/recipe-box/internal/tid"
@@ -19,15 +23,6 @@ type recipesPage struct {
 	appPage
 	Spaces  []space.Space
 	Recipes []recipeRow
-}
-
-func (p recipesPage) AddRecipePath() string {
-	q := url.Values{"from": {"/recipes"}}
-	if p.Space.Key != "" {
-		q.Set("space", p.Space.Key)
-		q.Set("from", filteredRecipesPath(p.Space.Key))
-	}
-	return "/recipes/new?" + q.Encode()
 }
 
 func defaultSpace(spaces []space.Space) space.Space {
@@ -48,8 +43,7 @@ func (p recipesPage) OnlyYouCanSee() bool {
 
 type recipeRow struct {
 	Path, Title, Site, SpaceNames string
-	CookCount                     int
-	LastCooked                    string
+	Cooked, LastCooked            string
 }
 
 func (s *Server) recipesHandler(w http.ResponseWriter, r *http.Request) {
@@ -113,15 +107,16 @@ func recipeRows(recipes []recipe.Recipe, spaces []space.Space) []recipeRow {
 		dishes = append(dishes, []recipe.Recipe{rec})
 	}
 
+	now := time.Now().UTC()
 	rows := make([]recipeRow, len(dishes))
 	for i, dish := range dishes {
 		slices.SortFunc(dish, func(a, b recipe.Recipe) int { return place[a.SpaceID] - place[b.SpaceID] })
 		open := dish[0]
-		spaceNames := make([]string, len(dish))
+		names := make([]string, len(dish))
 		cookCount, lastCooked := 0, time.Time{}
 		for j, rec := range dish {
 			sp := spaces[place[rec.SpaceID]]
-			spaceNames[j] = sp.Name
+			names[j] = sp.Name
 			cookCount += rec.CookCount
 			if rec.LastCooked.After(lastCooked) {
 				lastCooked = rec.LastCooked
@@ -130,20 +125,29 @@ func recipeRows(recipes []recipe.Recipe, spaces []space.Space) []recipeRow {
 				open = rec
 			}
 		}
-		rows[i] = recipeRow{Path: recipePath(spaces[place[open.SpaceID]].Key, open.TID), Title: open.Title, Site: site(open.Link), CookCount: cookCount}
-		if cookCount > 0 {
-			rows[i].LastCooked = shownDate(lastCooked, time.Now().UTC())
-		}
+		rows[i] = recipeRow{Path: recipePath(spaces[place[open.SpaceID]].Key, open.TID), Title: open.Title, Site: site(open.Link)}
+		rows[i].Cooked, rows[i].LastCooked = cookedText(cookCount, shownDate(lastCooked, now))
 		if len(spaces) > 1 {
-			rows[i].SpaceNames = strings.Join(spaceNames, " · ")
+			rows[i].SpaceNames = strings.Join(names, " · ")
 		}
 	}
 	return rows
 }
 
+func cookedText(count int, lastCooked string) (cooked, last string) {
+	switch count {
+	case 0:
+		return "not cooked yet", ""
+	case 1:
+		return "cooked once", lastCooked
+	case 2:
+		return "cooked twice", "last " + lastCooked
+	}
+	return fmt.Sprintf("cooked %d times", count), "last " + lastCooked
+}
+
 type recipeForm struct {
 	TID         tid.TID
-	Space       string
 	Title, Link string
 	validator.Validator
 }
@@ -151,7 +155,7 @@ type recipeForm struct {
 type addRecipePage struct {
 	appPage
 	Spaces []space.Space
-	From   string
+	From   fromPage
 	Form   recipeForm
 }
 
@@ -163,17 +167,13 @@ func (s *Server) addRecipeHandler(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	q := r.URL.Query()
-	start := defaultSpace(page.Spaces)
-	if q.Has("space") {
-		start, err = findSpace(page.Spaces, q.Get("space"))
-		if err != nil {
-			http.NotFound(w, r)
-			return
-		}
+	page.From, err = s.fromPage(r.Context(), r.URL.Query().Get("from"), page.Spaces)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
 	}
-	page.From, _ = knownFrom(q.Get("from"), page.Spaces)
-	page.Form = recipeForm{TID: tid.New(), Space: start.Key}
+	page.Space = page.From.space
+	page.Form = recipeForm{TID: tid.New()}
 	s.render(w, r, http.StatusOK, "add_recipe.html", page)
 }
 
@@ -193,15 +193,18 @@ func (s *Server) addRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	sp, err := findSpace(page.Spaces, r.PostForm.Get("space"))
+	page.Space, err = findSpace(page.Spaces, r.PostForm.Get("space"))
 	if err != nil {
 		http.Error(w, "That form couldn't be read.", http.StatusBadRequest)
 		return
 	}
-	page.From, _ = knownFrom(r.PostForm.Get("from"), page.Spaces)
+	page.From, err = s.fromPage(r.Context(), r.PostForm.Get("from"), page.Spaces)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
 	form := recipeForm{
 		TID:   id,
-		Space: sp.Key,
 		Title: strings.TrimSpace(r.PostForm.Get("title")),
 		Link:  strings.TrimSpace(r.PostForm.Get("link")),
 	}
@@ -213,10 +216,10 @@ func (s *Server) addRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	err = s.recipes.Create(r.Context(), recipe.Recipe{
-		SpaceID: sp.ID, TID: id, AuthorID: page.Account.ID, Title: form.Title, Link: link,
+		SpaceID: page.Space.ID, TID: id, AuthorID: page.Account.ID, Title: form.Title, Link: link,
 	})
 	if errors.Is(err, recipe.ErrDuplicateTID) {
-		saved, err := s.recipes.Get(r.Context(), sp.ID, id)
+		saved, err := s.recipes.Get(r.Context(), page.Space.ID, id)
 		if err != nil {
 			s.serverError(w, r, err)
 			return
@@ -224,7 +227,7 @@ func (s *Server) addRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
 		// Why: the same person saving the same form again, after a double
 		// tap or a retry, gets the recipe they already saved.
 		if saved.AuthorID == page.Account.ID {
-			http.Redirect(w, r, recipePath(sp.Key, id), http.StatusSeeOther)
+			http.Redirect(w, r, recipePath(page.Space.Key, id), http.StatusSeeOther)
 			return
 		}
 		form.TID = tid.New()
@@ -237,7 +240,7 @@ func (s *Server) addRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	http.Redirect(w, r, recipePath(sp.Key, id), http.StatusSeeOther)
+	http.Redirect(w, r, recipePath(page.Space.Key, id), http.StatusSeeOther)
 }
 
 func checkRecipe(v *validator.Validator, title, typedLink string) (link string) {
@@ -252,15 +255,53 @@ func checkRecipe(v *validator.Validator, title, typedLink string) (link string) 
 	return link
 }
 
-// Why: from comes from the address, so it's only ever a Recipes list you
-// can open; anything else could send the back link and Cancel off the site.
-func knownFrom(from string, spaces []space.Space) (path string, filter space.Space) {
-	if key, ok := strings.CutPrefix(from, "/recipes?space="); ok {
-		if sp, err := findSpace(spaces, key); err == nil {
-			return filteredRecipesPath(sp.Key), sp
+type fromPage struct {
+	Path, Name string
+	Recipe     recipe.Recipe
+	nav        navLink
+	space      space.Space
+}
+
+// Why: from comes from the address, so it could send the back link, Cancel
+// and Save off the site.
+func (s *Server) fromPage(ctx context.Context, from string, spaces []space.Space) (fromPage, error) {
+	start := defaultSpace(spaces)
+	recipes := fromPage{Path: "/recipes", Name: "Recipes", nav: navRecipes, space: start}
+	switch from {
+	case "/calendar":
+		return fromPage{Path: from, Name: "Calendar", nav: navCalendar, space: start}, nil
+	case "/discover":
+		return fromPage{Path: from, Name: "Discover", nav: navDiscover, space: start}, nil
+	case "/settings":
+		return fromPage{Path: from, Name: "Settings", nav: navSettings, space: start}, nil
+	}
+	for _, sp := range spaces {
+		switch from {
+		case filteredRecipesPath(sp.Key):
+			return fromPage{Path: from, Name: "Recipes", nav: navRecipes, space: sp}, nil
+		case spacePath(sp.Key):
+			return fromPage{Path: from, Name: sp.Name, nav: navSettings, space: sp}, nil
+		}
+		id, err := tid.Parse(path.Base(from))
+		if err != nil {
+			continue
+		}
+		switch from {
+		case recipePath(sp.Key, id):
+			rec, err := s.recipes.Get(ctx, sp.ID, id)
+			if errors.Is(err, recipe.ErrNotFound) {
+				return recipes, nil
+			}
+			return fromPage{Path: from, Name: rec.Title, Recipe: rec, nav: navRecipes, space: sp}, err
+		case cookPath(sp.Key, id):
+			_, err := s.cooks.Get(ctx, sp.ID, id)
+			if errors.Is(err, cook.ErrNotFound) {
+				return recipes, nil
+			}
+			return fromPage{Path: from, Name: "Cook", nav: navRecipes, space: sp}, err
 		}
 	}
-	return "/recipes", space.Space{}
+	return recipes, nil
 }
 
 type recipePage struct {

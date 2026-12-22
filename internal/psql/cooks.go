@@ -18,11 +18,10 @@ type CookStore struct {
 	DB *sql.DB
 }
 
-// Create saves c, reading only the IDs of CookedBy. If newRecipe isn't nil it
-// saves that too, and either both are saved or neither is. It returns
-// cook.ErrDuplicateTID if the space already has a cook with c's TID or a
-// recipe with newRecipe's.
 func (s *CookStore) Create(ctx context.Context, c cook.Cook, newRecipe *recipe.Recipe) error {
+	if len(c.CookedBy) == 0 {
+		return errors.New("insert cook: nobody cooked it")
+	}
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -57,7 +56,6 @@ func (s *CookStore) Create(ctx context.Context, c cook.Cook, newRecipe *recipe.R
 	return tx.Commit()
 }
 
-// Get returns the cook with id in the space with spaceID, or cook.ErrNotFound.
 func (s *CookStore) Get(ctx context.Context, spaceID string, id tid.TID) (cook.Cook, error) {
 	cooks, err := s.list(ctx, `c.space_id = $1 AND c.tid = $2`, spaceID, id)
 	if err != nil {
@@ -69,8 +67,6 @@ func (s *CookStore) Get(ctx context.Context, spaceID string, id tid.TID) (cook.C
 	return cooks[0], nil
 }
 
-// ListForRecipe returns the cooks of the recipe with recipeTID in the space
-// with spaceID, last cooked first.
 func (s *CookStore) ListForRecipe(ctx context.Context, spaceID string, recipeTID tid.TID) ([]cook.Cook, error) {
 	return s.list(ctx, `c.space_id = $1 AND c.recipe_tid = $2`, spaceID, recipeTID)
 }

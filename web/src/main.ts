@@ -28,17 +28,14 @@ export function showLocalDates(root: ParentNode, now: Date, timeZone?: string): 
   }
 }
 
-// The server fills in the UTC date; this puts the reader's own date in its
-// place, unless the browser has restored one they picked.
 export function useLocalToday(root: ParentNode, now: Date): void {
   for (const el of root.querySelectorAll<HTMLInputElement>("input[data-local-today]")) {
+    // After Back or a reload, the browser restores a date the reader picked.
     if (el.value !== el.defaultValue) continue;
-    const pad = (n: number) => String(n).padStart(2, "0");
-    el.value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+    el.valueAsDate = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
   }
 }
 
-// Without this, a form whose choices depend on another field shows them only after Save.
 export function submitOnChange(root: ParentNode): void {
   for (const el of root.querySelectorAll<HTMLSelectElement>("select[data-submit-on-change]")) {
     el.addEventListener("change", () => el.form?.requestSubmit());

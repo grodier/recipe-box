@@ -14,10 +14,9 @@ CREATE TABLE cooks (
         FOREIGN KEY (space_id, recipe_tid) REFERENCES recipes (space_id, tid)
 );
 
--- The app requires at least one person; no rule here does.
 CREATE TABLE cooked_by (
-    -- Deleted with the space directly. Through cooks alone, the member rule
-    -- below would stop the space being deleted.
+    -- Why: cascading only through cooks, the member rule below would stop
+    -- the space being deleted.
     space_id   UUID NOT NULL REFERENCES spaces (id) ON DELETE CASCADE,
     cook_tid   TEXT NOT NULL,
     account_id UUID NOT NULL,

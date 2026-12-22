@@ -245,7 +245,6 @@ async function openRecipe(page: Page) {
   await page.waitForLoadState("load");
 }
 
-// Why: an earlier width or run may have logged it.
 async function saveSampleCook(page: Page) {
   await openRecipe(page);
   if ((await page.getByRole("heading", { name: "Cooks" }).count()) > 0) return;

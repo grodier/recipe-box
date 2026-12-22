@@ -1,7 +1,6 @@
 package server
 
 import (
-	"context"
 	"errors"
 	"net/http"
 	"slices"
@@ -33,7 +32,7 @@ func (f cookForm) Cooked(accountID string) bool {
 
 type logCookPage struct {
 	appPage
-	OpenedFrom    openedFrom
+	From          fromPage
 	Spaces        []space.Space
 	Recipes       []recipe.Recipe
 	Members       []account.Account
@@ -42,91 +41,35 @@ type logCookPage struct {
 	Form          cookForm
 }
 
-type openedFrom struct {
-	Path, Name string
-	nav        navLink
-	space      space.Space
-	Recipe     recipe.Recipe
-}
-
-// Why: from comes from the address, so only pages of this site that you can
-// open are followed; anything else goes to Recipes.
-func (s *Server) openedFrom(ctx context.Context, from string, spaces []space.Space) (openedFrom, error) {
-	path, filter := knownFrom(from, spaces)
-	recipes := openedFrom{Path: path, Name: "Recipes", nav: navRecipes, space: filter}
-	switch from {
-	case "/calendar":
-		return openedFrom{Path: from, Name: "Calendar", nav: navCalendar}, nil
-	case "/discover":
-		return openedFrom{Path: from, Name: "Discover", nav: navDiscover}, nil
-	case "/settings":
-		return openedFrom{Path: from, Name: "Settings", nav: navSettings}, nil
-	}
-	rest, _ := strings.CutPrefix(from, "/spaces/")
-	key, record, isRecord := strings.Cut(rest, "/")
-	sp, err := findSpace(spaces, key)
-	if err != nil {
-		return recipes, nil
-	}
-	if !isRecord {
-		return openedFrom{Path: spacePath(sp.Key), Name: sp.Name, nav: navSettings, space: sp}, nil
-	}
-	kind, name, _ := strings.Cut(record, "/")
-	id, err := tid.Parse(name)
-	if err != nil {
-		return recipes, nil
-	}
-	switch kind {
-	case "cooks":
-		_, err := s.cooks.Get(ctx, sp.ID, id)
-		if errors.Is(err, cook.ErrNotFound) {
-			return recipes, nil
-		}
-		return openedFrom{Path: cookPath(sp.Key, id), Name: "Cook", nav: navRecipes, space: sp}, err
-	case "recipes":
-		rec, err := s.recipes.Get(ctx, sp.ID, id)
-		if errors.Is(err, recipe.ErrNotFound) {
-			return recipes, nil
-		}
-		return openedFrom{Path: recipePath(sp.Key, id), Name: rec.Title, nav: navRecipes, space: sp, Recipe: rec}, err
-	}
-	return recipes, nil
-}
-
-func (s *Server) logCookPage(r *http.Request, from string) (logCookPage, error) {
+func (s *Server) newLogCookPage(r *http.Request, from, spaceKey string) (logCookPage, error) {
 	a, _ := currentAccount(r)
 	spaces, err := s.spaces.List(r.Context(), a.ID)
 	if err != nil {
 		return logCookPage{}, err
 	}
-	opened, err := s.openedFrom(r.Context(), from, spaces)
+	opened, err := s.fromPage(r.Context(), from, spaces)
 	if err != nil {
 		return logCookPage{}, err
 	}
-	return logCookPage{appPage: newAppPage(r, formUnder(opened.nav)), OpenedFrom: opened, Spaces: spaces}, nil
-}
-
-func (s *Server) loadChoices(ctx context.Context, page *logCookPage) error {
-	var err error
-	page.Recipes, err = s.recipes.List(ctx, []string{page.Space.ID})
-	if err != nil {
-		return err
+	page := logCookPage{appPage: newAppPage(r, formUnder(opened.nav)), From: opened, Spaces: spaces}
+	page.Space = opened.space
+	if spaceKey != "" {
+		page.Space, err = findSpace(spaces, spaceKey)
+		if err != nil {
+			return logCookPage{}, err
+		}
 	}
-	page.Members, err = s.spaces.Members(ctx, page.Space.ID)
-	return err
+	page.Recipes, err = s.recipes.List(r.Context(), []string{page.Space.ID})
+	if err != nil {
+		return logCookPage{}, err
+	}
+	page.Members, err = s.spaces.Members(r.Context(), page.Space.ID)
+	return page, err
 }
 
 func (s *Server) logCookHandler(w http.ResponseWriter, r *http.Request) {
-	page, err := s.logCookPage(r, r.URL.Query().Get("from"))
+	page, err := s.newLogCookPage(r, r.URL.Query().Get("from"), "")
 	if err != nil {
-		s.serverError(w, r, err)
-		return
-	}
-	page.Space = page.OpenedFrom.space
-	if page.Space.Key == "" {
-		page.Space = defaultSpace(page.Spaces)
-	}
-	if err := s.loadChoices(r.Context(), &page); err != nil {
 		s.serverError(w, r, err)
 		return
 	}
@@ -145,25 +88,20 @@ func (s *Server) logCookFormHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id, err := tid.Parse(r.PostForm.Get("tid"))
-	if err != nil {
+	if err != nil || r.PostForm.Get("space") == "" {
 		http.Error(w, "That form couldn't be read.", http.StatusBadRequest)
 		return
 	}
-	page, err := s.logCookPage(r, r.PostForm.Get("from"))
+	page, err := s.newLogCookPage(r, r.PostForm.Get("from"), r.PostForm.Get("space"))
+	if errors.Is(err, space.ErrNotFound) {
+		http.Error(w, "That form couldn't be read.", http.StatusBadRequest)
+		return
+	}
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
-	page.Space, err = findSpace(page.Spaces, r.PostForm.Get("space"))
-	if err != nil {
-		http.Error(w, "That form couldn't be read.", http.StatusBadRequest)
-		return
-	}
-	if err := s.loadChoices(r.Context(), &page); err != nil {
-		s.serverError(w, r, err)
-		return
-	}
-	form := cookForm{
+	page.Form = cookForm{
 		TID:       id,
 		RecipeTID: tid.TID(r.PostForm.Get("recipe")),
 		Title:     strings.TrimSpace(r.PostForm.Get("title")),
@@ -173,46 +111,25 @@ func (s *Server) logCookFormHandler(w http.ResponseWriter, r *http.Request) {
 		// towards maxlength.
 		Changes: strings.TrimSpace(strings.ReplaceAll(r.PostForm.Get("changes"), "\r\n", "\n")),
 	}
+	form := &page.Form
 	for _, m := range page.Members {
 		if slices.Contains(r.PostForm["cooked_by"], m.ID) {
 			form.CookedBy = append(form.CookedBy, m)
 		}
 	}
 
-	// Why: the recipes and members on the form are those of the space it was
-	// shown with, so a new space needs the form again before it can be saved.
-	// It gets a fresh TID, so going Back to it after saving logs another cook.
 	if r.PostForm.Get("shown_space") != page.Space.Key {
-		form.TID, form.RecipeTID = tid.New(), ""
-		if len(form.CookedBy) == 0 {
-			form.CookedBy = []account.Account{page.Account}
-		}
-		page.SpaceChanged, page.Form = true, form
+		// Why: with the same TID, a second cook saved after going Back would
+		// be dropped as a retry.
+		form.TID = tid.New()
+		form.RecipeTID = ""
+		page.SpaceChanged = true
 		s.render(w, r, http.StatusOK, "log_cook.html", page)
 		return
 	}
 
-	date, err := time.Parse(time.DateOnly, form.Date)
-	form.CheckField(err == nil, "date", "Pick the day it was cooked.")
-	// Why: the reader's day can be one ahead of the server's.
-	form.CheckField(!date.After(time.Now().UTC().AddDate(0, 0, 1)), "date", "Pick today or an earlier day.")
-	form.CheckField(len(form.CookedBy) > 0, "cooked_by", "Pick who cooked.")
-	form.CheckField(validator.MaxChars(form.Changes, 2000), "changes", "Make the changes 2,000 characters or fewer.")
-	c := cook.Cook{
-		SpaceID: page.Space.ID, TID: id, AuthorID: page.Account.ID, RecipeTID: form.RecipeTID,
-		Date: date, CookedBy: form.CookedBy, Changes: form.Changes,
-	}
-	var newRecipe *recipe.Recipe
-	if form.RecipeTID == "" {
-		link := checkRecipe(&form.Validator, form.Title, form.Link)
-		newRecipe = &recipe.Recipe{SpaceID: c.SpaceID, TID: id, AuthorID: c.AuthorID, Title: form.Title, Link: link}
-		c.RecipeTID = id
-	} else {
-		inSpace := slices.ContainsFunc(page.Recipes, func(rec recipe.Recipe) bool { return rec.TID == form.RecipeTID })
-		form.CheckField(inSpace, "recipe", "That recipe isn't in this space any more. Pick another.")
-	}
+	c, newRecipe := page.checkForm(time.Now().UTC())
 	if !form.Valid() {
-		page.Form = form
 		s.render(w, r, http.StatusUnprocessableEntity, "log_cook.html", page)
 		return
 	}
@@ -220,19 +137,17 @@ func (s *Server) logCookFormHandler(w http.ResponseWriter, r *http.Request) {
 	err = s.cooks.Create(r.Context(), c, newRecipe)
 	if errors.Is(err, cook.ErrDuplicateTID) {
 		saved, err := s.cooks.Get(r.Context(), c.SpaceID, id)
-		if err != nil && !errors.Is(err, cook.ErrNotFound) {
+		if err != nil {
 			s.serverError(w, r, err)
 			return
 		}
-		// Why: the same person saving the same form again, after a double tap
-		// or a retry, has already logged this cook.
-		if err == nil && saved.AuthorID == page.Account.ID {
-			http.Redirect(w, r, page.OpenedFrom.Path, http.StatusSeeOther)
+		// Why: a double tap or a retry sends the same form twice.
+		if saved.AuthorID == page.Account.ID {
+			http.Redirect(w, r, page.From.Path, http.StatusSeeOther)
 			return
 		}
 		form.TID = tid.New()
 		form.AddNonFieldError("That didn't save. Please save again.")
-		page.Form = form
 		s.render(w, r, http.StatusConflict, "log_cook.html", page)
 		return
 	}
@@ -240,7 +155,30 @@ func (s *Server) logCookFormHandler(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	http.Redirect(w, r, page.OpenedFrom.Path, http.StatusSeeOther)
+	http.Redirect(w, r, page.From.Path, http.StatusSeeOther)
+}
+
+func (p *logCookPage) checkForm(now time.Time) (cook.Cook, *recipe.Recipe) {
+	form := &p.Form
+	date, err := time.Parse(time.DateOnly, form.Date)
+	form.CheckField(err == nil, "date", "Pick the day it was cooked.")
+	form.CheckField(date.Year() >= 1900, "date", "Check the year.")
+	// Why: the reader's day can start up to 14 hours before UTC's.
+	form.CheckField(!date.After(now.Add(14*time.Hour)), "date", "Pick today or an earlier day.")
+	form.CheckField(len(form.CookedBy) > 0, "cooked_by", "Pick who cooked.")
+	form.CheckField(validator.MaxChars(form.Changes, 2000), "changes", "Make the changes 2,000 characters or fewer.")
+	c := cook.Cook{
+		SpaceID: p.Space.ID, TID: form.TID, AuthorID: p.Account.ID, RecipeTID: form.RecipeTID,
+		Date: date, CookedBy: form.CookedBy, Changes: form.Changes,
+	}
+	if form.RecipeTID != "" {
+		inSpace := slices.ContainsFunc(p.Recipes, func(rec recipe.Recipe) bool { return rec.TID == form.RecipeTID })
+		form.CheckField(inSpace, "recipe", "That recipe isn't in this space any more. Pick another.")
+		return c, nil
+	}
+	link := checkRecipe(&form.Validator, form.Title, form.Link)
+	c.RecipeTID = form.TID
+	return c, &recipe.Recipe{SpaceID: c.SpaceID, TID: form.TID, AuthorID: c.AuthorID, Title: form.Title, Link: link}
 }
 
 type cookPage struct {

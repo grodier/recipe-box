@@ -6,7 +6,7 @@
 <body class="page--app">
   {{template "topbar" .}}
   <main>
-    <p><a class="back" href="{{.OpenedFrom.Path}}"><span class="back__name">{{.OpenedFrom.Name}}</span></a></p>
+    <p><a class="back" href="{{.From.Path}}"><span class="back__name">{{.From.Name}}</span></a></p>
     <h1>Log a cook</h1>
     {{$focus := .Form.FirstError "recipe" "title" "link" "date" "cooked_by" "changes"}}
     <form class="plate form" action="/cooks/new" method="post" novalidate>
@@ -17,9 +17,9 @@
       <p class="alert" role="status" id="space-changed">Showing {{.Space.Name}}'s recipes and members. Not saved yet.</p>
       {{end}}
       <input type="hidden" name="tid" value="{{.Form.TID}}" />
-      <input type="hidden" name="from" value="{{.OpenedFrom.Path}}" />
+      <input type="hidden" name="from" value="{{.From.Path}}" />
       <input type="hidden" name="shown_space" value="{{.Space.Key}}" />
-      {{if and (gt (len .Spaces) 1) (not .OpenedFrom.Recipe.TID)}}
+      {{if and (gt (len .Spaces) 1) (not .From.Recipe.TID)}}
       <div class="field">
         <label for="space">Space</label>
         <select id="space" name="space" data-submit-on-change
@@ -33,9 +33,9 @@
       {{else}}
       <input type="hidden" name="space" value="{{.Space.Key}}" />
       {{end}}
-      {{if .OpenedFrom.Recipe.TID}}
-      <input type="hidden" name="recipe" value="{{.OpenedFrom.Recipe.TID}}" />
-      <p class="field"><span class="field__name">Recipe</span> {{.OpenedFrom.Recipe.Title}}</p>
+      {{if .From.Recipe.TID}}
+      <input type="hidden" name="recipe" value="{{.From.Recipe.TID}}" />
+      <p class="field"><span class="field__name">Recipe</span> {{.From.Recipe.Title}}</p>
       {{if gt (len .Spaces) 1}}
       <p class="field"><span class="field__name">Space</span> {{.Space.Name}}</p>
       {{end}}
@@ -84,7 +84,7 @@
       </div>
       <p class="actions">
         <button class="btn" type="submit">Save</button>
-        <a class="btn btn--secondary" href="{{.OpenedFrom.Path}}">Cancel</a>
+        <a class="btn btn--secondary" href="{{.From.Path}}">Cancel</a>
       </p>
     </form>
   </main>

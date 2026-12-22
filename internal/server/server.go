@@ -60,7 +60,6 @@ type RecipeStore interface {
 	List(ctx context.Context, spaceIDs []string) ([]recipe.Recipe, error)
 }
 
-// CookStore is what the server needs of psql.CookStore.
 type CookStore interface {
 	Create(ctx context.Context, c cook.Cook, newRecipe *recipe.Recipe) error
 	Get(ctx context.Context, spaceID string, id tid.TID) (cook.Cook, error)

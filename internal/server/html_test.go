@@ -1,6 +1,7 @@
 package server
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -63,6 +64,10 @@ func attr(n *xhtml.Node, key string) string {
 		}
 	}
 	return ""
+}
+
+func has(n *xhtml.Node, key string) bool {
+	return slices.ContainsFunc(n.Attr, func(a xhtml.Attribute) bool { return a.Key == key })
 }
 
 func textOf(n *xhtml.Node) string {
@@ -169,19 +174,39 @@ func (p page) checked(t *testing.T, name string) bool {
 	return false
 }
 
-func (p page) fieldError(t *testing.T, name string) string {
+func (p page) field(t *testing.T, name string) *xhtml.Node {
 	t.Helper()
-	doc := p.doc(t)
-	in := find(doc, func(n *xhtml.Node) bool { return attr(n, "name") == name })
+	in := find(p.doc(t), func(n *xhtml.Node) bool { return attr(n, "name") == name })
 	if in == nil {
 		t.Fatalf("%s has no field named %q:\n%s", p.path, name, p.body)
 	}
-	if attr(in, "aria-invalid") != "true" {
+	return in
+}
+
+func (p page) fieldError(t *testing.T, name string) string {
+	t.Helper()
+	if attr(p.field(t, name), "aria-invalid") != "true" {
 		return ""
 	}
+	return p.description(t, name)
+}
+
+func (p page) description(t *testing.T, name string) string {
+	t.Helper()
 	var text []string
-	for id := range strings.FieldsSeq(attr(in, "aria-describedby")) {
-		if n := find(doc, hasID(id)); n != nil {
+	for id := range strings.FieldsSeq(attr(p.field(t, name), "aria-describedby")) {
+		if n := find(p.doc(t), hasID(id)); n != nil {
+			text = append(text, screenReaderText(n))
+		}
+	}
+	return strings.Join(text, " ")
+}
+
+func (p page) mainText(t *testing.T) string {
+	t.Helper()
+	var text []string
+	for n := range find(p.doc(t), tag("main")).ChildNodes() {
+		if n.Type == xhtml.ElementNode && find(n, func(a *xhtml.Node) bool { return attr(a, "class") == "back" }) == nil {
 			text = append(text, screenReaderText(n))
 		}
 	}

@@ -520,7 +520,8 @@ func TestAddRecipeCancelGoesBackWhereItWasOpened(t *testing.T) {
 		{"another site", "https://example.com/recipes", "/recipes"},
 		{"another site without a scheme", "//example.com/recipes", "/recipes"},
 		{"a script", "javascript:alert(1)", "/recipes"},
-		{"another page", "/settings", "/recipes"},
+		{"another page", "/settings", "/settings"},
+		{"a recipe that doesn't exist", "/spaces/self/recipes/" + string(tid.New()), "/recipes"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			p := b.get("/recipes/new?" + url.Values{"from": {tt.from}}.Encode())

@@ -60,7 +60,7 @@ func (s *RecipeStore) Get(ctx context.Context, spaceID string, id tid.TID) (reci
 }
 
 // List returns the recipes in the spaces with spaceIDs, newest saved first,
-// without their authors' names but with how often and when last cooked.
+// without their authors' names.
 func (s *RecipeStore) List(ctx context.Context, spaceIDs []string) ([]recipe.Recipe, error) {
 	// Why: the client makes the TID, so a phone with a wrong clock would pin
 	// its recipe to the top; the server sets created_at. The TID only breaks a

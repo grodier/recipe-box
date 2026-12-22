@@ -16,8 +16,8 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 		LinkError                 string
 		Photos                    []template.URL
 	}{
-		RecipesPage:  appPage{Account: sam, address: "/recipes", nav: pageAt(navRecipes)},
-		SettingsPage: appPage{Account: sam, address: "/settings", nav: pageAt(navSettings)},
+		RecipesPage:  appPage{Account: sam, nav: pageAt(navRecipes)},
+		SettingsPage: appPage{Account: sam, nav: pageAt(navSettings)},
 		Spaces: []space.Space{
 			{Key: space.PersonalKey, Kind: space.Personal, Name: space.PersonalName},
 			{Key: "3jzfcijpj2z2a", Kind: space.Shared, Name: "Rodier kitchen", Default: true},
