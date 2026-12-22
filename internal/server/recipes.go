@@ -43,7 +43,7 @@ func (p recipesPage) OnlyYouCanSee() bool {
 
 type recipeRow struct {
 	Path, Title, Site, SpaceNames string
-	Cooked, LastCooked            string
+	CookCountText, LastCookedText string
 }
 
 func (s *Server) recipesHandler(w http.ResponseWriter, r *http.Request) {
@@ -126,7 +126,7 @@ func recipeRows(recipes []recipe.Recipe, spaces []space.Space) []recipeRow {
 			}
 		}
 		rows[i] = recipeRow{Path: recipePath(spaces[place[open.SpaceID]].Key, open.TID), Title: open.Title, Site: site(open.Link)}
-		rows[i].Cooked, rows[i].LastCooked = cookedText(cookCount, shownDate(lastCooked, now))
+		rows[i].CookCountText, rows[i].LastCookedText = cookedText(cookCount, shownDate(lastCooked, now))
 		if len(spaces) > 1 {
 			rows[i].SpaceNames = strings.Join(names, " · ")
 		}
@@ -134,7 +134,7 @@ func recipeRows(recipes []recipe.Recipe, spaces []space.Space) []recipeRow {
 	return rows
 }
 
-func cookedText(count int, lastCooked string) (cooked, last string) {
+func cookedText(count int, lastCooked string) (countText, lastText string) {
 	switch count {
 	case 0:
 		return "not cooked yet", ""
@@ -306,11 +306,11 @@ func (s *Server) findFromPage(ctx context.Context, from string, spaces []space.S
 
 type recipePage struct {
 	appPage
-	Recipe             recipe.Recipe
-	Site               string
-	AddedDate          string
-	Cooked, LastCooked string
-	Cooks              []cookRow
+	Recipe                        recipe.Recipe
+	Site                          string
+	AddedDate                     string
+	CookCountText, LastCookedText string
+	Cooks                         []cookRow
 }
 
 type cookRow struct {
@@ -343,15 +343,15 @@ func (s *Server) recipeHandler(w http.ResponseWriter, r *http.Request) {
 	for i, c := range cooks {
 		rows[i] = cookRow{Path: cookPath(page.Space.Key, c.TID), Date: shownDate(c.Date, now)}
 	}
-	cooked, lastCooked := cookedText(rec.CookCount, shownDate(rec.LastCooked, now))
+	countText, lastText := cookedText(rec.CookCount, shownDate(rec.LastCooked, now))
 	s.render(w, r, http.StatusOK, "recipe.html", recipePage{
-		appPage:    page,
-		Recipe:     rec,
-		Site:       site(rec.Link),
-		AddedDate:  shownDate(rec.CreatedAt.UTC(), now),
-		Cooked:     cooked,
-		LastCooked: lastCooked,
-		Cooks:      rows,
+		appPage:        page,
+		Recipe:         rec,
+		Site:           site(rec.Link),
+		AddedDate:      shownDate(rec.CreatedAt.UTC(), now),
+		CookCountText:  countText,
+		LastCookedText: lastText,
+		Cooks:          rows,
 	})
 }
 

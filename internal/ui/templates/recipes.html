@@ -25,7 +25,7 @@
         <span class="list__stars stars stars--none">No stars</span>
         <span class="list__meta">
           <span class="list__source">{{or .Site "No link"}}</span>
-          <span class="list__cooks"><span class="list__count">{{.Cooked}}</span>{{with .LastCooked}} · {{.}}{{end}}</span>
+          <span class="list__cooks"><span class="list__count">{{.CookCountText}}</span>{{with .LastCookedText}} · {{.}}{{end}}</span>
           {{- with .SpaceNames}}
           <span class="list__spaces">{{.}}</span>
           {{- end}}
