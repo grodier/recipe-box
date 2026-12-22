@@ -134,11 +134,7 @@
     <section>
       <h2>Stars</h2>
       <div class="plate specimens">
-        <span class="stars">
-          <span aria-hidden="true"><span class="stars__value">4.5</span> ★ <span class="stars__count">(6)</span></span>
-          <span class="visually-hidden">4.5 stars from 6 people</span>
-        </span>
-        <span class="stars stars--none">No stars</span>
+        <span class="byline">{{template "stars" "4.5"}} from 6 ratings</span>
       </div>
       <p class="hint">On a cook's page, yours are the control: tap to rate, tap the same star to clear. Up to four other people are named under them.</p>
       {{template "cook-stars" .CookPage}}
@@ -152,6 +148,12 @@
       <div class="plate">{{template "cook-notes" .CookPage}}</div>
       <p class="hint">Without one of yours, an offer to add it. From five notes, the first three show and the rest open.</p>
       <div class="plate">{{template "cook-notes" .ClubCookPage}}</div>
+    </section>
+
+    <section>
+      <h2>Cook rows</h2>
+      <p class="hint">On a recipe's page. The whole row is the link. Stars follow the cook page's rule, with you first, and up to two notes are cut to one line each.</p>
+      {{template "cook-rows" .RecipePage}}
     </section>
 
     <section>
@@ -218,7 +220,6 @@
         <li><a class="list__link" href="/dev/parts">
           <span class="photo photo--thumb photo--none" aria-hidden="true"></span>
           <span class="list__title">Crispy tofu tacos</span>
-          <span class="list__stars stars stars--none">No stars</span>
           <span class="list__meta">
             <span class="list__source">No link</span>
             <span class="list__cooks"><span class="list__count">not cooked yet</span></span>

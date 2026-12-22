@@ -1,0 +1,7 @@
+{{define "stars" -}}
+  <span class="stars"><span class="stars__value">{{.}}</span> <span aria-hidden="true">★</span><span class="visually-hidden">star{{if ne (print .) "1"}}s{{end}}</span></span>
+{{- end}}
+
+{{define "named-stars" -}}
+  {{range $i, $r := .}}{{if $i}} · {{end}}{{.AuthorName}}&nbsp;{{template "stars" .Stars}}{{end}}
+{{- end}}

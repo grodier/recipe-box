@@ -166,14 +166,14 @@ func (s *CookStore) SaveNote(ctx context.Context, r cook.Reaction) error {
 	return nil
 }
 
-func (s *CookStore) ListReactions(ctx context.Context, spaceID string, cookTID tid.TID) ([]cook.Reaction, error) {
+func (s *CookStore) ListReactions(ctx context.Context, spaceID string, cookTIDs ...tid.TID) ([]cook.Reaction, error) {
 	rows, err := s.DB.QueryContext(ctx, `
 		SELECT r.space_id, r.tid, r.author_id, a.name, r.cook_tid, r.stars, r.note
 		FROM reactions r
 		JOIN accounts a ON a.id = r.author_id
-		WHERE r.space_id = $1 AND r.cook_tid = $2
+		WHERE r.space_id = $1 AND r.cook_tid = ANY($2)
 		ORDER BY r.created_at, r.tid`,
-		spaceID, cookTID)
+		spaceID, pq.Array(cookTIDs))
 	if err != nil {
 		return nil, fmt.Errorf("list reactions: %w", err)
 	}

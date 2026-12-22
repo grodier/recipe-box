@@ -763,6 +763,43 @@ input[type="checkbox"]:checked {
   line-height: 1;
 }
 
+.cook-row {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-xs);
+  min-width: 0;
+  padding: var(--space-m) 0;
+}
+
+.cook-row__stars,
+.cook-row__note {
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+
+.cook-row__note {
+  display: flex;
+  gap: var(--space-s);
+}
+
+.cook-row__note-text {
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cook-row__by {
+  flex: none;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .rows a.rows__new {
   color: var(--link);
 }
@@ -967,18 +1004,6 @@ input[type="checkbox"]:checked {
   letter-spacing: 0;
 }
 
-.stars__count {
-  color: var(--muted);
-  font-size: var(--text-sm);
-  letter-spacing: 0;
-}
-
-.stars--none {
-  color: var(--muted);
-  font-size: var(--text-sm);
-  letter-spacing: 0;
-}
-
 .avatar--2 {
   background: var(--avatar-2);
 }
@@ -1125,7 +1150,7 @@ input[type="checkbox"]:checked {
 
 .list__link {
   display: grid;
-  grid-template-columns: 3.25rem minmax(0, 1fr) minmax(3.25rem, auto);
+  grid-template-columns: 3.25rem minmax(0, 1fr) auto;
   grid-template-areas: "photo title stars" "photo meta meta";
   grid-template-rows: auto 1fr;
   align-items: start;
@@ -1172,12 +1197,6 @@ input[type="checkbox"]:checked {
 
 .list__stars .stars__value {
   font-size: var(--text-md);
-}
-
-.list__stars.stars--none {
-  padding-top: 0.25rem;
-  font-size: var(--text-xs);
-  font-weight: 600;
 }
 
 .list__meta {

@@ -1,0 +1,20 @@
+{{define "cook-rows"}}
+  <ul class="plate rows">
+    {{- range .Cooks}}
+    <li><a href="{{.Path}}">
+      <span class="cook-row">
+        <span>{{.Date}}</span>
+        {{- with .Reactions.StarSummary}}
+        <span class="cook-row__stars">{{template "stars" .Average}} from {{.People}} people</span>
+        {{- else}}{{with .Reactions.EveryonesStars}}
+        <span class="cook-row__stars">{{template "named-stars" .}}</span>
+        {{- end}}{{end}}
+        {{- range .Notes}}
+        <span class="cook-row__note"><span class="cook-row__note-text">{{.Note}}</span> <span class="cook-row__by">{{if eq .AuthorID $.Account.ID}}You{{else}}{{.AuthorName}}{{end}}</span></span>
+        {{- end}}
+      </span>
+      <span class="rows__chev" aria-hidden="true">›</span>
+    </a></li>
+    {{- end}}
+  </ul>
+{{end}}

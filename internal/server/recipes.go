@@ -309,12 +309,20 @@ type recipePage struct {
 	Recipe                        recipe.Recipe
 	Site                          string
 	AddedDate                     string
+	AverageStars                  string
+	RatingCount                   int
 	CookCountText, LastCookedText string
 	Cooks                         []cookRow
 }
 
 type cookRow struct {
 	Path, Date string
+	Reactions  cookReactions
+}
+
+func (c cookRow) Notes() []cook.Reaction {
+	notes := c.Reactions.Notes()
+	return notes[:min(len(notes), 2)]
 }
 
 func (s *Server) recipeHandler(w http.ResponseWriter, r *http.Request) {
@@ -338,17 +346,37 @@ func (s *Server) recipeHandler(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
+	cookTIDs := make([]tid.TID, len(cooks))
+	for i, c := range cooks {
+		cookTIDs[i] = c.TID
+	}
+	reactions, err := s.cooks.ListReactions(r.Context(), page.Space.ID, cookTIDs...)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	byCook := map[tid.TID][]cook.Reaction{}
+	for _, reaction := range reactions {
+		byCook[reaction.CookTID] = append(byCook[reaction.CookTID], reaction)
+	}
 	now := time.Now().UTC()
 	rows := make([]cookRow, len(cooks))
 	for i, c := range cooks {
-		rows[i] = cookRow{Path: cookPath(page.Space.Key, c.TID), Date: shownDate(c.Date, now)}
+		rows[i] = cookRow{
+			Path:      cookPath(page.Space.Key, c.TID),
+			Date:      shownDate(c.Date, now),
+			Reactions: newCookReactions(byCook[c.TID], page.Account.ID),
+		}
 	}
+	averageStars, ratingCount := averageStars(reactions)
 	countText, lastText := cookedText(rec.CookCount, shownDate(rec.LastCooked, now))
 	s.render(w, r, http.StatusOK, "recipe.html", recipePage{
 		appPage:        page,
 		Recipe:         rec,
 		Site:           site(rec.Link),
 		AddedDate:      shownDate(rec.CreatedAt.UTC(), now),
+		AverageStars:   averageStars,
+		RatingCount:    ratingCount,
 		CookCountText:  countText,
 		LastCookedText: lastText,
 		Cooks:          rows,

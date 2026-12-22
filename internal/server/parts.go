@@ -11,12 +11,27 @@ import (
 
 func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 	sam := account.Account{ID: "sam", Name: "Sam Cook"}
+	samAlexJo := cookReactions{
+		Yours: cook.Reaction{AuthorID: sam.ID, AuthorName: "Sam", Stars: 5, Note: "Used thighs, doubled the garlic.\nBest version yet."},
+		Others: []cook.Reaction{
+			{AuthorName: "Alex", Stars: 1, Note: "Too salty."},
+			{AuthorName: "Jo", Note: "Saving mine for tomorrow."},
+		},
+	}
+	club := cookReactions{Others: []cook.Reaction{
+		{AuthorName: "Alex", Stars: 1, Note: "Too salty."},
+		{AuthorName: "Jo", Stars: 5, Note: "Added capers. Do that."},
+		{AuthorName: "Kim", Stars: 5, Note: "Froze half."},
+		{AuthorName: "Lee", Stars: 4, Note: "Needs 10 minutes more in my oven."},
+		{AuthorName: "Mo", Stars: 4, Note: "Used breasts and they dried out."},
+	}}
 	s.render(w, r, http.StatusOK, "parts.html", struct {
 		RecipesPage, SettingsPage appPage
 		Spaces                    []space.Space
 		LinkError                 string
 		CookForm                  cookForm
 		CookPage, ClubCookPage    cookPage
+		RecipePage                recipePage
 		Photos                    []template.URL
 	}{
 		RecipesPage:  appPage{Account: sam, nav: pageAt(navRecipes)},
@@ -28,21 +43,19 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 		LinkError: "That isn't a web address. Paste the link to the recipe.",
 		CookForm:  cookForm{Stars: 4},
 		CookPage: cookPage{
-			appPage: appPage{Account: sam},
-			Reactions: []cook.Reaction{
-				{AuthorID: sam.ID, AuthorName: "Sam", Stars: 5, Note: "Used thighs, doubled the garlic.\nBest version yet."},
-				{AuthorName: "Alex", Stars: 1, Note: "Too salty."},
-				{AuthorName: "Jo", Note: "Saving mine for tomorrow."},
-			},
+			appPage:   appPage{Account: sam},
+			Reactions: samAlexJo,
 		},
 		ClubCookPage: cookPage{
+			appPage:   appPage{Account: sam},
+			Reactions: club,
+		},
+		RecipePage: recipePage{
 			appPage: appPage{Account: sam},
-			Reactions: []cook.Reaction{
-				{AuthorName: "Alex", Stars: 1, Note: "Too salty."},
-				{AuthorName: "Jo", Stars: 5, Note: "Added capers. Do that."},
-				{AuthorName: "Kim", Stars: 5, Note: "Froze half."},
-				{AuthorName: "Lee", Stars: 4, Note: "Needs 10 minutes more in my oven."},
-				{AuthorName: "Mo", Stars: 4, Note: "Used breasts and they dried out."},
+			Cooks: []cookRow{
+				{Path: "/dev/parts", Date: "12 March", Reactions: samAlexJo},
+				{Path: "/dev/parts", Date: "2 March", Reactions: club},
+				{Path: "/dev/parts", Date: "24 February"},
 			},
 		},
 		// Why: drawn inline, so no sample image ships with the app.

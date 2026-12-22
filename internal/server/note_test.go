@@ -197,12 +197,15 @@ func cookWithOthers(t *testing.T, others int, reaction func(n int) cook.Reaction
 	for n, id := range members[1:] {
 		r := reaction(n + 1)
 		r.SpaceID, r.TID, r.AuthorID, r.CookTID = spaceID, tid.New(), id, tid.TID(path[strings.LastIndex(path, "/")+1:])
-		save := store.SaveStars
-		if r.Note != "" {
-			save = store.SaveNote
+		if r.Stars != 0 {
+			if err := store.SaveStars(context.Background(), r); err != nil {
+				t.Fatal(err)
+			}
 		}
-		if err := save(context.Background(), r); err != nil {
-			t.Fatal(err)
+		if r.Note != "" {
+			if err := store.SaveNote(context.Background(), r); err != nil {
+				t.Fatal(err)
+			}
 		}
 	}
 	return george, path

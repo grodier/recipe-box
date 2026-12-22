@@ -51,14 +51,24 @@ func sentStars(r *http.Request) (stars int, ok bool) {
 	return stars, err == nil && stars >= 0 && stars <= 5
 }
 
-func (p cookPage) OthersStars() []cook.Reaction {
+func (c cookReactions) OthersStars() []cook.Reaction {
 	var others []cook.Reaction
-	for _, r := range p.Reactions {
-		if r.Stars != 0 && r.AuthorID != p.Account.ID {
+	for _, r := range c.Others {
+		if r.Stars != 0 {
 			others = append(others, r)
 		}
 	}
 	return others
+}
+
+func (c cookReactions) EveryonesStars() []cook.Reaction {
+	others := c.OthersStars()
+	if c.Yours.Stars == 0 {
+		return others
+	}
+	yours := c.Yours
+	yours.AuthorName = "You"
+	return append([]cook.Reaction{yours}, others...)
 }
 
 type starSummary struct {
@@ -72,31 +82,39 @@ type starGroup struct {
 	Names string
 }
 
-func (p cookPage) StarSummary() *starSummary {
-	rated := p.OthersStars()
+func (c cookReactions) StarSummary() *starSummary {
 	// Why: four names fit on a line, and an average of so few hides who disagrees.
-	if len(rated) <= 4 {
+	if len(c.OthersStars()) <= 4 {
 		return nil
 	}
-	if yours := p.YourReaction(); yours.Stars != 0 {
-		yours.AuthorName = "You"
-		rated = append([]cook.Reaction{yours}, rated...)
-	}
-	summary := starSummary{People: len(rated)}
-	total := 0
+	rated := c.EveryonesStars()
+	var summary starSummary
+	summary.Average, summary.People = averageStars(rated)
 	for stars := 5; stars >= 1; stars-- {
 		var names []string
 		for _, r := range rated {
 			if r.Stars == stars {
 				names = append(names, r.AuthorName)
-				total += stars
 			}
 		}
 		if names != nil {
 			summary.Groups = append(summary.Groups, starGroup{Stars: stars, Names: strings.Join(names, ", ")})
 		}
 	}
-	average := float64(total) / float64(len(rated))
-	summary.Average = strconv.FormatFloat(math.Round(average*10)/10, 'f', -1, 64)
 	return &summary
+}
+
+func averageStars(reactions []cook.Reaction) (average string, ratings int) {
+	total := 0
+	for _, r := range reactions {
+		if r.Stars != 0 {
+			total += r.Stars
+			ratings++
+		}
+	}
+	if ratings == 0 {
+		return "", 0
+	}
+	mean := float64(total) / float64(ratings)
+	return strconv.FormatFloat(math.Round(mean*10)/10, 'f', -1, 64), ratings
 }
