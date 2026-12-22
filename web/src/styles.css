@@ -981,7 +981,8 @@ input[type="checkbox"]:checked {
   letter-spacing: 0;
 }
 
-.avatar--2 {
+.avatar--2,
+.reactions > :nth-child(even) .avatar {
   background: var(--avatar-2);
 }
 

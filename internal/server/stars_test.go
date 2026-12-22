@@ -21,11 +21,11 @@ func georgeAndAlex(t *testing.T) (george, alex *browser, key string) {
 	return george, alex, key
 }
 
-func (b *browser) logCook(t *testing.T, recipePath string, fields url.Values) (path string) {
+func (b *browser) logCook(t *testing.T, from string, fields url.Values) (path string) {
 	t.Helper()
-	values := with(b.openLogCook(t, recipePath).filled(t), fields)
-	b.post("/cooks/new", values).wantAt(t, recipePath)
-	before, _, _ := strings.Cut(recipePath, "/recipes/")
+	values := with(b.openLogCook(t, from).filled(t), fields)
+	b.post("/cooks/new", values).wantAt(t, from)
+	before, _, _ := strings.Cut(from, "/recipes/")
 	return before + "/cooks/" + values.Get("tid")
 }
 
@@ -129,9 +129,9 @@ func TestStarsAddedOnAnotherDeviceArentReplacedUnseen(t *testing.T) {
 	}
 }
 
-type savesInTwoTaps struct{ CookStore }
+type otherTapSavedFirst struct{ CookStore }
 
-func (s savesInTwoTaps) SaveReaction(ctx context.Context, r cook.Reaction) error {
+func (s otherTapSavedFirst) SaveReaction(ctx context.Context, r cook.Reaction) error {
 	if err := s.CookStore.SaveReaction(ctx, r); err != nil {
 		return err
 	}
@@ -141,7 +141,7 @@ func (s savesInTwoTaps) SaveReaction(ctx context.Context, r cook.Reaction) error
 func TestADoubleTapOnSaveGoesBackToTheCook(t *testing.T) {
 	email := newEmail(t)
 	b := newBrowserWith(t, Config{Env: "development", SignupEmails: email},
-		browserOptions{cooks: func(s CookStore) CookStore { return savesInTwoTaps{s} }})
+		browserOptions{cooks: func(s CookStore) CookStore { return otherTapSavedFirst{s} }})
 	b.post("/signup", url.Values{"name": {"George"}, "email": {email}, "password": {pw}})
 	path := b.logCook(t, b.postRecipe(t, "self", "Dal", ""), nil)
 

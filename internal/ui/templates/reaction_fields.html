@@ -1,5 +1,5 @@
 {{define "star-options"}}
-  {{$focus := .FirstError "recipe" "title" "link" "date" "changes" "stars" "note"}}
+  {{$focus := .FirstError "recipe" "title" "link" "date" "changes" "stars"}}
   <span class="star-picker__stars">
     {{- range $n := 6}}{{if $n}}
     <label class="star-picker__star">

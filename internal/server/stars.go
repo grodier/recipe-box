@@ -23,7 +23,9 @@ type starsPage struct {
 }
 
 func (s *Server) starsHandler(w http.ResponseWriter, r *http.Request) {
-	cooked, err := s.newCookPage(r, formUnder(navRecipes))
+	var page starsPage
+	var err error
+	page.cookPage, err = s.newCookPage(r, formUnder(navRecipes))
 	if errors.Is(err, cook.ErrNotFound) {
 		http.NotFound(w, r)
 		return
@@ -32,7 +34,7 @@ func (s *Server) starsHandler(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	page := starsPage{cookPage: cooked, Form: starsForm{TID: tid.New()}}
+	page.Form.TID = tid.New()
 	if yours := page.YourReaction(); yours != nil {
 		page.Form = starsForm{TID: yours.TID, Stars: strconv.Itoa(yours.Stars), Note: yours.Note}
 	}
@@ -49,7 +51,8 @@ func (s *Server) starsFormHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "That form couldn't be read.", http.StatusBadRequest)
 		return
 	}
-	cooked, err := s.newCookPage(r, formUnder(navRecipes))
+	var page starsPage
+	page.cookPage, err = s.newCookPage(r, formUnder(navRecipes))
 	if errors.Is(err, cook.ErrNotFound) {
 		http.NotFound(w, r)
 		return
@@ -58,9 +61,7 @@ func (s *Server) starsFormHandler(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	page := starsPage{cookPage: cooked, Form: starsForm{
-		TID: id, Stars: r.PostForm.Get("stars"), Note: strings.TrimSpace(r.PostForm.Get("note")),
-	}}
+	page.Form = starsForm{TID: id, Stars: r.PostForm.Get("stars"), Note: strings.TrimSpace(r.PostForm.Get("note"))}
 	form := &page.Form
 	form.CheckField(form.Stars != "", "stars", "Pick your stars.")
 	stars := checkStars(&form.Validator, form.Stars, form.Note)
@@ -82,9 +83,8 @@ func (s *Server) starsFormHandler(w http.ResponseWriter, r *http.Request) {
 			s.serverError(w, r, err)
 			return
 		}
-		// Why: the same TID is a double tap, already saved. Another is a form
-		// opened before you saved stars on another device, and saving it would
-		// replace a note you can't see from here.
+		// Why: the same TID is a double tap, already saved. A different one is an
+		// old form, and saving it would replace a note you can't see from here.
 		if yours := page.YourReaction(); yours.TID != id {
 			form.TID = yours.TID
 			form.AddNonFieldError("You already have stars on this cook. Save again to replace them.")
