@@ -63,7 +63,7 @@
           {{if .DateIsGuess}}data-local-today{{end}}
           {{if eq $focus "date"}}autofocus{{end}} />
         {{with .Form.FieldErrors.date}}<span class="error" id="date-error">{{.}}</span>{{end}}
-        <p class="hint day-line" data-day-in-words hidden><span id="date-day" tabindex="-1"></span> <button class="quiet-link" type="button">Use today</button></p>
+        <p class="hint day-in-words" data-day-in-words hidden><span id="date-day" tabindex="-1"></span> <button class="quiet-link" type="button">Use today</button></p>
       </div>
       {{template "reaction-fields" .Form}}
       <p class="actions">

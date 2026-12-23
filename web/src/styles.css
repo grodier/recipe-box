@@ -357,13 +357,12 @@ fieldset.field {
   padding: 0;
 }
 
-.day-line {
+.day-in-words {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-m);
-  margin: 0;
-  padding-top: 2px;
+  margin: 0.125rem 0 0;
 }
 
 .star-picker {

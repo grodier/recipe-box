@@ -395,10 +395,15 @@ func TestLogACookFromACalendarDayStartsOnTodayAndReturnsToTheDaySaved(t *testing
 	if got := values.Get("date"); got != "2026-12-23" {
 		t.Errorf("the form starts on %q, want today", got)
 	}
-	words := attr(form.field(t, "date"), "aria-describedby")
 	line := find(form.doc(t), func(n *xhtml.Node) bool { return has(n, "data-day-in-words") })
-	if line == nil || find(line, hasID(words)) == nil || screenReaderText(find(line, tag("button"))) != "Use today" {
-		t.Error("the date has no line for the script to say its day in, with Use today")
+	if line == nil || !has(line, "hidden") {
+		t.Fatal("the form has no line, hidden until the script fills it, to say the date's day in words")
+	}
+	if words := attr(form.field(t, "date"), "aria-describedby"); words == "" || find(line, hasID(words)) == nil {
+		t.Errorf("the date is described by %q, want the words in its line", words)
+	}
+	if button := find(line, tag("button")); button == nil || screenReaderText(button) != "Use today" {
+		t.Error("the date's line has no Use today")
 	}
 	again := b.post("/cooks/new", with(values, url.Values{"title": {""}, "date": {"2026-12-20"}}))
 	if date := again.field(t, "date"); attr(date, "value") != "2026-12-20" || has(date, "data-local-today") {

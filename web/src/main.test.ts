@@ -73,6 +73,7 @@ test.each([
   ["2026-12-14", "Monday, 18 days ago"],
   ["2026-12-01", "Tuesday, 31 days ago"],
   ["2026-11-30", "Monday, over a month ago"],
+  ["2025-12-31", "Wednesday, over a month ago"],
   ["2025-12-30", "Tuesday, over a year ago"],
   ["2027-01-02", "Saturday, in the future"],
   ["", "No date picked"],
