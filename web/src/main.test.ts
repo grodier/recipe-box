@@ -8,7 +8,6 @@ import {
   showDayInWords,
   showLocalDates,
   submitOnChange,
-  useLocalToday,
 } from "./main";
 
 test("markScripted adds the js class", () => {
@@ -51,20 +50,6 @@ test("showLocalDates rewrites marked times and leaves others alone", () => {
 test("saveTimeZone saves the time zone in a cookie", () => {
   saveTimeZone(document, "America/New_York");
   expect(document.cookie).toContain("timezone=America/New_York");
-});
-
-test("useLocalToday corrects the server's day to the reader's, and keeps a date they picked", () => {
-  vi.stubEnv("TZ", "America/Los_Angeles");
-  const root = document.createElement("div");
-  root.innerHTML =
-    '<input type="date" value="2026-12-08" data-local-today>'.repeat(2) + '<input type="date" value="2026-12-08">';
-  const [fresh, picked, asked] = root.querySelectorAll("input");
-  picked.value = "2026-12-05";
-  useLocalToday(root, new Date("2026-12-08T07:30:00Z"));
-  expect(fresh.value).toBe("2026-12-07");
-  expect(picked.value).toBe("2026-12-05");
-  expect(asked.value).toBe("2026-12-08");
-  vi.unstubAllEnvs();
 });
 
 test.each([

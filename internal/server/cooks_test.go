@@ -370,20 +370,15 @@ func TestLogACookOpensOnTheDateAskedFor(t *testing.T) {
 	b := signedUpAt(t, "2026-12-23T12:00:00Z")
 	for _, tt := range []struct {
 		address, want string
-		corrected     bool
 	}{
-		{"/cooks/new?date=2026-12-14", "2026-12-14", false},
-		{"/cooks/new?date=2026-12-23", "2026-12-23", false},
-		{"/cooks/new", "2026-12-23", true},
-		{"/cooks/new?date=2026-02-30", "2026-12-23", true},
-		{"/cooks/new?date=2026-12-24", "2026-12-23", true},
+		{"/cooks/new?date=2026-12-14", "2026-12-14"},
+		{"/cooks/new?date=2026-12-23", "2026-12-23"},
+		{"/cooks/new", "2026-12-23"},
+		{"/cooks/new?date=2026-02-30", "2026-12-23"},
+		{"/cooks/new?date=2026-12-24", "2026-12-23"},
 	} {
-		date := b.get(tt.address).field(t, "date")
-		if got := attr(date, "value"); got != tt.want {
+		if got := b.get(tt.address).formValue(t, "date"); got != tt.want {
 			t.Errorf("%s opens on %q, want %s", tt.address, got, tt.want)
-		}
-		if got := has(date, "data-local-today"); got != tt.corrected {
-			t.Errorf("%s lets the script correct the date: %t, want %t", tt.address, got, tt.corrected)
 		}
 	}
 }
@@ -406,8 +401,8 @@ func TestLogACookFromACalendarDayStartsOnTodayAndReturnsToTheDaySaved(t *testing
 		t.Error("the date's line has no Use today")
 	}
 	again := b.post("/cooks/new", with(values, url.Values{"title": {""}, "date": {"2026-12-20"}}))
-	if date := again.field(t, "date"); attr(date, "value") != "2026-12-20" || has(date, "data-local-today") {
-		t.Errorf("after an error the date is %q, want the 20th kept, and the script leaving it alone", attr(date, "value"))
+	if got := again.formValue(t, "date"); got != "2026-12-20" {
+		t.Errorf("after an error the date is %q, want the 20th kept", got)
 	}
 	if _, to := b.unfollowed(http.MethodPost, "/cooks/new", with(again.filled(t), url.Values{"title": {"Dal"}})); to != "/calendar?day=2026-12-20" {
 		t.Errorf("Save goes to %q, want the calendar on the day saved", to)
@@ -498,9 +493,6 @@ func TestLogACookFieldErrors(t *testing.T) {
 			}
 			if got := p.fieldError(t, tt.field); got != tt.want {
 				t.Errorf("%s error = %q, want %q", tt.field, got, tt.want)
-			}
-			if tt.field == "date" && has(p.field(t, "date"), "data-local-today") {
-				t.Error("the script would fill in a date under the date's error")
 			}
 			if got := p.formValue(t, "tid"); got != values.Get("tid") {
 				t.Errorf("the form came back with tid %q, want %q kept", got, values.Get("tid"))

@@ -37,13 +37,6 @@ function dateFieldValue(now: Date): string {
   return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())).toISOString().slice(0, 10);
 }
 
-export function useLocalToday(root: ParentNode, now: Date): void {
-  for (const el of root.querySelectorAll<HTMLInputElement>("input[data-local-today]")) {
-    // Why: after Back, some browsers have already put back a date they picked.
-    if (el.value === el.defaultValue) el.value = dateFieldValue(now);
-  }
-}
-
 export function dayInWords(day: string, today: string): string {
   if (!day) return "No date picked";
   const daysAgo = (Date.parse(today) - Date.parse(day)) / 86_400_000;
@@ -91,6 +84,5 @@ markScripted(document.documentElement);
 enableTouchActive(document);
 showLocalDates(document, new Date());
 saveTimeZone(document, Intl.DateTimeFormat().resolvedOptions().timeZone);
-useLocalToday(document, new Date());
 showDayInWords(document, () => new Date());
 submitOnChange(document);

@@ -28,7 +28,6 @@ type cookForm struct {
 type logCookPage struct {
 	appPage
 	From        fromPage
-	DateIsGuess bool
 	Spaces      []space.Space
 	Recipes     []recipe.Recipe
 	SpaceNotice string
@@ -65,7 +64,7 @@ func (s *Server) logCookHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	date, err := time.Parse(time.DateOnly, r.URL.Query().Get("date"))
 	if today := s.today(r); err != nil || date.After(today) {
-		date, page.DateIsGuess = today, true
+		date = today
 	}
 	page.Form = cookForm{TID: tid.New(), Date: date.Format(time.DateOnly)}
 	s.render(w, r, http.StatusOK, "log_cook.html", page)
