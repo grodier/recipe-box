@@ -2,6 +2,7 @@ package server
 
 import (
 	"net/http"
+	"time"
 	"unicode"
 
 	"github.com/grodier/recipe-box/internal/account"
@@ -62,6 +63,18 @@ func (p appPage) AriaCurrent(l navLink) string {
 	default:
 		return "page"
 	}
+}
+
+// Why: the server can't see the reader's time zone, so a script on every page
+// saves it in this cookie.
+func (s *Server) today(r *http.Request) time.Time {
+	now := s.now().UTC()
+	if c, err := r.Cookie("timezone"); err == nil {
+		if loc, err := time.LoadLocation(c.Value); err == nil {
+			now = now.In(loc)
+		}
+	}
+	return time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
 }
 
 func avatarLetter(name string) string {

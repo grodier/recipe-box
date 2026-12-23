@@ -1,12 +1,10 @@
 package server
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
-	"path"
 	"slices"
 	"strings"
 	"time"
@@ -23,15 +21,6 @@ type recipesPage struct {
 	appPage
 	Spaces  []space.Space
 	Recipes []recipeRow
-}
-
-func defaultSpace(spaces []space.Space) space.Space {
-	for _, sp := range spaces {
-		if sp.Default {
-			return sp
-		}
-	}
-	return space.Space{}
 }
 
 func (p recipesPage) OnlyYouCanSee() bool {
@@ -74,11 +63,11 @@ func (s *Server) recipesHandler(w http.ResponseWriter, r *http.Request) {
 	s.render(w, r, http.StatusOK, "recipes.html", recipesPage{
 		appPage: page,
 		Spaces:  spaces,
-		Recipes: recipeRows(recipes, shown),
+		Recipes: recipeRows(recipes, shown, s.now().UTC()),
 	})
 }
 
-func recipeRows(recipes []recipe.Recipe, spaces []space.Space) []recipeRow {
+func recipeRows(recipes []recipe.Recipe, spaces []space.Space, now time.Time) []recipeRow {
 	place := make(map[string]int, len(spaces))
 	for i, sp := range spaces {
 		place[sp.ID] = i
@@ -107,7 +96,6 @@ func recipeRows(recipes []recipe.Recipe, spaces []space.Space) []recipeRow {
 		dishes = append(dishes, []recipe.Recipe{rec})
 	}
 
-	now := time.Now().UTC()
 	rows := make([]recipeRow, len(dishes))
 	for i, dish := range dishes {
 		slices.SortFunc(dish, func(a, b recipe.Recipe) int { return place[a.SpaceID] - place[b.SpaceID] })
@@ -255,55 +243,6 @@ func checkRecipe(v *validator.Validator, title, typedLink string) (link string) 
 	return link
 }
 
-type fromPage struct {
-	Path, Name string
-	Recipe     recipe.Recipe
-	nav        navLink
-	space      space.Space
-}
-
-// Why: from comes from the address, so it could send the back link, Cancel
-// and Save off the site.
-func (s *Server) findFromPage(ctx context.Context, from string, spaces []space.Space) (fromPage, error) {
-	start := defaultSpace(spaces)
-	recipes := fromPage{Path: "/recipes", Name: "Recipes", nav: navRecipes, space: start}
-	switch from {
-	case "/calendar":
-		return fromPage{Path: from, Name: "Calendar", nav: navCalendar, space: start}, nil
-	case "/discover":
-		return fromPage{Path: from, Name: "Discover", nav: navDiscover, space: start}, nil
-	case "/settings":
-		return fromPage{Path: from, Name: "Settings", nav: navSettings, space: start}, nil
-	}
-	for _, sp := range spaces {
-		switch from {
-		case filteredRecipesPath(sp.Key):
-			return fromPage{Path: from, Name: "Recipes", nav: navRecipes, space: sp}, nil
-		case spacePath(sp.Key):
-			return fromPage{Path: from, Name: sp.Name, nav: navSettings, space: sp}, nil
-		}
-		id, err := tid.Parse(path.Base(from))
-		if err != nil {
-			continue
-		}
-		switch from {
-		case recipePath(sp.Key, id):
-			rec, err := s.recipes.Get(ctx, sp.ID, id)
-			if errors.Is(err, recipe.ErrNotFound) {
-				return recipes, nil
-			}
-			return fromPage{Path: from, Name: rec.Title, Recipe: rec, nav: navRecipes, space: sp}, err
-		case cookPath(sp.Key, id):
-			_, err := s.cooks.Get(ctx, sp.ID, id)
-			if errors.Is(err, cook.ErrNotFound) {
-				return recipes, nil
-			}
-			return fromPage{Path: from, Name: "Cook", nav: navRecipes, space: sp}, err
-		}
-	}
-	return recipes, nil
-}
-
 type recipePage struct {
 	appPage
 	Recipe                        recipe.Recipe
@@ -360,7 +299,7 @@ func (s *Server) recipeHandler(w http.ResponseWriter, r *http.Request) {
 	for _, reaction := range reactions {
 		byCook[reaction.CookTID] = append(byCook[reaction.CookTID], reaction)
 	}
-	now := time.Now().UTC()
+	now := s.now().UTC()
 	rows := make([]cookRow, len(cooks))
 	for i, c := range cooks {
 		rows[i] = cookRow{

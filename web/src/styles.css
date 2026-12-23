@@ -357,6 +357,14 @@ fieldset.field {
   padding: 0;
 }
 
+.day-in-words {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-m);
+  margin: 0.125rem 0 0;
+}
+
 .star-picker {
   display: flex;
   flex-wrap: wrap;
@@ -635,6 +643,10 @@ input[type="checkbox"]:checked {
 .topbar__account[aria-current] .avatar {
   outline: 2px solid var(--success);
   outline-offset: 2px;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 .visually-hidden {
@@ -1198,8 +1210,13 @@ input[type="checkbox"]:checked {
   min-width: var(--tap);
   min-height: var(--tap);
   margin-block: -0.625rem;
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--muted);
+  font-family: inherit;
   font-weight: 600;
+  cursor: pointer;
   text-decoration: underline;
   text-decoration-thickness: 1.5px;
   text-underline-offset: 0.18em;

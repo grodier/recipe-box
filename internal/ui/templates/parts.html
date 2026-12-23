@@ -98,7 +98,8 @@
         <p class="field"><span class="field__name">Recipe</span> Fixed, as on Log a cook from a recipe's page</p>
         <div class="field">
           <label for="p-date">Date</label>
-          <input id="p-date" type="date" value="2026-12-17" />
+          <input id="p-date" type="date" value="2026-12-14" aria-describedby="p-date-day" />
+          <p class="hint day-in-words" data-day-in-words hidden><span id="p-date-day" tabindex="-1"></span> <button class="quiet-link" type="button">Use today</button></p>
         </div>
         <div class="field">
           <label for="p-link">Link</label>

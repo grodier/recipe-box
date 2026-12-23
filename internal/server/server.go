@@ -89,6 +89,7 @@ type Server struct {
 	cooks        CookStore
 	static       *assets.Assets
 	templates    *template.Template
+	now          func() time.Time
 
 	loginLimiter        *ratelimit.Limiter
 	loginFailureLimiter *ratelimit.Limiter
@@ -121,6 +122,7 @@ func New(cfg Config, logger *slog.Logger, sessions *scs.SessionManager, stores S
 		cooks:        stores.Cooks,
 		static:       static,
 		templates:    template.Must(template.New("").Funcs(funcs).ParseFS(ui.Templates, "templates/*.html")),
+		now:          time.Now,
 
 		loginLimiter:        ratelimit.New(20, 10*time.Minute),
 		loginFailureLimiter: ratelimit.New(10, 15*time.Minute),

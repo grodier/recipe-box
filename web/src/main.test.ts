@@ -1,5 +1,14 @@
 import { expect, test, vi } from "vitest";
-import { enableTouchActive, localDate, markScripted, showLocalDates, submitOnChange, useLocalToday } from "./main";
+import {
+  dayInWords,
+  enableTouchActive,
+  localDate,
+  markScripted,
+  saveTimeZone,
+  showDayInWords,
+  showLocalDates,
+  submitOnChange,
+} from "./main";
 
 test("markScripted adds the js class", () => {
   const root = document.createElement("html");
@@ -38,16 +47,57 @@ test("showLocalDates rewrites marked times and leaves others alone", () => {
   expect(unmarked.textContent).toBe("17 December");
 });
 
-test("useLocalToday fills in the reader's day, not UTC's, and keeps a date they picked", () => {
+test("saveTimeZone saves the time zone in a cookie", () => {
+  saveTimeZone(document, "America/New_York");
+  expect(document.cookie).toContain("timezone=America/New_York");
+});
+
+test.each([
+  ["2027-01-01", "Today"],
+  ["2026-12-31", "Yesterday, Thursday"],
+  ["2026-12-14", "Monday, 18 days ago"],
+  ["2026-12-01", "Tuesday, 31 days ago"],
+  ["2026-11-30", "Monday, over a month ago"],
+  ["2025-12-31", "Wednesday, over a month ago"],
+  ["2025-12-30", "Tuesday, over a year ago"],
+  ["2027-01-02", "Saturday, in the future"],
+  ["", "No date picked"],
+])("dayInWords calls %s %s on 1 January 2027", (day, words) => {
+  expect(dayInWords(day, "2027-01-01")).toBe(words);
+});
+
+test("the line under a date follows it, and Use today shows only on another day", () => {
   vi.stubEnv("TZ", "America/Los_Angeles");
   const root = document.createElement("div");
   root.innerHTML =
-    '<input type="date" data-local-today><input type="date" value="2026-12-05" data-local-today><input type="date">';
-  const [fresh, picked, plain] = root.querySelectorAll("input");
-  useLocalToday(root, new Date("2026-12-08T07:30:00Z"));
-  expect(fresh.value).toBe("2026-12-07");
-  expect(picked.value).toBe("2026-12-05");
-  expect(plain.value).toBe("");
+    '<div><input type="date" value="2027-01-02">' +
+    '<p data-day-in-words hidden><span tabindex="-1"></span><button type="button">Use today</button></p></div>';
+  document.body.append(root);
+  const input = root.querySelector("input")!;
+  const line = root.querySelector("p")!;
+  const words = line.querySelector("span")!;
+  const useToday = line.querySelector("button")!;
+  let now = new Date("2027-01-02T03:30:00Z");
+  showDayInWords(root, () => now);
+  expect(line.hidden).toBe(false);
+  expect(words.textContent).toBe("Saturday, in the future");
+  expect(useToday.hidden).toBe(false);
+  input.value = "2026-12-14";
+  input.dispatchEvent(new Event("input"));
+  expect(words.textContent).toBe("Monday, 18 days ago");
+  expect(useToday.hidden).toBe(false);
+  useToday.click();
+  expect(input.value).toBe("2027-01-01");
+  expect(words.textContent).toBe("Today");
+  expect(useToday.hidden).toBe(true);
+  expect(document.activeElement).toBe(words);
+  input.value = "2026-12-31";
+  dispatchEvent(new Event("pageshow"));
+  expect(words.textContent).toBe("Yesterday, Thursday");
+  now = new Date("2027-01-03T03:30:00Z");
+  document.dispatchEvent(new Event("visibilitychange"));
+  expect(words.textContent).toBe("Thursday, 2 days ago");
+  root.remove();
   vi.unstubAllEnvs();
 });
 

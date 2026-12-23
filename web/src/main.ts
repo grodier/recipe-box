@@ -28,10 +28,49 @@ export function showLocalDates(root: ParentNode, now: Date, timeZone?: string): 
   }
 }
 
-export function useLocalToday(root: ParentNode, now: Date): void {
-  for (const el of root.querySelectorAll<HTMLInputElement>("input[data-local-today]")) {
-    if (el.value) continue;
-    el.valueAsDate = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+// Why: the server reads it to know what day it is for the reader.
+export function saveTimeZone(doc: Document, timeZone: string): void {
+  doc.cookie = `timezone=${timeZone}; path=/; max-age=31536000; samesite=lax`;
+}
+
+function dateFieldValue(now: Date): string {
+  return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())).toISOString().slice(0, 10);
+}
+
+export function dayInWords(day: string, today: string): string {
+  if (!day) return "No date picked";
+  const daysAgo = (Date.parse(today) - Date.parse(day)) / 86_400_000;
+  if (daysAgo === 0) return "Today";
+  const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" }).format(new Date(day));
+  if (daysAgo < 0) return `${weekday}, in the future`;
+  if (daysAgo === 1) return `Yesterday, ${weekday}`;
+  if (daysAgo <= 31) return `${weekday}, ${daysAgo} days ago`;
+  return `${weekday}, over a ${daysAgo <= 366 ? "month" : "year"} ago`;
+}
+
+export function showDayInWords(root: ParentNode, now: () => Date): void {
+  for (const line of root.querySelectorAll<HTMLElement>("[data-day-in-words]")) {
+    const input = line.parentElement!.querySelector<HTMLInputElement>("input[type=date]")!;
+    const words = line.querySelector("span")!;
+    const useToday = line.querySelector("button")!;
+    const update = () => {
+      const today = dateFieldValue(now());
+      words.textContent = dayInWords(input.value, today);
+      useToday.hidden = input.value === today;
+    };
+    useToday.addEventListener("click", () => {
+      input.value = dateFieldValue(now());
+      update();
+      // Why: the button just hid, which would drop the keyboard's place on the page.
+      words.focus();
+    });
+    input.addEventListener("input", update);
+    // Why: after Back, Chromium puts back the date they picked without an input event.
+    addEventListener("pageshow", update);
+    // Why: a form left open past midnight would still call yesterday "Today".
+    document.addEventListener("visibilitychange", update);
+    update();
+    line.hidden = false;
   }
 }
 
@@ -44,5 +83,6 @@ export function submitOnChange(root: ParentNode): void {
 markScripted(document.documentElement);
 enableTouchActive(document);
 showLocalDates(document, new Date());
-useLocalToday(document, new Date());
+saveTimeZone(document, Intl.DateTimeFormat().resolvedOptions().timeZone);
+showDayInWords(document, () => new Date());
 submitOnChange(document);

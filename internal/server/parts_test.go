@@ -33,7 +33,7 @@ func TestPartsPage(t *testing.T) {
 			"What you changed, how it turned out.", "Make this my default space", "Sam", "Alex", `href="/settings"`, `aria-current="page"`, `id="account-plate-name"`,
 			"from 6 ratings", "Personal", "Thursday 12 March",
 			"Best version yet.", "Too salty.", "Show 2 more notes", "See who", "Add recipe", "added by Sam", `class="tabbar"`, `href="/calendar"`, `href="/discover"`,
-			"Your spaces", "New shared space", ", your default space", "Members",
+			"Use today", "Your spaces", "New shared space", ", your default space", "Members",
 		} {
 			if !strings.Contains(page, part) {
 				t.Errorf("parts page lacks %s", part)
