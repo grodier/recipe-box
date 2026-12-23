@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/grodier/recipe-box/internal/psql"
@@ -34,6 +35,7 @@ type browserOptions struct {
 	accounts func(AccountStore) AccountStore
 	recipes  func(RecipeStore) RecipeStore
 	cooks    func(CookStore) CookStore
+	now      func() time.Time
 }
 
 // Why: /test/visit starts a session for a visitor who isn't logged in, so a
@@ -59,7 +61,11 @@ func newBrowserWith(t *testing.T, cfg Config, opts browserOptions) *browser {
 	if logs == nil {
 		logs = io.Discard
 	}
-	r := New(cfg, slog.New(slog.NewTextHandler(logs, nil)), sm, Stores{Accounts: accounts, Spaces: &psql.SpaceStore{DB: db}, Recipes: recipes, Cooks: cooks}).Handler().(*chi.Mux)
+	s := New(cfg, slog.New(slog.NewTextHandler(logs, nil)), sm, Stores{Accounts: accounts, Spaces: &psql.SpaceStore{DB: db}, Recipes: recipes, Cooks: cooks})
+	if opts.now != nil {
+		s.now = opts.now
+	}
+	r := s.Handler().(*chi.Mux)
 	r.Get("/test/visit", func(w http.ResponseWriter, r *http.Request) { sm.Put(r.Context(), "visited", true) })
 	srv := httptest.NewServer(r)
 	t.Cleanup(srv.Close)

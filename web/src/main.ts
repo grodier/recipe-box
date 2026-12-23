@@ -28,10 +28,38 @@ export function showLocalDates(root: ParentNode, now: Date, timeZone?: string): 
   }
 }
 
+// Why: the server reads it to know what day it is for the reader.
+export function saveTimeZone(doc: Document, timeZone: string): void {
+  doc.cookie = `timezone=${timeZone}; path=/; max-age=31536000; samesite=lax`;
+}
+
+function localDay(now: Date, daysAgo = 0): string {
+  return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() - daysAgo)).toISOString().slice(0, 10);
+}
+
 export function useLocalToday(root: ParentNode, now: Date): void {
   for (const el of root.querySelectorAll<HTMLInputElement>("input[data-local-today]")) {
-    if (el.value) continue;
-    el.valueAsDate = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+    // Why: going back to the page restores a date they picked.
+    if (el.value === el.defaultValue) el.value = localDay(now);
+  }
+}
+
+export function enableDayButtons(root: ParentNode, now: () => Date): void {
+  for (const days of root.querySelectorAll<HTMLElement>(".days")) {
+    const input = days.parentElement!.querySelector<HTMLInputElement>("input[type=date]")!;
+    const buttons = [...days.querySelectorAll("button")];
+    const dateOf = (b: HTMLButtonElement) => b.dataset.date ?? localDay(now(), Number(b.dataset.daysAgo));
+    const markChosen = () => {
+      for (const b of buttons) b.setAttribute("aria-pressed", String(dateOf(b) === input.value));
+    };
+    for (const b of buttons) {
+      b.addEventListener("click", () => {
+        input.value = dateOf(b);
+        markChosen();
+      });
+    }
+    input.addEventListener("input", markChosen);
+    markChosen();
   }
 }
 
@@ -44,5 +72,7 @@ export function submitOnChange(root: ParentNode): void {
 markScripted(document.documentElement);
 enableTouchActive(document);
 showLocalDates(document, new Date());
+saveTimeZone(document, Intl.DateTimeFormat().resolvedOptions().timeZone);
 useLocalToday(document, new Date());
+enableDayButtons(document, () => new Date());
 submitOnChange(document);

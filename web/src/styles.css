@@ -357,6 +357,26 @@ fieldset.field {
   padding: 0;
 }
 
+.days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-s);
+}
+
+:root:not(.js) .days {
+  display: none;
+}
+
+.days .btn {
+  padding: 0 var(--space-m);
+}
+
+.days .btn[aria-pressed="true"] {
+  border-color: var(--success);
+  background: var(--success-soft);
+  color: var(--success);
+}
+
 .star-picker {
   display: flex;
   flex-wrap: wrap;

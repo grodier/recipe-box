@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/url"
 	"path"
@@ -74,11 +75,11 @@ func (s *Server) recipesHandler(w http.ResponseWriter, r *http.Request) {
 	s.render(w, r, http.StatusOK, "recipes.html", recipesPage{
 		appPage: page,
 		Spaces:  spaces,
-		Recipes: recipeRows(recipes, shown),
+		Recipes: recipeRows(recipes, shown, s.now().UTC()),
 	})
 }
 
-func recipeRows(recipes []recipe.Recipe, spaces []space.Space) []recipeRow {
+func recipeRows(recipes []recipe.Recipe, spaces []space.Space, now time.Time) []recipeRow {
 	place := make(map[string]int, len(spaces))
 	for i, sp := range spaces {
 		place[sp.ID] = i
@@ -107,7 +108,6 @@ func recipeRows(recipes []recipe.Recipe, spaces []space.Space) []recipeRow {
 		dishes = append(dishes, []recipe.Recipe{rec})
 	}
 
-	now := time.Now().UTC()
 	rows := make([]recipeRow, len(dishes))
 	for i, dish := range dishes {
 		slices.SortFunc(dish, func(a, b recipe.Recipe) int { return place[a.SpaceID] - place[b.SpaceID] })
@@ -256,10 +256,53 @@ func checkRecipe(v *validator.Validator, title, typedLink string) (link string) 
 }
 
 type fromPage struct {
-	Path, Name string
-	Recipe     recipe.Recipe
-	nav        navLink
-	space      space.Space
+	Path, Name  string
+	Recipe      recipe.Recipe
+	SelectedDay time.Time
+	nav         navLink
+	space       space.Space
+	calendar    url.Values
+}
+
+func (f fromPage) pathAfterSaving(cooked time.Time, spaceKey string) string {
+	if f.calendar == nil {
+		return f.Path
+	}
+	query := maps.Clone(f.calendar)
+	query.Set("day", cooked.Format(time.DateOnly))
+	if query.Get("space") != spaceKey {
+		query.Del("space")
+	}
+	return "/calendar?" + query.Encode()
+}
+
+func calendarFromPage(rawQuery string, spaces []space.Space) (fromPage, bool) {
+	query, err := url.ParseQuery(rawQuery)
+	if err != nil {
+		return fromPage{}, false
+	}
+	page := fromPage{Name: "Calendar", nav: navCalendar, space: defaultSpace(spaces), calendar: url.Values{}}
+	for name := range query {
+		value := query.Get(name)
+		switch name {
+		case "day":
+			page.SelectedDay, err = time.Parse(time.DateOnly, value)
+		case "view":
+			if value != "week" {
+				return fromPage{}, false
+			}
+		case "space":
+			page.space, err = findSpace(spaces, value)
+		default:
+			return fromPage{}, false
+		}
+		if err != nil {
+			return fromPage{}, false
+		}
+		page.calendar.Set(name, value)
+	}
+	page.Path = strings.TrimSuffix("/calendar?"+page.calendar.Encode(), "?")
+	return page, true
 }
 
 // Why: from comes from the address, so it could send the back link, Cancel
@@ -268,12 +311,16 @@ func (s *Server) findFromPage(ctx context.Context, from string, spaces []space.S
 	start := defaultSpace(spaces)
 	recipes := fromPage{Path: "/recipes", Name: "Recipes", nav: navRecipes, space: start}
 	switch from {
-	case "/calendar":
-		return fromPage{Path: from, Name: "Calendar", nav: navCalendar, space: start}, nil
 	case "/discover":
 		return fromPage{Path: from, Name: "Discover", nav: navDiscover, space: start}, nil
 	case "/settings":
 		return fromPage{Path: from, Name: "Settings", nav: navSettings, space: start}, nil
+	}
+	if address, query, _ := strings.Cut(from, "?"); address == "/calendar" {
+		if page, ok := calendarFromPage(query, spaces); ok {
+			return page, nil
+		}
+		return recipes, nil
 	}
 	for _, sp := range spaces {
 		switch from {
@@ -360,7 +407,7 @@ func (s *Server) recipeHandler(w http.ResponseWriter, r *http.Request) {
 	for _, reaction := range reactions {
 		byCook[reaction.CookTID] = append(byCook[reaction.CookTID], reaction)
 	}
-	now := time.Now().UTC()
+	now := s.now().UTC()
 	rows := make([]cookRow, len(cooks))
 	for i, c := range cooks {
 		rows[i] = cookRow{

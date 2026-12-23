@@ -6,7 +6,7 @@ The look is prototype K, "Picnic on the fridge door". It is a starting point and
 
 - Fridge cream: the page. Notepaper: plates, lists, cards, the photo tray, the top bar and tab bar, buttons (rule 1), and the space filter's marked space.
 - Powder blue, speckled: the one main button per screen, cook dates and avatars.
-- Camp green: where you are and what's done. Never a button.
+- Camp green: where you are, what's done, and the chosen one of a set, like Log a cook's date buttons.
 - Tomato: the logo's lid only.
 - Enamel red: errors and delete.
 - Ink: text, and the edge of the blue button and avatars. Walnut: muted text, and the edge of other buttons, fields and small controls. Deep blue: links.

@@ -28,10 +28,24 @@ type cookForm struct {
 type logCookPage struct {
 	appPage
 	From        fromPage
+	Today       time.Time
+	DateIsGuess bool
 	Spaces      []space.Space
 	Recipes     []recipe.Recipe
 	SpaceNotice string
 	Form        cookForm
+}
+
+func (p logCookPage) OffersSelectedDay() bool {
+	yesterday := p.Today.AddDate(0, 0, -1)
+	return !p.From.SelectedDay.IsZero() && p.From.SelectedDay.Before(yesterday)
+}
+
+func (p logCookPage) SelectedDayName() string {
+	if p.From.SelectedDay.Year() == p.Today.Year() {
+		return p.From.SelectedDay.Format("Mon 2 Jan")
+	}
+	return p.From.SelectedDay.Format("Mon 2 Jan 2006")
 }
 
 func (s *Server) newLogCookPage(r *http.Request, from, spaceKey string) (logCookPage, error) {
@@ -44,7 +58,7 @@ func (s *Server) newLogCookPage(r *http.Request, from, spaceKey string) (logCook
 	if err != nil {
 		return logCookPage{}, err
 	}
-	page := logCookPage{appPage: s.newAppPage(r, formUnder(opened.nav)), From: opened, Spaces: spaces}
+	page := logCookPage{appPage: s.newAppPage(r, formUnder(opened.nav)), From: opened, Today: s.today(r), Spaces: spaces}
 	page.Space = opened.space
 	if spaceKey != "" {
 		page.Space, err = findSpace(spaces, spaceKey)
@@ -62,7 +76,11 @@ func (s *Server) logCookHandler(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	page.Form.TID = tid.New()
+	date, err := time.Parse(time.DateOnly, r.URL.Query().Get("date"))
+	if err != nil || date.After(page.Today) {
+		date, page.DateIsGuess = page.Today, true
+	}
+	page.Form = cookForm{TID: tid.New(), Date: date.Format(time.DateOnly)}
 	s.render(w, r, http.StatusOK, "log_cook.html", page)
 }
 
@@ -106,7 +124,7 @@ func (s *Server) logCookFormHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	c, newRecipe, reaction := page.checkForm(time.Now().UTC())
+	c, newRecipe, reaction := page.checkForm(s.now().UTC())
 	if !form.Valid() {
 		s.render(w, r, http.StatusUnprocessableEntity, "log_cook.html", page)
 		return
@@ -121,7 +139,7 @@ func (s *Server) logCookFormHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		// Why: a double tap or a retry sends the same form twice.
 		if err == nil && saved.AuthorID == page.Account.ID {
-			s.redirectWithCookSaved(w, r, page)
+			s.redirectWithCookSaved(w, r, page, saved.Date)
 			return
 		}
 		form.TID = tid.New()
@@ -133,12 +151,12 @@ func (s *Server) logCookFormHandler(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	s.redirectWithCookSaved(w, r, page)
+	s.redirectWithCookSaved(w, r, page, c.Date)
 }
 
-func (s *Server) redirectWithCookSaved(w http.ResponseWriter, r *http.Request, page logCookPage) {
+func (s *Server) redirectWithCookSaved(w http.ResponseWriter, r *http.Request, page logCookPage, date time.Time) {
 	s.sessions.Put(r.Context(), sessionSavedCookPath, cookPath(page.Space.Key, page.Form.TID))
-	http.Redirect(w, r, page.From.Path, http.StatusSeeOther)
+	http.Redirect(w, r, page.From.pathAfterSaving(date, page.Space.Key), http.StatusSeeOther)
 }
 
 func (p *logCookPage) checkForm(now time.Time) (cook.Cook, *recipe.Recipe, *cook.Reaction) {
@@ -210,7 +228,7 @@ func (s *Server) newCookPage(r *http.Request, at navPlace) (cookPage, error) {
 	}
 	reactions, err := s.cooks.ListReactions(r.Context(), page.Space.ID, []tid.TID{id})
 	page.Reactions = newCookReactions(reactions, page.Account.ID)
-	page.Date = page.Cook.Date.Format("Monday ") + shownDate(page.Cook.Date, time.Now().UTC())
+	page.Date = page.Cook.Date.Format("Monday ") + shownDate(page.Cook.Date, s.now().UTC())
 	return page, err
 }
 

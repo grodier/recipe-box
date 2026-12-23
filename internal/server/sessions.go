@@ -16,9 +16,9 @@ const (
 
 // NewSessionManager keeps sessions in db's sessions table. A session ends
 // after 90 days unused, or a year after it began however often it is used.
-// The session cookie
-// is the only cookie the app sets, and it's essential, so there's no cookie
-// banner; adding a non-essential cookie means revisiting that.
+// The app's only cookies are the session and the reader's time zone, which a
+// script sets. Both are essential, so there's no cookie banner; adding a
+// non-essential cookie means revisiting that.
 func NewSessionManager(db *sql.DB, env string) *scs.SessionManager {
 	m := scs.New()
 	m.Store = postgresstore.New(db)

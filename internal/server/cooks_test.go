@@ -60,8 +60,6 @@ func (p page) filled(t *testing.T) url.Values {
 				}
 			}
 			values.Add(name, attr(chosen, "value"))
-		case has(n, "data-local-today") && attr(n, "value") == "":
-			values.Add(name, time.Now().UTC().Format(time.DateOnly))
 		default:
 			values.Add(name, crlf.Replace(attr(n, "value")))
 		}
@@ -138,9 +136,6 @@ func TestLogACookFromARecipesPage(t *testing.T) {
 		t.Errorf("Cancel goes to %q, want the recipe %q", got, chicken)
 	}
 	values := form.filled(t)
-	if date := form.field(t, "date"); attr(date, "value") != "" || !has(date, "data-local-today") {
-		t.Error("the date isn't left blank for the script to fill with the reader's own day")
-	}
 	saved := b.post("/cooks/new", with(values, url.Values{
 		"date": {"2025-03-12"}, "note": {" Used thighs.\r\nDoubled garlic. "}}))
 	saved.wantAt(t, chicken)
@@ -303,15 +298,17 @@ func TestLogACookGoesBackWhereItWasOpened(t *testing.T) {
 	dal := b.postRecipe(t, club, "Dal", "")
 	_, links := cooksOnRecipe(t, b.post("/cooks/new", b.openLogCook(t, dal).filled(t)))
 
-	for _, tt := range []struct{ from, name, space string }{
-		{"/recipes", "Recipes", kitchen},
-		{"/recipes?space=" + club, "Recipes", club},
-		{"/calendar", "Calendar", kitchen},
-		{"/discover", "Discover", kitchen},
-		{"/settings", "Settings", kitchen},
-		{"/spaces/" + club, "Recipe club", club},
-		{dal, "Dal", club},
-		{links[0], "Cook", club},
+	for _, tt := range []struct{ from, name, space, saved string }{
+		{"/recipes", "Recipes", kitchen, "/recipes"},
+		{"/recipes?space=" + club, "Recipes", club, "/recipes?space=" + club},
+		{"/calendar", "Calendar", kitchen, "/calendar?day=2025-03-12"},
+		{"/calendar?day=2026-12-14", "Calendar", kitchen, "/calendar?day=2025-03-12"},
+		{"/calendar?day=2026-12-14&space=" + club + "&view=week", "Calendar", club, "/calendar?day=2025-03-12&space=" + club + "&view=week"},
+		{"/discover", "Discover", kitchen, "/discover"},
+		{"/settings", "Settings", kitchen, "/settings"},
+		{"/spaces/" + club, "Recipe club", club, "/spaces/" + club},
+		{dal, "Dal", club, dal},
+		{links[0], "Cook", club, links[0]},
 	} {
 		form := b.openLogCook(t, tt.from)
 		if href, text := backLink(t, form); href != tt.from || text != tt.name {
@@ -324,11 +321,12 @@ func TestLogACookGoesBackWhereItWasOpened(t *testing.T) {
 		if got := values.Get("space"); got != tt.space {
 			t.Errorf("from %s, the Space field starts on %q, want %q", tt.from, got, tt.space)
 		}
+		values.Set("date", "2025-03-12")
 		if values.Get("recipe") == "" {
 			values.Set("title", "From "+tt.from)
 		}
-		if _, to := b.unfollowed(http.MethodPost, "/cooks/new", values); to != tt.from {
-			t.Errorf("from %s, Save goes to %q", tt.from, to)
+		if _, to := b.unfollowed(http.MethodPost, "/cooks/new", values); to != tt.saved {
+			t.Errorf("from %s, Save goes to %q, want %q", tt.from, to, tt.saved)
 		}
 		if got, want := savedCookLink(t, b.get(tt.from)), "/spaces/"+tt.space+"/cooks/"+values.Get("tid"); got != want {
 			t.Errorf("back on %s, Cook saved links to %q, want the new cook %q", tt.from, got, want)
@@ -341,6 +339,8 @@ func TestLogACookGoesBackWhereItWasOpened(t *testing.T) {
 	for _, from := range []string{
 		"", "https://example.com/recipes", "//example.com/recipes", "javascript:alert(1)", "/recipes?space=someone", "/recipes?space=self&x=1",
 		"/spaces/someone", "/spaces/new", "/spaces/self/recipes/" + string(tid.New()), "/spaces/self/recipes/x", "/spaces/self/cooks/" + string(tid.New()), "/spaces/self/photos/" + string(tid.New()), "/logout",
+		"/calendar?day=someday", "/calendar?view=year", "/calendar?space=someone", "/calendar?day=2026-12-14&x=1", "/calendar?day=%zz",
+		"//example.com/calendar?day=2026-12-14", "/calendar/new",
 	} {
 		if got := cancelLink(t, b.get("/cooks/new?"+url.Values{"from": {from}}.Encode())); got != "/recipes" {
 			t.Errorf("from %q, Cancel goes to %q, want Recipes", from, got)
@@ -350,6 +350,120 @@ func TestLogACookGoesBackWhereItWasOpened(t *testing.T) {
 			if _, to := b.unfollowed(http.MethodPost, "/cooks/new", values); to != "/recipes" {
 				t.Errorf("from %q, %s goes to %q, want Recipes", from, save, to)
 			}
+		}
+	}
+}
+
+func signedUpAt(t *testing.T, now string) *browser {
+	t.Helper()
+	at, err := time.Parse(time.RFC3339, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	email := newEmail(t)
+	b := newBrowserWith(t, Config{Env: "development", SignupEmails: email}, browserOptions{now: func() time.Time { return at }})
+	b.post("/signup", url.Values{"name": {"George"}, "email": {email}, "password": {pw}}).wantAt(t, "/recipes")
+	return b
+}
+
+func dayButtons(t *testing.T, p page) []string {
+	t.Helper()
+	var names []string
+	for _, n := range findAll(p.field(t, "date").Parent, tag("button")) {
+		names = append(names, screenReaderText(n))
+	}
+	return names
+}
+
+func TestLogACookOpensOnTheDateAskedFor(t *testing.T) {
+	b := signedUpAt(t, "2026-12-23T12:00:00Z")
+	for _, tt := range []struct {
+		address, want string
+		corrected     bool
+	}{
+		{"/cooks/new?date=2026-12-14", "2026-12-14", false},
+		{"/cooks/new?date=2026-12-23", "2026-12-23", false},
+		{"/cooks/new", "2026-12-23", true},
+		{"/cooks/new?date=2026-02-30", "2026-12-23", true},
+		{"/cooks/new?date=2026-12-24", "2026-12-23", true},
+	} {
+		date := b.get(tt.address).field(t, "date")
+		if got := attr(date, "value"); got != tt.want {
+			t.Errorf("%s opens on %q, want %s", tt.address, got, tt.want)
+		}
+		if got := has(date, "data-local-today"); got != tt.corrected {
+			t.Errorf("%s lets the script correct the date: %t, want %t", tt.address, got, tt.corrected)
+		}
+	}
+}
+
+func TestLogACookFromACalendarDayStartsOnTodayAndOffersThatDay(t *testing.T) {
+	b := signedUpAt(t, "2026-12-23T12:00:00Z")
+	form := b.openLogCook(t, "/calendar?day=2026-12-14")
+	values := form.filled(t)
+	if got := values.Get("date"); got != "2026-12-23" {
+		t.Errorf("the form starts on %q, want today", got)
+	}
+	want := []string{"Today", "Yesterday", "Mon 14 Dec"}
+	if got := dayButtons(t, form); !slices.Equal(got, want) {
+		t.Errorf("the form offers %q, want %q", got, want)
+	}
+	again := b.post("/cooks/new", with(values, url.Values{"title": {""}, "date": {"2026-12-20"}}))
+	if got := dayButtons(t, again); !slices.Equal(got, want) {
+		t.Errorf("after an error the form offers %q, want %q", got, want)
+	}
+	if date := again.field(t, "date"); attr(date, "value") != "2026-12-20" || has(date, "data-local-today") {
+		t.Errorf("after an error the date is %q, want the 20th kept, and the script leaving it alone", attr(date, "value"))
+	}
+	if _, to := b.unfollowed(http.MethodPost, "/cooks/new", with(again.filled(t), url.Values{"title": {"Dal"}})); to != "/calendar?day=2026-12-20" {
+		t.Errorf("Save goes to %q, want the calendar on the day saved", to)
+	}
+
+	for from, want := range map[string][]string{
+		"/recipes":                 {"Today", "Yesterday"},
+		"/calendar":                {"Today", "Yesterday"},
+		"/calendar?day=2026-12-23": {"Today", "Yesterday"},
+		"/calendar?day=2026-12-22": {"Today", "Yesterday"},
+		"/calendar?day=2026-12-24": {"Today", "Yesterday"},
+		"/calendar?day=2026-12-21": {"Today", "Yesterday", "Mon 21 Dec"},
+		"/calendar?day=2025-12-14": {"Today", "Yesterday", "Sun 14 Dec 2025"},
+	} {
+		if got := dayButtons(t, b.openLogCook(t, from)); !slices.Equal(got, want) {
+			t.Errorf("from %s the form offers %q, want %q", from, got, want)
+		}
+	}
+}
+
+func TestSavingToAnotherSpaceShowsEverySpaceOnTheCalendar(t *testing.T) {
+	b, kitchen := signedUpWithKitchen(t)
+	form := b.openLogCook(t, "/calendar?day=2026-12-14&space="+kitchen+"&view=week")
+	moved := b.post("/cooks/new", with(form.filled(t), url.Values{"space": {"self"}}))
+	values := with(moved.filled(t), url.Values{"title": {"Dal"}, "date": {"2025-03-12"}})
+	if _, to := b.unfollowed(http.MethodPost, "/cooks/new", values); to != "/calendar?day=2025-03-12&view=week" {
+		t.Errorf("Save goes to %q, want every space's week with the day saved", to)
+	}
+	values.Set("date", "2025-04-01")
+	if _, to := b.unfollowed(http.MethodPost, "/cooks/new", values); to != "/calendar?day=2025-03-12&view=week" {
+		t.Errorf("saving the form again with a new date goes to %q, want the day the cook is on", to)
+	}
+}
+
+func TestTodayIsTheDateInTheReadersTimeZone(t *testing.T) {
+	b := signedUpAt(t, "2026-12-23T01:00:00Z")
+	address, err := url.Parse(b.srv.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tt := range []struct{ timeZone, want string }{
+		{"", "2026-12-23"},
+		{"America/New_York", "2026-12-22"},
+		{"Nowhere/Special", "2026-12-23"},
+	} {
+		if tt.timeZone != "" {
+			b.client.Jar.SetCookies(address, []*http.Cookie{{Name: "timezone", Value: tt.timeZone}})
+		}
+		if got := attr(b.get("/cooks/new").field(t, "date"), "value"); got != tt.want {
+			t.Errorf("at 01:00 UTC with time zone %q, today is %q, want %s", tt.timeZone, got, tt.want)
 		}
 	}
 }

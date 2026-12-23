@@ -42,6 +42,12 @@ const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Pag
   },
   { name: "log-cook", status: 200, loggedIn: true, open: (page) => page.goto("/cooks/new?from=/spaces/self") },
   {
+    name: "log-cook-calendar",
+    status: 200,
+    loggedIn: true,
+    open: (page) => page.goto("/cooks/new?from=/calendar?day=2026-12-14"),
+  },
+  {
     name: "log-cook-error",
     status: 422,
     loggedIn: true,

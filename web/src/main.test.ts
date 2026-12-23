@@ -1,5 +1,14 @@
 import { expect, test, vi } from "vitest";
-import { enableTouchActive, localDate, markScripted, showLocalDates, submitOnChange, useLocalToday } from "./main";
+import {
+  enableDayButtons,
+  enableTouchActive,
+  localDate,
+  markScripted,
+  saveTimeZone,
+  showLocalDates,
+  submitOnChange,
+  useLocalToday,
+} from "./main";
 
 test("markScripted adds the js class", () => {
   const root = document.createElement("html");
@@ -38,16 +47,47 @@ test("showLocalDates rewrites marked times and leaves others alone", () => {
   expect(unmarked.textContent).toBe("17 December");
 });
 
-test("useLocalToday fills in the reader's day, not UTC's, and keeps a date they picked", () => {
+test("saveTimeZone saves the time zone in a cookie", () => {
+  saveTimeZone(document, "America/New_York");
+  expect(document.cookie).toContain("timezone=America/New_York");
+});
+
+test("useLocalToday corrects the server's day to the reader's, and keeps a date they picked", () => {
   vi.stubEnv("TZ", "America/Los_Angeles");
   const root = document.createElement("div");
   root.innerHTML =
-    '<input type="date" data-local-today><input type="date" value="2026-12-05" data-local-today><input type="date">';
-  const [fresh, picked, plain] = root.querySelectorAll("input");
+    '<input type="date" value="2026-12-08" data-local-today>'.repeat(2) + '<input type="date" value="2026-12-08">';
+  const [fresh, picked, asked] = root.querySelectorAll("input");
+  picked.value = "2026-12-05";
   useLocalToday(root, new Date("2026-12-08T07:30:00Z"));
   expect(fresh.value).toBe("2026-12-07");
   expect(picked.value).toBe("2026-12-05");
-  expect(plain.value).toBe("");
+  expect(asked.value).toBe("2026-12-08");
+  vi.unstubAllEnvs();
+});
+
+test("day buttons set the date and mark the one it matches", () => {
+  vi.stubEnv("TZ", "America/Los_Angeles");
+  const root = document.createElement("div");
+  root.innerHTML =
+    '<div><input type="date" value="2027-01-01"><div class="days"><button data-days-ago="0">Today</button>' +
+    '<button data-days-ago="1">Yesterday</button><button data-date="2026-12-14">Mon 14 Dec</button></div></div>';
+  const input = root.querySelector("input")!;
+  const [today, yesterday, selected] = root.querySelectorAll("button");
+  const chosen = () => [...root.querySelectorAll('[aria-pressed="true"]')].map((b) => b.textContent);
+  enableDayButtons(root, () => new Date("2027-01-02T03:30:00Z"));
+  expect(chosen()).toEqual(["Today"]);
+  yesterday.click();
+  expect(input.value).toBe("2026-12-31");
+  expect(chosen()).toEqual(["Yesterday"]);
+  selected.click();
+  expect(input.value).toBe("2026-12-14");
+  expect(chosen()).toEqual(["Mon 14 Dec"]);
+  input.value = "2026-12-20";
+  input.dispatchEvent(new Event("input"));
+  expect(chosen()).toEqual([]);
+  today.click();
+  expect(input.value).toBe("2027-01-01");
   vi.unstubAllEnvs();
 });
 
