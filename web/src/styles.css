@@ -107,9 +107,7 @@ a:hover {
 .card,
 .photo-tray {
   background: var(--surface);
-  border: var(--rim);
   border-radius: var(--radius-plate);
-  box-shadow: var(--shadow-plate);
 }
 
 .plate {
@@ -120,9 +118,8 @@ a:hover {
   margin-top: var(--space-2xl);
 }
 
-.parts .topbar {
-  position: relative;
-  border: var(--rim);
+.parts :is(.topbar, .tabbar) {
+  position: static;
 }
 
 .lede {
@@ -151,20 +148,16 @@ a:hover {
   justify-content: center;
   min-height: var(--tap);
   padding: 0 var(--space-xl);
-  border: var(--rim);
+  border: var(--edge-strong);
   border-radius: var(--radius-pill);
   background: var(--speckle), var(--accent);
   color: var(--accent-text);
-  box-shadow: var(--shadow-button);
   font-family: var(--font-round);
   font-size: var(--text-base);
   font-weight: 800;
   line-height: 1.2;
   text-decoration: none;
   cursor: pointer;
-  transition:
-    transform 60ms ease-out,
-    box-shadow 60ms ease-out;
 }
 
 .btn:hover:not(:disabled) {
@@ -173,6 +166,7 @@ a:hover {
 
 .btn--secondary,
 .btn--delete {
+  border: var(--edge);
   background: var(--surface);
   color: var(--text);
 }
@@ -189,9 +183,8 @@ a:hover {
   background: var(--danger-soft);
 }
 
-:is(.btn, .back):active {
-  transform: translate(var(--lift-button), var(--lift-button));
-  box-shadow: var(--shadow-pressed);
+:is(.btn, .back):active:not(:disabled) {
+  filter: brightness(0.9);
 }
 
 .btn--block {
@@ -201,8 +194,6 @@ a:hover {
 .btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-  transform: none;
-  box-shadow: var(--shadow-button);
 }
 
 .back {
@@ -215,10 +206,9 @@ a:hover {
   min-height: 2.5rem;
   margin: 0;
   padding: 0 var(--space-m) 0 var(--space-s);
-  border: var(--rim);
+  border: var(--edge);
   border-radius: var(--radius-pill);
   background: var(--surface);
-  box-shadow: var(--shadow-button);
   color: var(--text);
   font-family: var(--font-round);
   font-size: var(--text-sm);
@@ -256,7 +246,7 @@ a:hover {
   margin: 0;
   padding: var(--space-m) var(--space-l);
   background: var(--surface);
-  border: var(--rim);
+  border: var(--edge-soft);
   border-radius: var(--radius-photo);
 }
 
@@ -328,7 +318,7 @@ textarea {
   width: 100%;
   min-height: var(--tap);
   padding: var(--space-s) var(--space-l);
-  border: var(--rim);
+  border: var(--edge);
   border-radius: var(--radius-pill);
   background-color: var(--field);
   color: var(--text);
@@ -353,7 +343,7 @@ select {
 }
 
 [aria-invalid="true"] {
-  border-color: var(--danger);
+  border: 2px solid var(--danger);
   background-color: var(--danger-soft);
 }
 
@@ -403,7 +393,7 @@ fieldset.field {
 .star-picker__none {
   margin-right: var(--space-s);
   padding: 0 var(--space-m);
-  border: var(--rim);
+  border: var(--edge);
   background: var(--field);
   font-weight: 700;
 }
@@ -439,7 +429,7 @@ fieldset.field {
   box-sizing: border-box;
   min-height: var(--tap);
   padding: 0 var(--space-l) 0 var(--space-m);
-  border: var(--rim);
+  border: var(--edge);
   border-radius: var(--radius-pill);
   background: var(--field);
   font-weight: 700;
@@ -455,7 +445,7 @@ input[type="checkbox"] {
   width: 1.5rem;
   height: 1.5rem;
   margin: 0;
-  border: var(--rim);
+  border: var(--edge);
   border-radius: var(--radius-tiny);
   background: var(--field);
   appearance: none;
@@ -470,18 +460,6 @@ input[type="checkbox"]:checked {
 
 .center {
   text-align: center;
-}
-
-/* The top margin and padding make room for .brand, which sits across the
-   plate's top edge. Change them together. */
-.plate--named {
-  position: relative;
-  margin-top: var(--space-2xl);
-  padding-top: calc(var(--space-xl) + var(--overlap));
-}
-
-.plate--named > .brand + * {
-  margin-top: 0;
 }
 
 .page--narrow main {
@@ -499,20 +477,11 @@ input[type="checkbox"]:checked {
 }
 
 .brand {
-  position: absolute;
-  top: calc(var(--overlap) - var(--rim-width));
-  left: var(--space-l);
-  margin: 0;
-  padding: 0.375rem 0.875rem 0.3125rem;
-  border: var(--rim);
-  border-radius: var(--radius-small);
-  background: var(--label);
-  color: var(--label-text);
+  margin: 0 0 var(--space-s);
   font-family: var(--font-round);
   font-size: var(--text-md);
   font-weight: 800;
   line-height: 1.2;
-  transform: translateY(-100%);
 }
 
 /* The top inset clears the iPhone notch when the app is full-screen. */
@@ -528,7 +497,7 @@ input[type="checkbox"]:checked {
     max(var(--space-m), env(safe-area-inset-right), calc((100% - var(--measure)) / 2 + var(--space-l))) var(--space-s)
     max(var(--space-m), env(safe-area-inset-left), calc((100% - var(--measure)) / 2 + var(--space-l)));
   background: var(--surface);
-  border-bottom: var(--rim);
+  border-bottom: var(--edge-soft);
 }
 
 .topbar__brand {
@@ -567,7 +536,7 @@ input[type="checkbox"]:checked {
 }
 
 .logo__lid {
-  fill: var(--label);
+  fill: var(--logo-lid);
   stroke: var(--border);
 }
 
@@ -592,7 +561,7 @@ input[type="checkbox"]:checked {
   padding: var(--space-xs) env(safe-area-inset-right) calc(var(--space-xs) + env(safe-area-inset-bottom))
     env(safe-area-inset-left);
   background: var(--surface);
-  border-top: var(--rim);
+  border-top: var(--edge-soft);
 }
 
 .tabbar a {
@@ -612,9 +581,8 @@ input[type="checkbox"]:checked {
 .tabbar__pill {
   display: grid;
   place-items: center;
-  width: 3.5rem;
-  height: 2rem;
-  border: var(--rim-width) solid transparent;
+  width: 3.75rem;
+  height: 2.25rem;
   border-radius: var(--radius-pill);
 }
 
@@ -624,18 +592,12 @@ input[type="checkbox"]:checked {
 }
 
 .tabbar a[aria-current] .tabbar__pill {
-  border-color: var(--success);
   background: var(--success-soft);
 }
 
 /* :where makes this weaker than the computer layout's padding, where the tab bar is hidden. */
 :where(.page--app:has(> .tabbar)) > main {
   padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
-}
-
-.parts .tabbar {
-  position: static;
-  border: var(--rim);
 }
 
 .topbar__log {
@@ -671,7 +633,7 @@ input[type="checkbox"]:checked {
 }
 
 .topbar__account[aria-current] .avatar {
-  outline: var(--rim-width) solid var(--success);
+  outline: 2px solid var(--success);
   outline-offset: 2px;
 }
 
@@ -728,15 +690,12 @@ input[type="checkbox"]:checked {
 
 .rows {
   margin: 0;
+  padding: var(--space-s) var(--space-l);
   list-style: none;
 }
 
-.section-label + .plate.rows {
-  padding: calc(var(--space-s) + var(--overlap)) var(--space-l) var(--space-s);
-}
-
 .rows > li + li {
-  border-top: var(--rim-width) dashed var(--line);
+  border-top: 2px dashed var(--line);
 }
 
 .rows a,
@@ -815,7 +774,7 @@ input[type="checkbox"]:checked {
   flex: none;
   width: 2rem;
   height: 2rem;
-  border: var(--rim);
+  border: var(--edge-strong);
   border-radius: 50%;
   background: var(--speckle), var(--accent);
   color: var(--accent-text);
@@ -830,20 +789,7 @@ input[type="checkbox"]:checked {
   font-size: var(--text-xl);
 }
 
-/* Painted on the body so the column runs the page's full height. */
 @media (min-width: 48rem) {
-  .page--app {
-    --column: calc(var(--measure) - 2 * var(--space-l) + 2 * var(--space-2xl));
-    background: linear-gradient(
-      90deg,
-      var(--wall) calc(50% - var(--column) / 2 - var(--rim-width)),
-      var(--border) 0 calc(50% - var(--column) / 2),
-      var(--bg) 0 calc(50% + var(--column) / 2),
-      var(--border) 0 calc(50% + var(--column) / 2 + var(--rim-width)),
-      var(--wall) 0
-    );
-  }
-
   /* The logo, three tabs and you need more room than the column, so the bar spans the window. */
   .page--app > .topbar {
     gap: var(--space-xl);
@@ -852,12 +798,7 @@ input[type="checkbox"]:checked {
   }
 
   .page--app > main {
-    max-width: var(--column);
-    padding: var(--space-2xl) var(--space-2xl) var(--space-3xl);
-  }
-
-  .page--app > .alert {
-    margin-inline: max(var(--space-2xl), calc((100% - var(--column)) / 2 + var(--space-2xl)));
+    padding-block: var(--space-2xl) var(--space-3xl);
   }
 
   .page--app > .tabbar {
@@ -929,7 +870,7 @@ input[type="checkbox"]:checked {
     content: "";
     position: absolute;
     right: var(--space-s);
-    bottom: calc(-1 * var(--rim-width));
+    bottom: -1px;
     left: var(--space-s);
     height: 4px;
     border-radius: 2px 2px 0 0;
@@ -950,30 +891,13 @@ input[type="checkbox"]:checked {
   }
 }
 
-/* Section label: a tomato tag that sits on its plate's top edge, reaching
-   --overlap into it. The plate's top padding grows by --overlap, so the label
-   covers nothing. Change them together. */
 .section-label {
-  position: relative;
-  z-index: 1;
-  width: fit-content;
-  max-width: calc(100% - 2 * var(--space-l));
-  margin: 0 0 calc(-1 * var(--overlap)) var(--space-l);
-  padding: 0.3125rem 0.75rem 0.25rem;
-  border: var(--rim);
-  border-radius: var(--radius-small);
-  background: var(--label);
-  color: var(--label-text);
+  margin: 0 0 var(--space-s);
   font-size: var(--text-md);
-  line-height: 1.2;
-}
-
-.section-label + .plate {
-  padding-top: calc(var(--space-xl) + var(--overlap));
 }
 
 .section-label:not(:first-child) {
-  margin-top: var(--space-2xl);
+  margin-top: var(--space-xl);
 }
 
 .plate > :first-child {
@@ -1014,7 +938,7 @@ input[type="checkbox"]:checked {
   align-items: center;
   min-height: 1.75rem;
   padding: 0 var(--space-m);
-  border: var(--rim);
+  border: var(--edge-soft);
   border-radius: var(--radius-pill);
   background: var(--surface);
   font-size: var(--text-sm);
@@ -1025,7 +949,7 @@ input[type="checkbox"]:checked {
   display: block;
   box-sizing: border-box;
   padding: 3px;
-  border: var(--rim);
+  border: var(--edge-soft);
   border-radius: var(--radius-small);
   background: var(--print);
   object-fit: cover;
@@ -1101,21 +1025,19 @@ input[type="checkbox"]:checked {
   max-width: 100%;
   box-sizing: border-box;
   margin: 0 0 var(--space-l);
-  padding: var(--space-xs);
+  padding: 3px;
   overflow-x: auto;
-  border: var(--rim);
   border-radius: var(--radius-pill);
-  background: var(--wall);
+  background: var(--tray);
 }
 
 .filter a {
+  position: relative;
   display: inline-flex;
   flex: none;
   align-items: center;
-  min-height: var(--tap);
-  box-sizing: border-box;
+  min-height: calc(var(--tap) - 6px);
   padding: 0 var(--space-l);
-  border: var(--rim-width) solid transparent;
   border-radius: var(--radius-pill);
   color: var(--text);
   font-family: var(--font-round);
@@ -1124,13 +1046,24 @@ input[type="checkbox"]:checked {
   white-space: nowrap;
 }
 
+/* Grows the tap area over the tray's padding, to 44px. */
+.filter a::after {
+  content: "";
+  position: absolute;
+  inset: -3px 0;
+}
+
+/* The tray scrolls, so it would clip a ring outside the link. */
+.filter a:focus-visible {
+  outline-offset: -3px;
+}
+
 .filter a:hover {
   text-decoration: underline;
 }
 
 .filter a[aria-current] {
-  border-color: var(--success);
-  background: var(--success-soft);
+  background: var(--surface);
   color: var(--success);
 }
 
@@ -1169,7 +1102,7 @@ input[type="checkbox"]:checked {
 
 .list__link:focus-visible {
   outline-offset: -5px;
-  border-radius: calc(var(--radius-plate) - var(--rim-width));
+  border-radius: var(--radius-plate);
 }
 
 .list__link > .photo {
@@ -1237,7 +1170,6 @@ input[type="checkbox"]:checked {
 .card__date {
   margin: 0 calc(-1 * var(--space-l)) var(--space-m);
   padding: var(--space-s) var(--space-l);
-  border-bottom: var(--rim);
   background: var(--speckle), var(--accent);
   color: var(--accent-text);
   font-size: var(--text-sm);
@@ -1385,7 +1317,7 @@ details:not([open]) > summary .when-open {
   box-sizing: border-box;
   width: 2rem;
   height: 2rem;
-  border: 2px dashed var(--muted);
+  border: 1px dashed var(--muted);
   border-radius: 50%;
 }
 

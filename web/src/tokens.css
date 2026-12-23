@@ -1,4 +1,4 @@
-/* The only file that writes raw colours, shadows and tilts; web/tokens_test.go
+/* The only file that writes raw colours and tilts; web/tokens_test.go
    holds every other stylesheet to that. Tokens are named by job, so dark mode
    can later swap values without renaming. Light only for now. */
 
@@ -29,32 +29,27 @@
   color-scheme: light;
 
   --bg: #efe6d2;
-  --surface: #fffcf5; /* Notepaper: plates, cards, the top bar */
-  --wall: #e2cfaf; /* Kitchen tan: tab and switch trays, round the column on a computer */
+  --surface: #fffcf5; /* Notepaper */
+  --tray: #e2cfaf; /* Kitchen tan: the space filter's tray */
   --text: #1f2731;
   --muted: #5c4f40;
-  --border: #1f2731; /* Ink, as the 2px rim on every piece */
+  --border: #1f2731; /* Ink: --edge-strong, and the lines of drawings: stars, the logo, the empty photo */
   --accent: #a7cbe6; /* Powder blue: the one main button per screen, cook dates, avatars */
   --accent-text: #1f2731;
   --accent-soft: #e2eef8;
   --link: #2b5a80;
   --success: #3d6b45; /* Camp green: where you are, what's done; never a button */
   --success-soft: #dcebd5;
-  --label: #e8826a; /* Tomato: section labels only */
-  --label-text: #1f2731;
+  --logo-lid: #e8826a; /* Tomato */
   --avatar-2: #a9cf9f;
   --star: #c96d0c;
   --star-empty: #fffcf5;
   --danger: #9e2f1d; /* Enamel red: errors and delete */
   --danger-soft: #f6ddd5;
-  --sticker: #1f2731; /* the hard printed shadow */
   --print: #fffefa; /* the white edge of a photo */
   --line: #e6dccb; /* dashed divider inside a plate */
   --field: #fffefa;
-  --tab: #3d6b45;
-  --tab-text: #fbf6ea;
   --focus: #1f63c4;
-  --gloss: rgb(255 255 255 / 0.5); /* glaze highlight inside the rim */
   --fleck-dark: rgb(31 39 49 / 0.3);
   --fleck-light: rgb(255 255 255 / 0.85);
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%231f2731' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
@@ -82,8 +77,9 @@
   --space-2xl: 2rem;
   --space-3xl: 3rem;
 
-  --rim-width: 2px;
-  --rim: var(--rim-width) solid var(--border);
+  --edge: 1px solid var(--muted); /* What you tap or type in */
+  --edge-strong: 1px solid var(--border); /* The blue button and avatars */
+  --edge-soft: 1px solid #d8c9ab; /* Bars, messages, chips and photos */
   --radius-plate: 1.5rem;
   --radius-photo: 1rem;
   --radius-small: 0.625rem;
@@ -97,15 +93,6 @@
   --tilt-2: 0.75deg;
   --tilt-3: -0.75deg;
   --tilt-4: 1.5deg;
-
-  /* Overlap: how far a label, title plate or stamp crosses the edge beneath it */
-  --overlap: 1rem;
-
-  --lift-plate: 3px;
-  --lift-button: 2px;
-  --shadow-plate: inset 0 2px 0 var(--gloss), var(--lift-plate) var(--lift-plate) 0 var(--sticker);
-  --shadow-button: inset 0 2px 0 var(--gloss), var(--lift-button) var(--lift-button) 0 var(--sticker);
-  --shadow-pressed: inset 0 2px 0 var(--gloss);
 
   /* Flecks scattered over two odd-sized tiles, so no rows show */
   --speckle:
