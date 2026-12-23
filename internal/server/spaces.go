@@ -58,6 +58,15 @@ func findSpace(spaces []space.Space, key string) (space.Space, error) {
 	return space.Space{}, space.ErrNotFound
 }
 
+func defaultSpace(spaces []space.Space) space.Space {
+	for _, sp := range spaces {
+		if sp.Default {
+			return sp
+		}
+	}
+	return space.Space{}
+}
+
 func (s *Server) loadSpace(key func(*http.Request) string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

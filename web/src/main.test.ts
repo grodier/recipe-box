@@ -1,10 +1,11 @@
 import { expect, test, vi } from "vitest";
 import {
-  enableDateButtons,
+  dayInWords,
   enableTouchActive,
   localDate,
   markScripted,
   saveTimeZone,
+  showDayInWords,
   showLocalDates,
   submitOnChange,
   useLocalToday,
@@ -66,31 +67,46 @@ test("useLocalToday corrects the server's day to the reader's, and keeps a date 
   vi.unstubAllEnvs();
 });
 
-test("date buttons set the date and mark the one it matches", () => {
+test.each([
+  ["2027-01-01", "Today"],
+  ["2026-12-31", "Yesterday, Thursday"],
+  ["2026-12-14", "Monday, 18 days ago"],
+  ["2026-12-01", "Tuesday, over a month ago"],
+  ["2025-12-31", "Wednesday, over a year ago"],
+  ["2027-01-02", "Saturday, in the future"],
+  ["", "No date picked"],
+])("dayInWords calls %s %s on 1 January 2027", (day, words) => {
+  expect(dayInWords(day, "2027-01-01")).toBe(words);
+});
+
+test("the line under a date follows it, and Use today shows only on another day", () => {
   vi.stubEnv("TZ", "America/Los_Angeles");
   const root = document.createElement("div");
   root.innerHTML =
-    '<div><input type="date" value="2027-01-01"><div data-date-buttons><button data-days-ago="0">Today</button>' +
-    '<button data-days-ago="1">Yesterday</button><button data-date="2026-12-14">Mon 14 Dec</button></div></div>';
+    '<div><input type="date" value="2027-01-01">' +
+    '<p data-day-line hidden><span tabindex="-1"></span><button type="button">Use today</button></p></div>';
+  document.body.append(root);
   const input = root.querySelector("input")!;
-  const [today, yesterday, selected] = root.querySelectorAll("button");
-  const chosen = () => [...root.querySelectorAll('[aria-pressed="true"]')].map((b) => b.textContent);
-  enableDateButtons(root, () => new Date("2027-01-02T03:30:00Z"));
-  expect(chosen()).toEqual(["Today"]);
-  yesterday.click();
-  expect(input.value).toBe("2026-12-31");
-  expect(chosen()).toEqual(["Yesterday"]);
-  selected.click();
-  expect(input.value).toBe("2026-12-14");
-  expect(chosen()).toEqual(["Mon 14 Dec"]);
-  input.value = "2026-12-20";
-  input.dispatchEvent(new Event("input"));
-  expect(chosen()).toEqual([]);
-  today.click();
-  expect(input.value).toBe("2027-01-01");
+  const line = root.querySelector("p")!;
+  const words = line.querySelector("span")!;
+  const useToday = line.querySelector("button")!;
+  showDayInWords(root, () => new Date("2027-01-02T03:30:00Z"));
+  expect(line.hidden).toBe(false);
+  expect(words.textContent).toBe("Today");
+  expect(useToday.hidden).toBe(true);
   input.value = "2026-12-14";
+  input.dispatchEvent(new Event("input"));
+  expect(words.textContent).toBe("Monday, 18 days ago");
+  expect(useToday.hidden).toBe(false);
+  useToday.click();
+  expect(input.value).toBe("2027-01-01");
+  expect(words.textContent).toBe("Today");
+  expect(useToday.hidden).toBe(true);
+  expect(document.activeElement).toBe(words);
+  input.value = "2026-12-31";
   dispatchEvent(new Event("pageshow"));
-  expect(chosen()).toEqual(["Mon 14 Dec"]);
+  expect(words.textContent).toBe("Yesterday, Thursday");
+  root.remove();
   vi.unstubAllEnvs();
 });
 

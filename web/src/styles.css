@@ -357,24 +357,20 @@ fieldset.field {
   padding: 0;
 }
 
-.date-buttons {
+.day-line {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-s);
+  align-items: center;
+  gap: 0 var(--space-m);
+  margin: 0;
 }
 
-:root:not(.js) .date-buttons {
-  display: none;
-}
-
-.date-buttons .btn {
-  padding: 0 var(--space-m);
-}
-
-.date-buttons .btn[aria-pressed="true"] {
-  border-color: var(--success);
-  background: var(--success-soft);
-  color: var(--success);
+button.quiet-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
 }
 
 .star-picker {
@@ -655,6 +651,10 @@ input[type="checkbox"]:checked {
 .topbar__account[aria-current] .avatar {
   outline: 2px solid var(--success);
   outline-offset: 2px;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 .visually-hidden {

@@ -33,8 +33,8 @@ export function saveTimeZone(doc: Document, timeZone: string): void {
   doc.cookie = `timezone=${timeZone}; path=/; max-age=31536000; samesite=lax`;
 }
 
-function dateFieldValue(now: Date, daysAgo = 0): string {
-  return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() - daysAgo)).toISOString().slice(0, 10);
+function dateFieldValue(now: Date): string {
+  return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())).toISOString().slice(0, 10);
 }
 
 export function useLocalToday(root: ParentNode, now: Date): void {
@@ -44,24 +44,38 @@ export function useLocalToday(root: ParentNode, now: Date): void {
   }
 }
 
-export function enableDateButtons(root: ParentNode, now: () => Date): void {
-  for (const group of root.querySelectorAll<HTMLElement>("[data-date-buttons]")) {
-    const input = group.parentElement!.querySelector<HTMLInputElement>("input[type=date]")!;
-    const buttons = [...group.querySelectorAll("button")];
-    const dateOf = (b: HTMLButtonElement) => b.dataset.date ?? dateFieldValue(now(), Number(b.dataset.daysAgo));
-    const markChosen = () => {
-      for (const b of buttons) b.setAttribute("aria-pressed", String(dateOf(b) === input.value));
+export function dayInWords(day: string, today: string): string {
+  if (!day) return "No date picked";
+  const daysAgo = (Date.parse(today) - Date.parse(day)) / 86_400_000;
+  if (daysAgo === 0) return "Today";
+  const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" }).format(new Date(day));
+  if (daysAgo < 0) return `${weekday}, in the future`;
+  if (daysAgo === 1) return `Yesterday, ${weekday}`;
+  if (daysAgo <= 30) return `${weekday}, ${daysAgo} days ago`;
+  return `${weekday}, over a ${daysAgo <= 365 ? "month" : "year"} ago`;
+}
+
+export function showDayInWords(root: ParentNode, now: () => Date): void {
+  for (const line of root.querySelectorAll<HTMLElement>("[data-day-line]")) {
+    const input = line.parentElement!.querySelector<HTMLInputElement>("input[type=date]")!;
+    const words = line.querySelector("span")!;
+    const useToday = line.querySelector("button")!;
+    const update = () => {
+      const today = dateFieldValue(now());
+      words.textContent = dayInWords(input.value, today);
+      useToday.hidden = input.value === today;
     };
-    for (const b of buttons) {
-      b.addEventListener("click", () => {
-        input.value = dateOf(b);
-        markChosen();
-      });
-    }
-    input.addEventListener("input", markChosen);
+    useToday.addEventListener("click", () => {
+      input.value = dateFieldValue(now());
+      update();
+      // Why: the button just hid, which would drop the keyboard's place on the page.
+      words.focus();
+    });
+    input.addEventListener("input", update);
     // Why: after Back, Chromium puts back the date they picked without an input event.
-    addEventListener("pageshow", markChosen);
-    markChosen();
+    addEventListener("pageshow", update);
+    update();
+    line.hidden = false;
   }
 }
 
@@ -76,5 +90,5 @@ enableTouchActive(document);
 showLocalDates(document, new Date());
 saveTimeZone(document, Intl.DateTimeFormat().resolvedOptions().timeZone);
 useLocalToday(document, new Date());
-enableDateButtons(document, () => new Date());
+showDayInWords(document, () => new Date());
 submitOnChange(document);

@@ -28,24 +28,11 @@ type cookForm struct {
 type logCookPage struct {
 	appPage
 	From        fromPage
-	Today       time.Time
 	DateIsGuess bool
 	Spaces      []space.Space
 	Recipes     []recipe.Recipe
 	SpaceNotice string
 	Form        cookForm
-}
-
-func (p logCookPage) OffersSelectedDay() bool {
-	yesterday := p.Today.AddDate(0, 0, -1)
-	return !p.From.SelectedDay.IsZero() && p.From.SelectedDay.Before(yesterday)
-}
-
-func (p logCookPage) SelectedDayText() string {
-	if p.From.SelectedDay.Year() == p.Today.Year() {
-		return p.From.SelectedDay.Format("Mon 2 Jan")
-	}
-	return p.From.SelectedDay.Format("Mon 2 Jan 2006")
 }
 
 func (s *Server) newLogCookPage(r *http.Request, from, spaceKey string) (logCookPage, error) {
@@ -58,7 +45,7 @@ func (s *Server) newLogCookPage(r *http.Request, from, spaceKey string) (logCook
 	if err != nil {
 		return logCookPage{}, err
 	}
-	page := logCookPage{appPage: s.newAppPage(r, formUnder(opened.nav)), From: opened, Today: s.today(r), Spaces: spaces}
+	page := logCookPage{appPage: s.newAppPage(r, formUnder(opened.nav)), From: opened, Spaces: spaces}
 	page.Space = opened.space
 	if spaceKey != "" {
 		page.Space, err = findSpace(spaces, spaceKey)
@@ -77,8 +64,8 @@ func (s *Server) logCookHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	date, err := time.Parse(time.DateOnly, r.URL.Query().Get("date"))
-	if err != nil || date.After(page.Today) {
-		date, page.DateIsGuess = page.Today, true
+	if today := s.today(r); err != nil || date.After(today) {
+		date, page.DateIsGuess = today, true
 	}
 	page.Form = cookForm{TID: tid.New(), Date: date.Format(time.DateOnly)}
 	s.render(w, r, http.StatusOK, "log_cook.html", page)

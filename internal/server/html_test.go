@@ -199,7 +199,7 @@ func (p page) description(t *testing.T, name string) string {
 			text = append(text, screenReaderText(n))
 		}
 	}
-	return strings.Join(text, " ")
+	return strings.TrimSpace(strings.Join(text, " "))
 }
 
 func (p page) mainText(t *testing.T) string {

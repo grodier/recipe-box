@@ -59,17 +59,11 @@
       <div class="field">
         <label for="date">Date</label>
         <input type="date" id="date" name="date" value="{{.Form.Date}}" required
-          {{with .Form.FieldErrors.date}}aria-invalid="true" aria-describedby="date-error"{{end}}
+          aria-describedby="{{if .Form.FieldErrors.date}}date-error {{end}}date-day"{{if .Form.FieldErrors.date}} aria-invalid="true"{{end}}
           {{if .DateIsGuess}}data-local-today{{end}}
           {{if eq $focus "date"}}autofocus{{end}} />
         {{with .Form.FieldErrors.date}}<span class="error" id="date-error">{{.}}</span>{{end}}
-        <div class="date-buttons" data-date-buttons>
-          <button class="btn btn--secondary" type="button" data-days-ago="0">Today</button>
-          <button class="btn btn--secondary" type="button" data-days-ago="1">Yesterday</button>
-          {{- if .OffersSelectedDay}}
-          <button class="btn btn--secondary" type="button" data-date="{{.From.SelectedDay.Format "2006-01-02"}}">{{.SelectedDayText}}</button>
-          {{- end}}
-        </div>
+        <p class="hint day-line" data-day-line hidden><span id="date-day" tabindex="-1"></span> <button class="quiet-link" type="button">Use today</button></p>
       </div>
       {{template "reaction-fields" .Form}}
       <p class="actions">

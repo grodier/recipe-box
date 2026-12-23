@@ -366,15 +366,6 @@ func signedUpAt(t *testing.T, now string) *browser {
 	return b
 }
 
-func dateButtons(t *testing.T, p page) []string {
-	t.Helper()
-	var names []string
-	for _, n := range findAll(p.field(t, "date").Parent, tag("button")) {
-		names = append(names, screenReaderText(n))
-	}
-	return names
-}
-
 func TestLogACookOpensOnTheDateAskedFor(t *testing.T) {
 	b := signedUpAt(t, "2026-12-23T12:00:00Z")
 	for _, tt := range []struct {
@@ -397,40 +388,19 @@ func TestLogACookOpensOnTheDateAskedFor(t *testing.T) {
 	}
 }
 
-func TestLogACookFromACalendarDayStartsOnTodayAndOffersThatDay(t *testing.T) {
+func TestLogACookFromACalendarDayStartsOnTodayAndReturnsToTheDaySaved(t *testing.T) {
 	b := signedUpAt(t, "2026-12-23T12:00:00Z")
 	form := b.openLogCook(t, "/calendar?day=2026-12-14")
 	values := form.filled(t)
 	if got := values.Get("date"); got != "2026-12-23" {
 		t.Errorf("the form starts on %q, want today", got)
 	}
-	want := []string{"Today", "Yesterday", "Mon 14 Dec"}
-	if got := dateButtons(t, form); !slices.Equal(got, want) {
-		t.Errorf("the form offers %q, want %q", got, want)
-	}
 	again := b.post("/cooks/new", with(values, url.Values{"title": {""}, "date": {"2026-12-20"}}))
-	if got := dateButtons(t, again); !slices.Equal(got, want) {
-		t.Errorf("after an error the form offers %q, want %q", got, want)
-	}
 	if date := again.field(t, "date"); attr(date, "value") != "2026-12-20" || has(date, "data-local-today") {
 		t.Errorf("after an error the date is %q, want the 20th kept, and the script leaving it alone", attr(date, "value"))
 	}
 	if _, to := b.unfollowed(http.MethodPost, "/cooks/new", with(again.filled(t), url.Values{"title": {"Dal"}})); to != "/calendar?day=2026-12-20" {
 		t.Errorf("Save goes to %q, want the calendar on the day saved", to)
-	}
-
-	for from, want := range map[string][]string{
-		"/recipes":                 {"Today", "Yesterday"},
-		"/calendar":                {"Today", "Yesterday"},
-		"/calendar?day=2026-12-23": {"Today", "Yesterday"},
-		"/calendar?day=2026-12-22": {"Today", "Yesterday"},
-		"/calendar?day=2026-12-24": {"Today", "Yesterday"},
-		"/calendar?day=2026-12-21": {"Today", "Yesterday", "Mon 21 Dec"},
-		"/calendar?day=2025-12-14": {"Today", "Yesterday", "Sun 14 Dec 2025"},
-	} {
-		if got := dateButtons(t, b.openLogCook(t, from)); !slices.Equal(got, want) {
-			t.Errorf("from %s the form offers %q, want %q", from, got, want)
-		}
 	}
 }
 

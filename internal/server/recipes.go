@@ -23,15 +23,6 @@ type recipesPage struct {
 	Recipes []recipeRow
 }
 
-func defaultSpace(spaces []space.Space) space.Space {
-	for _, sp := range spaces {
-		if sp.Default {
-			return sp
-		}
-	}
-	return space.Space{}
-}
-
 func (p recipesPage) OnlyYouCanSee() bool {
 	if p.Space.Key != "" {
 		return p.Space.Kind == space.Personal

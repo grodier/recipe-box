@@ -15,11 +15,10 @@ import (
 )
 
 type fromPage struct {
-	Path, Name  string
-	Recipe      recipe.Recipe
-	SelectedDay time.Time
-	nav         navLink
-	space       space.Space
+	Path, Name string
+	Recipe     recipe.Recipe
+	nav        navLink
+	space      space.Space
 }
 
 func (f fromPage) pathAfterSaving(cooked time.Time, spaceKey string) string {
@@ -41,12 +40,11 @@ func fromCalendar(rawQuery string, spaces []space.Space) (fromPage, bool) {
 		return fromPage{}, false
 	}
 	page := fromPage{Name: "Calendar", nav: navCalendar, space: defaultSpace(spaces)}
-	checked := url.Values{}
 	for name := range query {
 		value := query.Get(name)
 		switch name {
 		case "day":
-			page.SelectedDay, err = time.Parse(time.DateOnly, value)
+			_, err = time.Parse(time.DateOnly, value)
 		case "view":
 			if value != "week" {
 				return fromPage{}, false
@@ -59,9 +57,9 @@ func fromCalendar(rawQuery string, spaces []space.Space) (fromPage, bool) {
 		if err != nil {
 			return fromPage{}, false
 		}
-		checked.Set(name, value)
+		query.Set(name, value)
 	}
-	page.Path = strings.TrimSuffix("/calendar?"+checked.Encode(), "?")
+	page.Path = strings.TrimSuffix("/calendar?"+query.Encode(), "?")
 	return page, true
 }
 
