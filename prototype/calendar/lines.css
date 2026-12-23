@@ -1,0 +1,24 @@
+/* Three amounts of line. "now" is the app today. Only what each level changes is here. */
+:root{--soft:#d8c9ab}
+/* LIGHT: ink rim and hard shadow only on the blue button. Plates get a thin tan edge, controls a thin walnut one, trays none. */
+.lines-light,.lines-lighter{--shadow-plate:none}
+.lines-light .topbar,.lines-lighter .topbar{border-bottom:1px solid var(--soft)}
+.lines-light .tabbar,.lines-lighter .tabbar{border-top:1px solid var(--soft)}
+:is(.lines-light,.lines-lighter) .tabbar__pill{border-color:transparent!important}
+:is(.lines-light,.lines-lighter) :is(.plate,.list,.card,.alert){border:1px solid var(--soft);box-shadow:none}
+:is(.lines-light,.lines-lighter) :is(.btn--secondary,.back,select,input:not([type=checkbox]),textarea){border:1px solid var(--muted);box-shadow:none}
+:is(.lines-light,.lines-lighter) :is(.btn--secondary,.back):active{transform:none;background:var(--accent-soft)}
+:is(.lines-light,.lines-lighter) .filter{border:0;padding:3px}
+:is(.lines-light,.lines-lighter) .filter a{min-height:38px;position:relative}
+:is(.lines-light,.lines-lighter) .filter a::after{content:"";position:absolute;inset:-3px 0}
+:is(.lines-light,.lines-lighter) .filter a[aria-current]{border-color:transparent;background:var(--surface)}
+:is(.lines-light,.lines-lighter) .section-label{border:0}
+:is(.lines-light,.lines-lighter) .avatar{border-width:1px}
+:is(.lines-light,.lines-lighter) .photo{border:1px solid var(--soft)}
+/* LIGHTER: controls keep a thin edge so they still look tappable. Plates have no edge, labels are plain headings, and the blue button loses its shadow. */
+.lines-lighter :is(.plate,.list,.card){border-color:transparent}
+.lines-lighter .btn:not(.btn--secondary){border-width:1px;box-shadow:none}
+.lines-lighter .section-label{background:none;padding:0;margin:0 0 var(--space-s);max-width:none}
+.lines-lighter .section-label:not(:first-child){margin-top:var(--space-xl)}
+.lines-lighter .section-label+.plate{padding-top:var(--space-l)}
+@media (min-width:48rem){.lines-light.page--app,.lines-lighter.page--app{background:var(--bg)}}

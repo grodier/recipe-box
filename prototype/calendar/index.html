@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recipe box calendar, round two</title>
+<meta name="claude:search" content="Second round of clickable prototypes for a cooking calendar. Switch between three layouts, three amounts of outline and two places for Edit, and see them on the calendar, a cook's page and the recipe list. Tap a day, log or edit a cook, jump between months, and turn on planned meals.">
+<link rel="stylesheet" href="app.css">
+<style>
+body{display:flex;flex-direction:column;height:100dvh;background:var(--wall)}
+.bar{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;padding:6px 16px;background:var(--surface);border-bottom:1px solid var(--muted)}
+.set{display:inline-flex;align-items:center;gap:2px}
+.set>span{margin-right:6px;color:var(--muted);font-size:.875rem;font-weight:700}
+:is(.bar,details) button{appearance:none;min-height:44px;padding:0 12px;border:0;border-radius:999px;background:none;color:var(--text);font-weight:800;cursor:pointer}
+:is(.bar,details) button[aria-pressed=true]{background:var(--success-soft);color:var(--success)}
+details{flex:none;padding:0 16px;background:var(--bg);border-bottom:1px solid var(--muted);font-size:.9375rem}
+summary{display:flex;align-items:center;min-height:44px;width:auto;font-weight:700;text-decoration:underline}
+details[open]{padding-bottom:10px}details p{margin:0 0 4px;max-width:75ch}
+.opts{display:flex;flex-wrap:wrap;gap:0 20px}.opts label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:700}
+.stage{flex:1;min-height:0;display:grid;justify-items:center}
+iframe{display:block;width:100%;height:100%;border:0;background:var(--bg)}
+.narrow iframe{width:390px}
+.width{display:none}@media(min-width:900px){.width{display:inline-flex}}
+@media(max-width:600px){.set>span{min-width:3.4rem;margin:0}}
+</style></head><body>
+<div class="bar" id="bar"></div>
+<details id="about"><summary>Notes and options</summary><p id="n1"></p><p id="n2"></p>
+<div class="opts"><label><input type="checkbox" id="plans"> Planned meals (#119)</label><label><input type="checkbox" id="sun"> Week starts Sunday</label></div></details>
+<div class="stage" id="stage"><iframe id="f" title="Prototype"></iframe></div>
+<script>{
+const $=i=>document.getElementById(i);if(innerWidth>=900)$("about").open=true;
+const SETS=[["layout","Layout",[["j","J ★"],["e","E"],["g","G"]]],["lines","Borders",[["now","Now"],["light","Light"],["lighter","Lighter ★"]]],["editIn","Edit",[["cook","Cook page ★"],["row","In the row"]]],["w","Width",[["wide","Computer"],["narrow","Phone"]]]];
+const st={layout:"j",lines:"lighter",editIn:"cook",w:"wide"};
+const N={j:"J: Month | Week on a phone. On a computer, the month and that week sit side by side, so there's no switch.",e:"E: Month | Week everywhere. On a computer, the month sits beside the tapped day.",g:"G: no switch anywhere. The month, then the tapped day, then the rest of its week.",
+now:"Now: a black edge and shadow on nearly everything.",light:"Light: black edge and shadow only on the blue button. Red day labels stay.",lighter:"Lighter: only things you tap have an edge, and it's thin. Red labels become plain headings.",
+cook:"Tap a cook to open it; Edit is at the bottom of its page.",row:"A small Edit link on each cook you logged."};
+$("bar").innerHTML=SETS.map(([k,t,o])=>`<div class="set${k==="w"?" width":""}" role="group" aria-label="${t}"><span>${t}</span>${o.map(([v,n])=>`<button data-k="${k}" data-v="${v}">${n}</button>`).join("")}</div>`).join("");
+if(innerWidth<600)document.querySelector(".opts").before($("bar").children[2]);
+function paint(){for(const b of document.querySelectorAll("[data-k]"))b.setAttribute("aria-pressed",st[b.dataset.k]===b.dataset.v);$("stage").className="stage "+st.w;$("n1").textContent=N[st.layout];$("n2").textContent=N[st.lines]+" "+N[st.editIn]}
+function load(){$("f").src=`cal.html?day=2026-12-14&layout=${st.layout}&lines=${st.lines}&editIn=${st.editIn}&start=${$("sun").checked?0:1}${$("plans").checked?"&plans=1":""}`}
+const send=o=>$("f").contentWindow.postMessage({set:o},"*");
+document.addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(!b)return;st[b.dataset.k]=b.dataset.v;paint();if(b.dataset.k!=="w")send({[b.dataset.k]:b.dataset.v,picker:false})});
+$("plans").addEventListener("change",()=>send({plans:$("plans").checked}));$("sun").addEventListener("change",load);
+paint();load();
+}</script></body></html>
