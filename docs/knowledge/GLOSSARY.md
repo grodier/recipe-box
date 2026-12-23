@@ -11,7 +11,8 @@
 - **Recipe note**: one member's standing note on a recipe ("always double the garlic"). Only its author changes it. Not a reaction, which is about one cook. Not in code yet.
 - **Reaction**: one member's verdict on one cook: 1–5 stars, a note, or both. The note says what they changed from the recipe and how it turned out. Only its author changes it. Not a "rating" of a recipe; a recipe's stars are the average of its reactions that have them, which its page counts as "ratings". Pages show the stars and the notes apart: you tap your stars on the cook's page, and add or edit your note at `/spaces/<key>/cooks/<TID>/note`. `cook.Reaction`, the `reactions` table; the database allows one per person per cook.
 - **Photo**: a picture attached to a cook by a member. A recipe's gallery is its cooks' photos. Not in code yet.
-- **Calendar**: the cooks of every space you're in, shown by date, with the same filter as Recipes. A view at `/calendar`, not a record. Not in code yet.
+- **Calendar**: the cooks of every space you're in, by month or week, narrowed to one space from a menu. One day is always selected. A view at `/calendar?day=2026-12-14`, not a record. Not in code yet.
+- **Selected day**: the day highlighted on the calendar, whose cooks are listed. Today until you tap another. Not where the top bar's "Log a cook" starts, which is today. Not in code yet.
 - **Discover**: the third tab: new articles from food sites the app follows (#103). Not in code yet.
 - **Settings**: your page, opened from your avatar: your spaces, "New shared space", password and Log out. Not "profile" or "account page". `/settings`.
 - **Invite**: a single-use link, valid 7 days, that joins a person to a shared space. It lets them sign up even if their email isn't on the sign-up list. Not in code yet.
