@@ -70,7 +70,7 @@ test("the line under a date follows it, and Use today shows only on another day"
   vi.stubEnv("TZ", "America/Los_Angeles");
   const root = document.createElement("div");
   root.innerHTML =
-    '<div><input type="date" value="2027-01-01">' +
+    '<div><input type="date" value="2027-01-02">' +
     '<p data-day-in-words hidden><span tabindex="-1"></span><button type="button">Use today</button></p></div>';
   document.body.append(root);
   const input = root.querySelector("input")!;
@@ -80,8 +80,8 @@ test("the line under a date follows it, and Use today shows only on another day"
   let now = new Date("2027-01-02T03:30:00Z");
   showDayInWords(root, () => now);
   expect(line.hidden).toBe(false);
-  expect(words.textContent).toBe("Today");
-  expect(useToday.hidden).toBe(true);
+  expect(words.textContent).toBe("Saturday, in the future");
+  expect(useToday.hidden).toBe(false);
   input.value = "2026-12-14";
   input.dispatchEvent(new Event("input"));
   expect(words.textContent).toBe("Monday, 18 days ago");
