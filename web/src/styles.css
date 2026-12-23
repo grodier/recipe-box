@@ -118,8 +118,8 @@ a:hover {
   margin-top: var(--space-2xl);
 }
 
-.parts .topbar {
-  position: relative;
+.parts :is(.topbar, .tabbar) {
+  position: static;
 }
 
 .lede {
@@ -600,10 +600,6 @@ input[type="checkbox"]:checked {
   padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
 }
 
-.parts .tabbar {
-  position: static;
-}
-
 .topbar__log {
   flex: none;
   gap: var(--space-xs);
@@ -794,10 +790,6 @@ input[type="checkbox"]:checked {
 }
 
 @media (min-width: 48rem) {
-  .page--app {
-    --column: calc(var(--measure) - 2 * var(--space-l) + 2 * var(--space-2xl));
-  }
-
   /* The logo, three tabs and you need more room than the column, so the bar spans the window. */
   .page--app > .topbar {
     gap: var(--space-xl);
@@ -806,12 +798,7 @@ input[type="checkbox"]:checked {
   }
 
   .page--app > main {
-    max-width: var(--column);
-    padding: var(--space-2xl) var(--space-2xl) var(--space-3xl);
-  }
-
-  .page--app > .alert {
-    margin-inline: max(var(--space-2xl), calc((100% - var(--column)) / 2 + var(--space-2xl)));
+    padding-block: var(--space-2xl) var(--space-3xl);
   }
 
   .page--app > .tabbar {

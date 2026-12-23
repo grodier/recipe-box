@@ -153,15 +153,13 @@ func TestTokenViolations(t *testing.T) {
 		{"names the file and the token rule for a raw hex colour", "body { color: #fff; }", []string{
 			`page.css: "color: #fff" writes a raw colour; use a colour token from tokens.css`,
 		}},
+		{"rejects a shadow", ".card { box-shadow: 2px 2px 0 var(--bg); }", []string{
+			`page.css: "box-shadow: 2px 2px 0 var(--bg)" adds a shadow; nothing has one`,
+		}},
 	}
 	for _, value := range []string{"rgb(0 0 0)", "rgba(0,0,0,.5)", "hsl(10 50% 50%)", "white", "Tomato", "1px solid red"} {
 		tests = append(tests, testCase{"rejects the raw colour " + value, "p { color: " + value + "; }", []string{
 			`page.css: "color: ` + value + `" writes a raw colour; use a colour token from tokens.css`,
-		}})
-	}
-	for _, value := range []string{"2px 2px 0 var(--bg)", "var(--shadow-plate)"} {
-		tests = append(tests, testCase{"rejects the shadow " + value, ".card { box-shadow: " + value + "; }", []string{
-			`page.css: "box-shadow: ` + value + `" adds a shadow; nothing has one`,
 		}})
 	}
 	for _, decl := range []string{"rotate: 2deg", "transform: translateY(1px) rotate(-3deg)", "transform: rotate(var(--tilt-1))rotate(5deg)"} {

@@ -1,15 +1,15 @@
 # Style
 
-The look is prototype K, "Picnic on the fridge door". It is a starting point and will change as features show what works. Every part is on the parts page, `/dev/parts`, which runs only in development. Every colour and tilt is a named token in `web/src/tokens.css`. `make check` fails when any other stylesheet writes a raw colour, any shadow, or an angle that isn't a `--tilt-` token, and when any stylesheet has a dark-mode rule.
+The look is prototype K, "Picnic on the fridge door". It is a starting point and will change as features show what works. Every part is on the parts page, `/dev/parts`, which runs only in development. Every colour and tilt is a named token in `web/src/tokens.css`. `make check` fails when any other stylesheet writes a raw colour, a `box-shadow`, or an angle that isn't a `--tilt-` token, and when any stylesheet has a dark-mode rule.
 
 ## Colour jobs
 
-- Fridge cream: the page. Notepaper: plates, cards, the top bar, and buttons (rule 1).
+- Fridge cream: the page. Notepaper: plates, cards, the top bar and tab bar, buttons (rule 1), and the space filter's marked space.
 - Powder blue, speckled: the one main button per screen, cook dates and avatars.
 - Camp green: where you are and what's done. Never a button.
 - Tomato: the logo's lid only.
 - Enamel red: errors and delete.
-- Ink: text, and the edge of blue pieces. Walnut: muted text, and the edge of everything else you tap or type in. Deep blue: links.
+- Ink: text, and the edge of the blue button and avatars. Walnut: muted text, and the edge of everything else you tap or type in. Deep blue: links.
 - Kitchen tan: the space filter's tray. Ember: stars. Sage: the second avatar.
 
 ## What bends the grid
@@ -19,11 +19,11 @@ The look is prototype K, "Picnic on the fridge door". It is a starting point and
 
 ## Edges
 
-What you tap or type in has a thin edge, so it stands out from what you only read. Nothing has a shadow. Each edge is a 1px token:
+A walnut or ink edge marks what you tap or type in, and avatars. A tan one only separates. Nothing has a shadow. Each edge is a 1px token:
 
 - `--edge`, walnut: buttons, back links, menus, fields, and small controls like checkboxes and "Not yet".
 - `--edge-strong`, ink: the blue button and avatars.
-- `--edge-soft`, tan: the line under the top bar and over the tab bar, messages, chips and photos.
+- `--edge-soft`, a greyer tan than the filter's tray: the line under the top bar and over the tab bar, messages, chips and photos.
 - No edge: plates, lists, cards, the photo tray, the space filter's tray and the tab bar's marked tab. Their colour sets them apart.
 
 A field with an error has a 2px enamel red edge. A pressed button darkens and stays where it is. A section label is a plain heading above its plate.

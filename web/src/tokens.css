@@ -29,11 +29,11 @@
   color-scheme: light;
 
   --bg: #efe6d2;
-  --surface: #fffcf5; /* Notepaper: plates, cards, the top bar */
+  --surface: #fffcf5; /* Notepaper: plates, cards, the bars, and the filter's marked space */
   --tray: #e2cfaf; /* Kitchen tan: the space filter's tray */
   --text: #1f2731;
   --muted: #5c4f40;
-  --border: #1f2731; /* Ink: the edge of blue pieces, and the lines of stars and the logo */
+  --border: #1f2731; /* Ink: the edge of the blue button and avatars, and the lines of stars and the logo */
   --accent: #a7cbe6; /* Powder blue: the one main button per screen, cook dates, avatars */
   --accent-text: #1f2731;
   --accent-soft: #e2eef8;
