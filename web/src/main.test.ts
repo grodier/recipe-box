@@ -71,8 +71,9 @@ test.each([
   ["2027-01-01", "Today"],
   ["2026-12-31", "Yesterday, Thursday"],
   ["2026-12-14", "Monday, 18 days ago"],
-  ["2026-12-01", "Tuesday, over a month ago"],
-  ["2025-12-31", "Wednesday, over a year ago"],
+  ["2026-12-01", "Tuesday, 31 days ago"],
+  ["2026-11-30", "Monday, over a month ago"],
+  ["2025-12-30", "Tuesday, over a year ago"],
   ["2027-01-02", "Saturday, in the future"],
   ["", "No date picked"],
 ])("dayInWords calls %s %s on 1 January 2027", (day, words) => {
@@ -84,13 +85,14 @@ test("the line under a date follows it, and Use today shows only on another day"
   const root = document.createElement("div");
   root.innerHTML =
     '<div><input type="date" value="2027-01-01">' +
-    '<p data-day-line hidden><span tabindex="-1"></span><button type="button">Use today</button></p></div>';
+    '<p data-day-in-words hidden><span tabindex="-1"></span><button type="button">Use today</button></p></div>';
   document.body.append(root);
   const input = root.querySelector("input")!;
   const line = root.querySelector("p")!;
   const words = line.querySelector("span")!;
   const useToday = line.querySelector("button")!;
-  showDayInWords(root, () => new Date("2027-01-02T03:30:00Z"));
+  let now = new Date("2027-01-02T03:30:00Z");
+  showDayInWords(root, () => now);
   expect(line.hidden).toBe(false);
   expect(words.textContent).toBe("Today");
   expect(useToday.hidden).toBe(true);
@@ -106,6 +108,9 @@ test("the line under a date follows it, and Use today shows only on another day"
   input.value = "2026-12-31";
   dispatchEvent(new Event("pageshow"));
   expect(words.textContent).toBe("Yesterday, Thursday");
+  now = new Date("2027-01-03T03:30:00Z");
+  document.dispatchEvent(new Event("visibilitychange"));
+  expect(words.textContent).toBe("Thursday, 2 days ago");
   root.remove();
   vi.unstubAllEnvs();
 });

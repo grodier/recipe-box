@@ -51,12 +51,12 @@ export function dayInWords(day: string, today: string): string {
   const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" }).format(new Date(day));
   if (daysAgo < 0) return `${weekday}, in the future`;
   if (daysAgo === 1) return `Yesterday, ${weekday}`;
-  if (daysAgo <= 30) return `${weekday}, ${daysAgo} days ago`;
-  return `${weekday}, over a ${daysAgo <= 365 ? "month" : "year"} ago`;
+  if (daysAgo <= 31) return `${weekday}, ${daysAgo} days ago`;
+  return `${weekday}, over a ${daysAgo <= 366 ? "month" : "year"} ago`;
 }
 
 export function showDayInWords(root: ParentNode, now: () => Date): void {
-  for (const line of root.querySelectorAll<HTMLElement>("[data-day-line]")) {
+  for (const line of root.querySelectorAll<HTMLElement>("[data-day-in-words]")) {
     const input = line.parentElement!.querySelector<HTMLInputElement>("input[type=date]")!;
     const words = line.querySelector("span")!;
     const useToday = line.querySelector("button")!;
@@ -74,6 +74,8 @@ export function showDayInWords(root: ParentNode, now: () => Date): void {
     input.addEventListener("input", update);
     // Why: after Back, Chromium puts back the date they picked without an input event.
     addEventListener("pageshow", update);
+    // Why: a form left open past midnight would still call yesterday "Today".
+    document.addEventListener("visibilitychange", update);
     update();
     line.hidden = false;
   }

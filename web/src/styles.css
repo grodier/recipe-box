@@ -361,16 +361,9 @@ fieldset.field {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 var(--space-m);
+  gap: var(--space-m);
   margin: 0;
-}
-
-button.quiet-link {
-  padding: 0;
-  border: 0;
-  background: none;
-  font-family: inherit;
-  cursor: pointer;
+  padding-top: 2px;
 }
 
 .star-picker {
@@ -1218,8 +1211,13 @@ input[type="checkbox"]:checked {
   min-width: var(--tap);
   min-height: var(--tap);
   margin-block: -0.625rem;
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--muted);
+  font-family: inherit;
   font-weight: 600;
+  cursor: pointer;
   text-decoration: underline;
   text-decoration-thickness: 1.5px;
   text-underline-offset: 0.18em;

@@ -395,6 +395,11 @@ func TestLogACookFromACalendarDayStartsOnTodayAndReturnsToTheDaySaved(t *testing
 	if got := values.Get("date"); got != "2026-12-23" {
 		t.Errorf("the form starts on %q, want today", got)
 	}
+	words := attr(form.field(t, "date"), "aria-describedby")
+	line := find(form.doc(t), func(n *xhtml.Node) bool { return has(n, "data-day-in-words") })
+	if line == nil || find(line, hasID(words)) == nil || screenReaderText(find(line, tag("button"))) != "Use today" {
+		t.Error("the date has no line for the script to say its day in, with Use today")
+	}
 	again := b.post("/cooks/new", with(values, url.Values{"title": {""}, "date": {"2026-12-20"}}))
 	if date := again.field(t, "date"); attr(date, "value") != "2026-12-20" || has(date, "data-local-today") {
 		t.Errorf("after an error the date is %q, want the 20th kept, and the script leaving it alone", attr(date, "value"))
@@ -435,6 +440,14 @@ func TestTodayIsTheDateInTheReadersTimeZone(t *testing.T) {
 		if got := attr(b.get("/cooks/new").field(t, "date"), "value"); got != tt.want {
 			t.Errorf("at 01:00 UTC with time zone %q, today is %q, want %s", tt.timeZone, got, tt.want)
 		}
+	}
+}
+
+func TestLogACookKeepsOnlyTheFirstOfARepeatedCalendarDay(t *testing.T) {
+	b := signedUp(t, "George")
+	from := url.Values{"from": {"/calendar?day=2026-12-14&day=someday"}}
+	if got := cancelLink(t, b.get("/cooks/new?"+from.Encode())); got != "/calendar?day=2026-12-14" {
+		t.Errorf("Cancel goes to %q, want only the checked day", got)
 	}
 }
 
