@@ -3,9 +3,11 @@ package web
 import (
 	"io/fs"
 	"maps"
+	"math"
 	"os"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -53,9 +55,9 @@ func stripCSS(css string) string {
 	return cssStrings.ReplaceAllString(css, `""`)
 }
 
-func tokenNames(tokensCSS, prefix string) map[string]bool {
+func tiltTokens(tokensCSS string) map[string]bool {
 	names := map[string]bool{}
-	for _, m := range regexp.MustCompile(`(--`+prefix+`-[-\w]+)\s*:`).FindAllStringSubmatch(tokensCSS, -1) {
+	for _, m := range regexp.MustCompile(`(--tilt-[-\w]+)\s*:`).FindAllStringSubmatch(tokensCSS, -1) {
 		names[m[1]] = true
 	}
 	return names
@@ -68,8 +70,7 @@ func isToken(value string, names map[string]bool) bool {
 
 func tokenViolations(byName map[string]string) []string {
 	tokensCSS := stripCSS(byName[tokensFile])
-	shadows := tokenNames(tokensCSS, "shadow")
-	tilts := tokenNames(tokensCSS, "tilt")
+	tilts := tiltTokens(tokensCSS)
 	var problems []string
 
 	for _, file := range slices.Sorted(maps.Keys(byName)) {
@@ -87,8 +88,8 @@ func tokenViolations(byName map[string]string) []string {
 			if rawColour.MatchString(value) {
 				problems = append(problems, at+" writes a raw colour; use a colour token from "+tokensFile)
 			}
-			if property == "box-shadow" && value != "none" && !isToken(value, shadows) {
-				problems = append(problems, at+" isn't a shadow token; use var(--shadow-…) from "+tokensFile+" or none")
+			if property == "box-shadow" && value != "none" {
+				problems = append(problems, at+" adds a shadow; nothing has one")
 			}
 			var angles []string
 			if property == "rotate" {
@@ -133,8 +134,7 @@ func TestStylesheetsKeepTokenRules(t *testing.T) {
 }
 
 func TestTokenViolations(t *testing.T) {
-	const tokens = `:root { --bg: #efe6d2; --shadow-plate: 3px 3px 0 #1f2731; --shadow-pressed: none;
-    --tilt-1: -1.5deg; }`
+	const tokens = `:root { --bg: #efe6d2; --tilt-1: -1.5deg; }`
 	check := func(css string) []string {
 		return tokenViolations(map[string]string{tokensFile: tokens, "page.css": css})
 	}
@@ -146,9 +146,8 @@ func TestTokenViolations(t *testing.T) {
 	}
 	tests := []testCase{
 		{"lets the tokens file write raw values", "", nil},
-		{"allows tokens and the colour keywords", `#space-name { color: var(--bg); border: 2px solid currentColor; background: transparent;
-        box-shadow: var(--shadow-plate); rotate: var(--tilt-1); font-family: "Rose Red", sans-serif; }
-        a:hover { box-shadow: var(--shadow-pressed) !important; transform: rotate(var(--tilt-1)); }
+		{"allows tokens and the colour keywords", `#space-name { color: var(--bg); border: 2px solid currentColor; background: transparent; rotate: var(--tilt-1); font-family: "Rose Red", sans-serif; }
+        a:hover { box-shadow: none !important; transform: rotate(var(--tilt-1)); }
         .icon { background: url("data:image/svg+xml,%3Csvg fill='%23fff'%3E") }
         .flat { box-shadow: none; rotate: none; }`, nil},
 		{"names the file and the token rule for a raw hex colour", "body { color: #fff; }", []string{
@@ -160,9 +159,9 @@ func TestTokenViolations(t *testing.T) {
 			`page.css: "color: ` + value + `" writes a raw colour; use a colour token from tokens.css`,
 		}})
 	}
-	for _, value := range []string{"2px 2px 0 var(--bg)", "var(--shadow-nope)"} {
+	for _, value := range []string{"2px 2px 0 var(--bg)", "var(--shadow-plate)"} {
 		tests = append(tests, testCase{"rejects the shadow " + value, ".card { box-shadow: " + value + "; }", []string{
-			`page.css: "box-shadow: ` + value + `" isn't a shadow token; use var(--shadow-…) from tokens.css or none`,
+			`page.css: "box-shadow: ` + value + `" adds a shadow; nothing has one`,
 		}})
 	}
 	for _, decl := range []string{"rotate: 2deg", "transform: translateY(1px) rotate(-3deg)", "transform: rotate(var(--tilt-1))rotate(5deg)"} {
@@ -189,4 +188,75 @@ func TestTokenViolations(t *testing.T) {
 			t.Errorf("got\n%q\nwant\n%q", got, want)
 		}
 	})
+}
+
+func tokenColour(t *testing.T, tokensCSS, name string) string {
+	t.Helper()
+	value := regexp.MustCompile(regexp.QuoteMeta(name) + `:\s*([^;]+);`).FindStringSubmatch(tokensCSS)
+	if value == nil {
+		t.Fatalf("no token %s in %s", name, tokensFile)
+	}
+	if other := regexp.MustCompile(`var\((--[-\w]+)\)`).FindStringSubmatch(value[1]); other != nil {
+		return tokenColour(t, tokensCSS, other[1])
+	}
+	hex := regexp.MustCompile(`#[0-9a-f]{6}\b`).FindString(value[1])
+	if hex == "" {
+		t.Fatalf("%s: %s has no six-digit hex colour", name, value[1])
+	}
+	return hex
+}
+
+func wcagContrast(t *testing.T, a, b string) float64 {
+	t.Helper()
+	luminance := func(hex string) float64 {
+		var sum float64
+		for i, weight := range []float64{0.2126, 0.7152, 0.0722} {
+			n, err := strconv.ParseUint(hex[1+2*i:3+2*i], 16, 8)
+			if err != nil {
+				t.Fatal(err)
+			}
+			c := float64(n) / 255
+			if c <= 0.04045 {
+				c /= 12.92
+			} else {
+				c = math.Pow((c+0.055)/1.055, 2.4)
+			}
+			sum += weight * c
+		}
+		return sum
+	}
+	la, lb := luminance(a), luminance(b)
+	return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+}
+
+func TestWCAGContrast(t *testing.T) {
+	tests := []struct {
+		a, b string
+		want float64
+	}{
+		{"#000000", "#ffffff", 21},
+		{"#ffffff", "#ffffff", 1},
+		{"#ffffff", "#767676", 4.54},
+	}
+	for _, tt := range tests {
+		if got := wcagContrast(t, tt.a, tt.b); math.Abs(got-tt.want) > 0.005 {
+			t.Errorf("wcagContrast(%s, %s) = %.3f, want %.2f", tt.a, tt.b, got, tt.want)
+		}
+	}
+}
+
+func TestButtonAndFieldEdgesStandOut(t *testing.T) {
+	b, err := os.ReadFile("src/" + tokensFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tokensCSS := stripCSS(string(b))
+	for _, edge := range []string{"--edge", "--edge-strong", "--danger"} {
+		for _, around := range []string{"--bg", "--surface"} {
+			got := wcagContrast(t, tokenColour(t, tokensCSS, edge), tokenColour(t, tokensCSS, around))
+			if got < 3 {
+				t.Errorf("%s on %s has %.2f:1 contrast, want at least 3:1", edge, around, got)
+			}
+		}
+	}
 }

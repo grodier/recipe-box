@@ -3,7 +3,7 @@ export function markScripted(root: HTMLElement): void {
 }
 
 // Mobile Safari applies :active only when a touch listener exists, so without
-// one buttons don't press into their shadow when tapped.
+// one buttons don't darken when tapped.
 export function enableTouchActive(doc: Document): void {
   doc.addEventListener("touchstart", () => {}, { passive: true });
 }
