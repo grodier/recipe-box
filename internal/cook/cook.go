@@ -9,11 +9,12 @@ import (
 )
 
 type Cook struct {
-	SpaceID   string
-	TID       tid.TID
-	AuthorID  string
-	RecipeTID tid.TID
-	Date      time.Time
+	SpaceID     string
+	TID         tid.TID
+	AuthorID    string
+	RecipeTID   tid.TID
+	RecipeTitle string
+	Date        time.Time
 }
 
 type Reaction struct {

@@ -6,10 +6,10 @@ The look is prototype K, "Picnic on the fridge door". It is a starting point and
 
 - Fridge cream: the page. Notepaper: plates, lists, cards, the photo tray, the top bar and tab bar, buttons (rule 1), and the space filter's marked space.
 - Powder blue, speckled: the one main button per screen, cook dates and avatars.
-- Camp green: where you are and what's done. Never a button.
+- Camp green: where you are, the calendar's selected day, and what's done. Never a button.
 - Tomato: the logo's lid only.
 - Enamel red: errors and delete.
-- Ink: text, and the edge of the blue button and avatars. Walnut: muted text, and the edge of other buttons, fields and small controls. Deep blue: links.
+- Ink: text, the edge of the blue button and avatars, and the circle around today on the calendar. Walnut: muted text, and the edge of other buttons, fields and small controls. Deep blue: links, and the calendar's dots, one for each cook.
 - Kitchen tan: the space filter's tray. Ember: stars. Sage: the second avatar.
 
 ## What bends the grid
@@ -24,6 +24,7 @@ A walnut or ink edge marks what you tap or type in, and avatars. A tan one only 
 - `--edge`, walnut: buttons, back links, menus, fields, and small controls like checkboxes and "Not yet".
 - `--edge-strong`, ink: the blue button and avatars.
 - `--edge-soft`, a greyer tan than the filter's tray: the line under the top bar and over the tab bar, messages, chips and photos.
+- A 2px camp green ring: the calendar's selected day.
 - No edge: plates, lists, cards, the photo tray, the space filter's tray and the tab bar's marked tab. Their colour sets them apart.
 
 A field with an error has a 2px enamel red edge. A pressed button darkens and stays where it is. A section label is a plain heading above its plate.

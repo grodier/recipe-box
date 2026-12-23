@@ -3,6 +3,7 @@ package server
 import (
 	"html/template"
 	"net/http"
+	"time"
 
 	"github.com/grodier/recipe-box/internal/account"
 	"github.com/grodier/recipe-box/internal/cook"
@@ -25,6 +26,14 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 		{AuthorName: "Lee", Stars: 4, Note: "Needs 10 minutes more in my oven."},
 		{AuthorName: "Mo", Stars: 4, Note: "Used breasts and they dried out."},
 	}}
+	today := time.Date(2026, time.March, 18, 0, 0, 0, 0, time.UTC)
+	chicken := calendarCook{Path: "/dev/parts", Title: "Chicken thighs with lemon", SpaceName: "Rodier kitchen", AverageStars: "4.5"}
+	noodles := calendarCook{Path: "/dev/parts", Title: "Miso butter noodles", SpaceName: "Personal"}
+	month := newCalendarMonth(today.AddDate(0, 0, -6), today, map[string][]calendarCook{
+		"2026-03-02": {noodles},
+		"2026-03-12": {chicken, noodles},
+		"2026-03-14": {noodles, chicken, noodles, chicken},
+	})
 	s.render(w, r, http.StatusOK, "parts.html", struct {
 		RecipesPage, SettingsPage appPage
 		Spaces                    []space.Space
@@ -32,6 +41,8 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 		CookForm                  cookForm
 		CookPage, ClubCookPage    cookPage
 		CookRows                  []cookRow
+		Month                     calendarMonth
+		FutureDay                 calendarDay
 		Photos                    []template.URL
 	}{
 		RecipesPage:  appPage{Account: sam, nav: pageAt(navRecipes)},
@@ -55,6 +66,8 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 			{Path: "/dev/parts", Date: "2 March", Reactions: clubReactions},
 			{Path: "/dev/parts", Date: "24 February"},
 		},
+		Month:     month,
+		FutureDay: calendarDay{Date: today.AddDate(0, 0, 1), Future: true},
 		// Why: drawn inline, so no sample image ships with the app.
 		Photos: []template.URL{
 			"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Crect width='400' height='300' fill='%23c8553d'/%3E%3Ccircle cx='200' cy='150' r='110' fill='%23f2d0a4'/%3E%3Ccircle cx='200' cy='150' r='85' fill='none' stroke='%23c8553d' stroke-opacity='.25' stroke-width='3'/%3E%3Ccircle cx='167' cy='182' r='20' fill='%23588b8b' opacity='.85'/%3E%3Ccircle cx='182' cy='125' r='33' fill='%23588b8b' opacity='.85'/%3E%3Ccircle cx='247' cy='167' r='33' fill='%23588b8b' opacity='.85'/%3E%3Ccircle cx='233' cy='158' r='24' fill='%23588b8b' opacity='.85'/%3E%3Ccircle cx='162' cy='172' r='18' fill='%23588b8b' opacity='.85'/%3E%3C/svg%3E",

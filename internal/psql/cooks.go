@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"slices"
+	"time"
 
 	"github.com/grodier/recipe-box/internal/cook"
 	"github.com/grodier/recipe-box/internal/recipe"
@@ -55,7 +57,7 @@ func (s *CookStore) Create(ctx context.Context, c cook.Cook, newRecipe *recipe.R
 }
 
 func (s *CookStore) Get(ctx context.Context, spaceID string, id tid.TID) (cook.Cook, error) {
-	cooks, err := s.list(ctx, `space_id = $1 AND tid = $2`, spaceID, id)
+	cooks, err := s.list(ctx, `c.space_id = $1 AND c.tid = $2`, spaceID, id)
 	if err != nil {
 		return cook.Cook{}, err
 	}
@@ -66,15 +68,24 @@ func (s *CookStore) Get(ctx context.Context, spaceID string, id tid.TID) (cook.C
 }
 
 func (s *CookStore) ListForRecipe(ctx context.Context, spaceID string, recipeTID tid.TID) ([]cook.Cook, error) {
-	return s.list(ctx, `space_id = $1 AND recipe_tid = $2`, spaceID, recipeTID)
+	return s.list(ctx, `c.space_id = $1 AND c.recipe_tid = $2`, spaceID, recipeTID)
+}
+
+// ListForDays returns the cooks from first to last, both included, in the
+// order they were logged on each day.
+func (s *CookStore) ListForDays(ctx context.Context, spaceIDs []string, first, last time.Time) ([]cook.Cook, error) {
+	cooks, err := s.list(ctx, `c.space_id = ANY($1) AND c.cooked_on BETWEEN $2 AND $3`, pq.Array(spaceIDs), first, last)
+	slices.Reverse(cooks)
+	return cooks, err
 }
 
 func (s *CookStore) list(ctx context.Context, where string, args ...any) ([]cook.Cook, error) {
 	rows, err := s.DB.QueryContext(ctx, `
-		SELECT space_id, tid, author_id, recipe_tid, cooked_on
-		FROM cooks
+		SELECT c.space_id, c.tid, c.author_id, c.recipe_tid, r.title, c.cooked_on
+		FROM cooks c
+		JOIN recipes r ON r.space_id = c.space_id AND r.tid = c.recipe_tid
 		WHERE `+where+`
-		ORDER BY cooked_on DESC, created_at DESC, tid DESC`,
+		ORDER BY c.cooked_on DESC, c.created_at DESC, c.tid DESC`,
 		args...)
 	if err != nil {
 		return nil, fmt.Errorf("list cooks: %w", err)
@@ -83,7 +94,7 @@ func (s *CookStore) list(ctx context.Context, where string, args ...any) ([]cook
 	var cooks []cook.Cook
 	for rows.Next() {
 		var c cook.Cook
-		if err := rows.Scan(&c.SpaceID, &c.TID, &c.AuthorID, &c.RecipeTID, &c.Date); err != nil {
+		if err := rows.Scan(&c.SpaceID, &c.TID, &c.AuthorID, &c.RecipeTID, &c.RecipeTitle, &c.Date); err != nil {
 			return nil, fmt.Errorf("list cooks: %w", err)
 		}
 		cooks = append(cooks, c)
@@ -166,14 +177,14 @@ func (s *CookStore) SaveNote(ctx context.Context, r cook.Reaction) error {
 	return nil
 }
 
-func (s *CookStore) ListReactions(ctx context.Context, spaceID string, cookTIDs []tid.TID) ([]cook.Reaction, error) {
+func (s *CookStore) ListReactions(ctx context.Context, spaceIDs []string, cookTIDs []tid.TID) ([]cook.Reaction, error) {
 	rows, err := s.DB.QueryContext(ctx, `
 		SELECT r.space_id, r.tid, r.author_id, a.name, r.cook_tid, r.stars, r.note
 		FROM reactions r
 		JOIN accounts a ON a.id = r.author_id
-		WHERE r.space_id = $1 AND r.cook_tid = ANY($2)
+		WHERE r.space_id = ANY($1) AND r.cook_tid = ANY($2)
 		ORDER BY r.created_at, r.tid`,
-		spaceID, pq.Array(cookTIDs))
+		pq.Array(spaceIDs), pq.Array(cookTIDs))
 	if err != nil {
 		return nil, fmt.Errorf("list reactions: %w", err)
 	}

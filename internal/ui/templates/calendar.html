@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  {{template "head" (printf "%s, Calendar" (.Month.Selected.Date.Format "January 2006"))}}
+</head>
+<body class="page--app page--calendar">
+  {{template "topbar" .}}
+  <main>
+    {{template "month-head" .Month}}
+    <div class="calendar">
+      {{template "month" .Month}}
+      <section>
+        {{template "day-cooks" .Month.Selected}}
+      </section>
+    </div>
+  </main>
+  {{template "tabbar" .}}
+</body>
+</html>
+
+{{define "month-head"}}
+  <div class="month-head">
+    <h1>{{.Selected.Date.Format "January 2006"}}</h1>
+    <div class="month-head__arrows">
+      <a class="btn btn--secondary btn--round" href="/calendar?day={{.Previous.Format "2006-01-02"}}" aria-label="Previous month">{{template "icon-previous"}}</a>
+      <a class="btn btn--secondary btn--round" href="/calendar?day={{.Next.Format "2006-01-02"}}" aria-label="Next month">{{template "icon-next"}}</a>
+    </div>
+    <a class="btn btn--secondary month-head__today"{{if .Selected.Today}} role="link" aria-disabled="true"{{else}} href="/calendar"{{end}}>Today</a>
+  </div>
+{{end}}
+
+{{define "month"}}
+  <div class="plate month">
+    <table>
+      <thead>
+        <tr>
+          {{- range index .Weeks 0}}
+          <th scope="col"><span aria-hidden="true">{{.Date.Format "Mon"}}</span><span class="visually-hidden">{{.Date.Format "Monday"}}</span></th>
+          {{- end}}
+        </tr>
+      </thead>
+      <tbody>
+        {{- range .Weeks}}
+        <tr>
+          {{- range .}}
+          <td><a class="day{{if .Selected}} day--selected{{end}}{{if .Future}} day--future{{end}}{{if .OutsideMonth}} day--outside{{end}}" href="/calendar?day={{.Date.Format "2006-01-02"}}" aria-label="{{.Label}}"{{if .Today}} aria-current="date"{{end}}>
+            <span class="day__number">{{.Date.Day}}</span>
+            {{- with .Dots}}
+            <span class="day__dots">{{range .Cooks}}<span class="day__dot"></span>{{end}}{{with .More}}+{{.}}{{end}}</span>
+            {{- end}}
+            {{- with .Names}}
+            <span class="day__names{{if or .More (gt (len .Cooks) 2)}} day__names--one-line{{end}}">
+              {{range .Cooks}}<span class="day__name">{{.Title}}</span> {{end}}
+              {{with .More}}<span class="day__more">+{{.}} more</span>{{end}}
+            </span>
+            {{- end}}
+          </a></td>
+          {{- end}}
+        </tr>
+        {{- end}}
+      </tbody>
+    </table>
+  </div>
+{{end}}
+
+{{define "day-cooks"}}
+  <h2 class="section-label">{{.Date.Format "Monday 2 January"}}</h2>
+  <ul class="plate rows">
+    {{- range .Cooks}}
+    <li><a href="{{.Path}}">
+      <span class="cook-row">
+        <span>{{.Title}}</span>
+        {{- if or .SpaceName .AverageStars}}
+        <span class="cook-row__meta">{{with .SpaceName}}<span class="cook-row__space">{{.}}</span> {{end}}{{with .AverageStars}}{{template "stars" .}}{{end}}</span>
+        {{- end}}
+      </span>
+      <span class="rows__chev" aria-hidden="true">›</span>
+    </a></li>
+    {{- else}}
+    <li class="rows__item rows__none">{{if .Future}}You can log this day once it's cooked.{{else}}Nothing logged.{{end}}</li>
+    {{- end}}
+    {{- if not .Future}}
+    <li><a class="rows__new" href="/cooks/new?date={{.Date.Format "2006-01-02"}}&amp;from=/calendar?day={{.Date.Format "2006-01-02"}}">{{template "icon-plus"}}Log a cook on this day</a></li>
+    {{- end}}
+  </ul>
+{{end}}

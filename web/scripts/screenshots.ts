@@ -96,6 +96,8 @@ const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Pag
   },
   { name: "space-personal", status: 200, loggedIn: true, open: (page) => page.goto("/spaces/self") },
   { name: "calendar", status: 200, loggedIn: true, open: (page) => page.goto("/calendar") },
+  { name: "calendar-day", status: 200, loggedIn: true, open: (page) => page.goto("/calendar?day=2026-12-14") },
+  { name: "calendar-empty-day", status: 200, loggedIn: true, open: (page) => page.goto("/calendar?day=2026-12-16") },
   { name: "discover", status: 200, loggedIn: true, open: (page) => page.goto("/discover") },
 ];
 
@@ -154,6 +156,7 @@ try {
     await saveSampleRecipes(page);
     await saveSampleSpace(page);
     await saveSampleCook(page);
+    await saveSampleDays(page);
     for (const p of PAGES.filter((p) => p.loggedIn)) await capture(page, p, width);
     await context.close();
   }
@@ -273,6 +276,37 @@ async function saveSampleCook(page: Page) {
   await page.getByLabel("Notes").fill("Used thighs, doubled the garlic.\nToo salty. Half the stock next time.");
   await page.getByRole("button", { name: "Save" }).click();
   await page.waitForURL("**/recipes/*");
+}
+
+// Why: an earlier width or run may have saved them.
+async function saveSampleDays(page: Page) {
+  await page.goto("/calendar?day=2026-12-14");
+  if ((await page.getByRole("link", { name: "Saturday 19 December, 4 cooks" }).count()) > 0) return;
+  await page.goto("/settings");
+  const kitchen = await page.getByRole("link", { name: /^Rodier kitchen/ }).getAttribute("href");
+  const cooks = [
+    { date: "2026-11-30", space: kitchen, title: "Miso salmon", stars: 4 },
+    { date: "2026-12-04", space: kitchen, title: "French onion soup", stars: 5 },
+    { date: "2026-12-09", space: kitchen, title: "Leek and potato soup", stars: 3 },
+    { date: "2026-12-12", space: "/spaces/self", recipe: "Miso butter noodles", stars: 4 },
+    { date: "2026-12-14", space: "/spaces/self", recipe: "Chicken thighs with lemon", stars: 5 },
+    { date: "2026-12-14", space: kitchen, title: "Weeknight dal", stars: 4 },
+    { date: "2026-12-18", space: "/spaces/self", recipe: "Grandma's dal", stars: 0 },
+    { date: "2026-12-18", space: kitchen, title: "Kimchi fried rice", stars: 5 },
+    { date: "2026-12-18", space: kitchen, title: "Pasta e ceci", stars: 0 },
+    { date: "2026-12-19", space: kitchen, title: "Buttermilk pancakes", stars: 4 },
+    { date: "2026-12-19", space: kitchen, title: "Smash burgers", stars: 5 },
+    { date: "2026-12-19", space: kitchen, title: "Overnight focaccia", stars: 3 },
+    { date: "2026-12-19", space: "/spaces/self", recipe: "Grandma's dal", stars: 0 },
+  ];
+  for (const c of cooks) {
+    await page.goto(`/cooks/new?from=${c.space}&date=${c.date}`);
+    if (c.recipe) await page.getByLabel("Recipe").selectOption({ label: c.recipe });
+    else await page.getByLabel("Title").fill(c.title!);
+    if (c.stars) await page.locator(`input[name=stars][value="${c.stars}"]`).check();
+    await page.getByRole("button", { name: "Save" }).click();
+    await page.waitForURL(`**${c.space}`);
+  }
 }
 
 // Playwright's own Chromium, downloaded if missing; where the download is

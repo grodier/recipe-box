@@ -58,6 +58,14 @@ func findSpace(spaces []space.Space, key string) (space.Space, error) {
 	return space.Space{}, space.ErrNotFound
 }
 
+func spaceIDs(spaces []space.Space) []string {
+	ids := make([]string, len(spaces))
+	for i, sp := range spaces {
+		ids[i] = sp.ID
+	}
+	return ids
+}
+
 func defaultSpace(spaces []space.Space) space.Space {
 	for _, sp := range spaces {
 		if sp.Default {

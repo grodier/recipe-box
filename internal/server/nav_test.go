@@ -2,7 +2,6 @@ package server
 
 import (
 	"net/url"
-	"strings"
 	"testing"
 
 	"github.com/grodier/recipe-box/internal/tid"
@@ -71,24 +70,12 @@ func TestBarsMarkWhereYouAre(t *testing.T) {
 	}
 }
 
-func TestComingSoon(t *testing.T) {
-	soon := []struct{ name, path string }{{"Calendar", "/calendar"}, {"Discover", "/discover"}}
-	b := signedUp(t, "Ada")
-	for _, tab := range soon {
-		p := b.get(tab.path)
-		p.wantAt(t, tab.path)
-		p.wantText(t, "<title>"+tab.name+" - Recipe box</title>")
-		if h1 := find(p.doc(t), tag("h1")); h1 == nil || strings.TrimSpace(textOf(h1)) != tab.name {
-			t.Errorf("%s has no h1 saying %s:\n%s", tab.path, tab.name, p.body)
-		}
-		p.wantText(t, "Coming soon")
-		if back := find(find(p.doc(t), tag("main")), tag("a")); back != nil {
-			t.Errorf("%s has a back link; pages the tabs link to have none:\n%s", tab.path, p.body)
-		}
+func TestDiscoverIsComingSoon(t *testing.T) {
+	p := signedUp(t, "Ada").get("/discover")
+	p.wantAt(t, "/discover")
+	p.wantText(t, "<title>Discover - Recipe box</title>")
+	if got, want := p.mainText(t), "Discover Coming soon"; got != want {
+		t.Errorf("Discover says %q, want %q", got, want)
 	}
-
-	out := newBrowser(t, "")
-	for _, tab := range soon {
-		out.get(tab.path).wantAt(t, "/login")
-	}
+	newBrowser(t, "").get("/discover").wantAt(t, "/login")
 }
