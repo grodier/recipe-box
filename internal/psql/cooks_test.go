@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"reflect"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -48,10 +49,10 @@ func TestCookStoreCreateGetAndList(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	latest := cook.Cook{SpaceID: kitchen, TID: tid.New(), AuthorID: george, RecipeTID: dal.TID, Date: december(17)}
-	earlier := cook.Cook{SpaceID: kitchen, TID: tid.New(), AuthorID: alex, RecipeTID: dal.TID, Date: december(5)}
-	sameDay := cook.Cook{SpaceID: kitchen, TID: tid.New(), AuthorID: alex, RecipeTID: dal.TID, Date: december(5)}
-	soupCook := cook.Cook{SpaceID: kitchen, TID: tid.New(), AuthorID: alex, RecipeTID: soup.TID, Date: december(9)}
+	latest := cook.Cook{SpaceID: kitchen, TID: tid.New(), AuthorID: george, RecipeTID: dal.TID, RecipeTitle: dal.Title, Date: december(17)}
+	earlier := cook.Cook{SpaceID: kitchen, TID: tid.New(), AuthorID: alex, RecipeTID: dal.TID, RecipeTitle: dal.Title, Date: december(5)}
+	sameDay := cook.Cook{SpaceID: kitchen, TID: tid.New(), AuthorID: alex, RecipeTID: dal.TID, RecipeTitle: dal.Title, Date: december(5)}
+	soupCook := cook.Cook{SpaceID: kitchen, TID: tid.New(), AuthorID: alex, RecipeTID: soup.TID, RecipeTitle: soup.Title, Date: december(9)}
 	for _, c := range []cook.Cook{latest, earlier, sameDay, soupCook} {
 		if err := cooks.Create(ctx, c, nil, nil); err != nil {
 			t.Fatalf("Create() error = %v", err)
@@ -87,6 +88,46 @@ func TestCookStoreCreateGetAndList(t *testing.T) {
 		if err != nil || got.CookCount != want.CookCount || !got.LastCooked.Equal(want.LastCooked) {
 			t.Errorf("recipes.Get(%q) has %d cooks, last on %v, %v, want the same as the list: %d, %v", want.Title, got.CookCount, got.LastCooked, err, want.CookCount, want.LastCooked)
 		}
+	}
+}
+
+func TestCookStoreListForDays(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	db := psqltest.NewDB(t)
+	store := &CookStore{DB: db}
+	george, personal := newMember(t, "George")
+	kitchen, _ := psqltest.NewSharedSpace(t, db, "Rodier kitchen", george)
+	club, _ := psqltest.NewSharedSpace(t, db, "Soup club", george)
+	for _, c := range []struct {
+		title, spaceID string
+		day            int
+	}{
+		{"last day", kitchen, 20},
+		{"logged first", kitchen, 14},
+		{"logged second", personal.ID, 14},
+		{"first day", personal.ID, 7},
+		{"too early", personal.ID, 6},
+		{"too late", kitchen, 21},
+		{"another space", club, 14},
+	} {
+		id := tid.New()
+		r := recipe.Recipe{SpaceID: c.spaceID, TID: id, AuthorID: george, Title: c.title}
+		if err := store.Create(ctx, cook.Cook{SpaceID: c.spaceID, TID: id, AuthorID: george, RecipeTID: id, Date: december(c.day)}, &r, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	cooks, err := store.ListForDays(ctx, []string{personal.ID, kitchen}, december(7), december(20))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, c := range cooks {
+		got = append(got, c.RecipeTitle)
+	}
+	if want := []string{"first day", "logged first", "logged second", "last day"}; !slices.Equal(got, want) {
+		t.Errorf("ListForDays(7 to 20 December) = %q, want %q", got, want)
 	}
 }
 
@@ -290,7 +331,7 @@ func TestStarsAndNotesAreSavedAndClearedSeparately(t *testing.T) {
 			r.Stars, r.Note = step.stars, step.note
 			want = append(want, r)
 		}
-		if got, err := store.ListReactions(ctx, kitchen, []tid.TID{id}); err != nil || !reflect.DeepEqual(got, want) {
+		if got, err := store.ListReactions(ctx, []cook.Cook{{SpaceID: kitchen, TID: id}}); err != nil || !reflect.DeepEqual(got, want) {
 			t.Fatalf("after %s: ListReactions() = %+v, %v\nwant %+v", step.name, got, err, want)
 		}
 	}
@@ -301,7 +342,7 @@ func TestStarsAndNotesAreSavedAndClearedSeparately(t *testing.T) {
 	if err := setStars(0)(); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := store.ListReactions(ctx, kitchen, []tid.TID{id}); err != nil || !reflect.DeepEqual(got, []cook.Reaction{alexs}) {
+	if got, err := store.ListReactions(ctx, []cook.Cook{{SpaceID: kitchen, TID: id}}); err != nil || !reflect.DeepEqual(got, []cook.Reaction{alexs}) {
 		t.Errorf("after clearing stars that had no note: ListReactions() = %+v, %v, want only Alex's", got, err)
 	}
 }
@@ -332,7 +373,7 @@ func TestSavingStarsAndANoteAtOnceKeepsOneReaction(t *testing.T) {
 	if err := errors.Join(errs...); err != nil {
 		t.Errorf("saving stars and a note at once: %v", err)
 	}
-	got, err := store.ListReactions(ctx, personal.ID, []tid.TID{id})
+	got, err := store.ListReactions(ctx, []cook.Cook{{SpaceID: personal.ID, TID: id}})
 	if err != nil || len(got) != 1 || got[0].Stars != 4 || got[0].Note != "Too salty." {
 		t.Errorf("ListReactions() = %+v, %v, want one with both", got, err)
 	}
@@ -350,7 +391,7 @@ func TestCookStoreSavesACookAndItsReactionTogether(t *testing.T) {
 		r := cook.Reaction{SpaceID: personal.ID, TID: id, AuthorID: george, CookTID: id, Stars: stars}
 		createErr := store.Create(ctx, c, &dal, &r)
 		_, getErr := store.Get(ctx, personal.ID, id)
-		reactions, err := store.ListReactions(ctx, personal.ID, []tid.TID{id})
+		reactions, err := store.ListReactions(ctx, []cook.Cook{{SpaceID: personal.ID, TID: id}})
 		if err != nil {
 			t.Fatal(err)
 		}

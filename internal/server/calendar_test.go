@@ -1,0 +1,194 @@
+package server
+
+import (
+	"net/http"
+	"net/url"
+	"slices"
+	"strings"
+	"testing"
+
+	xhtml "golang.org/x/net/html"
+)
+
+func calendarWeeks(t *testing.T, p page) [][]*xhtml.Node {
+	t.Helper()
+	var weeks [][]*xhtml.Node
+	for _, row := range findAll(find(p.doc(t), tag("tbody")), tag("tr")) {
+		weeks = append(weeks, findAll(row, tag("a")))
+	}
+	return weeks
+}
+
+func calendarDayLink(t *testing.T, p page, date string) *xhtml.Node {
+	t.Helper()
+	day := find(find(p.doc(t), tag("table")), linkTo("/calendar?day="+date))
+	if day == nil {
+		t.Fatalf("the month has no link to %s:\n%s", date, p.body)
+	}
+	return day
+}
+
+func listedOn(t *testing.T, p page, heading string) (rows, links []string) {
+	t.Helper()
+	list := listAfter(t, p, heading)
+	if list == nil {
+		t.Fatalf("the calendar doesn't list the cooks of %s:\n%s", heading, p.body)
+	}
+	for _, li := range findAll(list, tag("li")) {
+		rows = append(rows, screenReaderText(li))
+		if a := find(li, tag("a")); a != nil {
+			links = append(links, attr(a, "href"))
+		}
+	}
+	return rows, links
+}
+
+func mainLink(t *testing.T, p page, name string) string {
+	t.Helper()
+	link := find(find(p.doc(t), tag("main")), func(n *xhtml.Node) bool {
+		return n.Data == "a" && (attr(n, "aria-label") == name || screenReaderText(n) == name)
+	})
+	if link == nil {
+		t.Fatalf("the page has no link named %q:\n%s", name, p.body)
+	}
+	return attr(link, "href")
+}
+
+func TestCalendarShowsTheCooksOfEverySpaceYouAreInAndNoOthers(t *testing.T) {
+	george, alex, kitchen := georgeAndAlex(t)
+	outsider := signedUp(t, "Sam")
+	on := func(date, stars string) url.Values { return url.Values{"date": {date}, "stars": {stars}} }
+
+	soup := alex.logCook(t, alex.postRecipe(t, kitchen, "Soup", ""), on("2026-12-14", "4"))
+	george.tapStar(t, soup, 5)
+	sameTID := with(on("2026-12-14", "0"), url.Values{"tid": {strings.TrimPrefix(soup, "/spaces/"+kitchen+"/cooks/")}})
+	dal := george.logCook(t, george.postRecipe(t, "self", "Dal", ""), sameTID)
+	george.logCook(t, george.postRecipe(t, "self", "Noodles", ""), on("2026-11-30", "3"))
+	alex.logCook(t, alex.postRecipe(t, "self", "Alex's secret", ""), on("2026-12-14", "1"))
+	outsider.logCook(t, outsider.postRecipe(t, "self", "Sam's secret", ""), on("2026-12-14", "1"))
+
+	p := george.get("/calendar?day=2026-12-14")
+	rows, links := listedOn(t, p, "Monday 14 December")
+	if want := []string{"Soup Rodier kitchen 4.5 stars", "Dal Personal", "Log a cook on this day"}; !slices.Equal(rows, want) {
+		t.Errorf("14 December lists %q, want, in the order logged, %q", rows, want)
+	}
+	if want := []string{soup, dal, "/cooks/new?date=2026-12-14&from=/calendar?day=2026-12-14"}; !slices.Equal(links, want) {
+		t.Errorf("14 December links to %q, want %q", links, want)
+	}
+	var cooked []string
+	for _, week := range calendarWeeks(t, p) {
+		for _, day := range week {
+			if label := attr(day, "aria-label"); !strings.Contains(label, ", 0 cooks") {
+				cooked = append(cooked, label)
+			}
+		}
+	}
+	if want := []string{"Monday 30 November, 1 cook", "Monday 14 December, 2 cooks, selected"}; !slices.Equal(cooked, want) {
+		t.Errorf("the days with cooks are %q, want %q", cooked, want)
+	}
+	if strings.Contains(p.body, "secret") {
+		t.Errorf("George sees a cook from a space George isn't in:\n%s", p.body)
+	}
+
+	alone := outsider.get("/calendar?day=2026-12-14")
+	if rows, _ := listedOn(t, alone, "Monday 14 December"); !slices.Equal(rows, []string{"Sam's secret 1 star", "Log a cook on this day"}) {
+		t.Errorf("someone only in Personal sees %q, want their own cook with no space", rows)
+	}
+}
+
+func TestCalendarMonthsAreWholeWeeksAndTheArrowsOpenTheFirstOrToday(t *testing.T) {
+	b := signedUpAt(t, "2026-12-23T12:00:00Z")
+	for _, tt := range []struct {
+		day, name, previous, next string
+		weeks                     int
+		first, last               string
+	}{
+		{"2026-12-14", "December 2026", "2026-11-01", "2027-01-01", 5, "2026-11-30", "2027-01-03"},
+		{"2027-01-31", "January 2027", "2026-12-23", "2027-02-01", 5, "2026-12-28", "2027-01-31"},
+		{"2026-11-30", "November 2026", "2026-10-01", "2026-12-23", 6, "2026-10-26", "2026-12-06"},
+		{"2027-02-10", "February 2027", "2027-01-01", "2027-03-01", 4, "2027-02-01", "2027-02-28"},
+		{"2025-12-31", "December 2025", "2025-11-01", "2026-01-01", 5, "2025-12-01", "2026-01-04"},
+	} {
+		p := b.get("/calendar?day=" + tt.day)
+		if got := screenReaderText(find(p.doc(t), tag("h1"))); got != tt.name {
+			t.Errorf("%s opens %q, want %q", tt.day, got, tt.name)
+		}
+		if got, want := mainLink(t, p, "Previous month"), "/calendar?day="+tt.previous; got != want {
+			t.Errorf("from %s, the previous month is %q, want %q", tt.day, got, want)
+		}
+		if got, want := mainLink(t, p, "Next month"), "/calendar?day="+tt.next; got != want {
+			t.Errorf("from %s, the next month is %q, want %q", tt.day, got, want)
+		}
+		if got := mainLink(t, p, "Today"); got != "/calendar" {
+			t.Errorf("from %s, Today goes to %q", tt.day, got)
+		}
+
+		weeks := calendarWeeks(t, p)
+		if len(weeks) != tt.weeks {
+			t.Errorf("%s has %d weeks, want %d", tt.name, len(weeks), tt.weeks)
+		}
+		for _, week := range weeks {
+			if len(week) != 7 || !strings.HasPrefix(attr(week[0], "aria-label"), "Monday ") {
+				t.Errorf("%s has a week of %d days starting on %q, want 7 from Monday", tt.name, len(week), attr(week[0], "aria-label"))
+			}
+		}
+		lastWeek := weeks[len(weeks)-1]
+		first, last := attr(weeks[0][0], "href"), attr(lastWeek[len(lastWeek)-1], "href")
+		if first != "/calendar?day="+tt.first || last != "/calendar?day="+tt.last {
+			t.Errorf("%s runs from %q to %q, want %s to %s", tt.name, first, last, tt.first, tt.last)
+		}
+	}
+}
+
+func TestCalendarOpensOnToday(t *testing.T) {
+	b := signedUpAt(t, "2026-12-23T12:00:00Z")
+	for _, address := range []string{"/calendar", "/calendar?day=someday", "/calendar?day=2026-02-30", "/calendar?day="} {
+		p := b.get(address)
+		if rows, _ := listedOn(t, p, "Wednesday 23 December"); !slices.Equal(rows, []string{"Nothing logged.", "Log a cook on this day"}) {
+			t.Errorf("%s lists %q, want today, with nothing logged", address, rows)
+		}
+		today := calendarDayLink(t, p, "2026-12-23")
+		if got, want := attr(today, "aria-label"), "Wednesday 23 December, 0 cooks, selected"; got != want {
+			t.Errorf("%s calls today %q, want %q", address, got, want)
+		}
+		if got := attr(today, "aria-current"); got != "date" {
+			t.Errorf("%s gives today aria-current=%q, want date", address, got)
+		}
+	}
+	newBrowser(t, "").get("/calendar").wantAt(t, "/login")
+}
+
+func TestCalendarFutureDaysCannotBeLogged(t *testing.T) {
+	b := signedUpAt(t, "2026-12-23T12:00:00Z")
+	if rows, links := listedOn(t, b.get("/calendar?day=2026-12-25"), "Friday 25 December"); !slices.Equal(rows, []string{"You can log this day once it's cooked."}) || links != nil {
+		t.Errorf("an empty future day lists %q with links %q", rows, links)
+	}
+
+	cook := b.logCook(t, b.postRecipe(t, "self", "Dal", ""), url.Values{"date": {"2026-12-24"}})
+	if rows, links := listedOn(t, b.get("/calendar?day=2026-12-24"), "Thursday 24 December"); !slices.Equal(rows, []string{"Dal"}) || !slices.Equal(links, []string{cook}) {
+		t.Errorf("a future day with a cook, logged where it's already the 24th, lists %q with links %q, want only the cook", rows, links)
+	}
+}
+
+func TestCalendarDaysShowAsManyCooksAsFit(t *testing.T) {
+	b := signedUpAt(t, "2026-12-23T12:00:00Z")
+	recipe := b.postRecipe(t, "self", "Dal", "")
+	for _, want := range []string{"14 Dal", "14 Dal Dal", "14 Dal Dal Dal", "14 +1 Dal Dal +2 more", "14 +2 Dal Dal +3 more"} {
+		b.logCook(t, recipe, url.Values{"date": {"2026-12-14"}})
+		if got := screenReaderText(calendarDayLink(t, b.get("/calendar"), "2026-12-14")); got != want {
+			t.Errorf("the day shows %q, want %q", got, want)
+		}
+	}
+}
+
+func TestLogACookOnACalendarDayStartsOnItAndReturnsToIt(t *testing.T) {
+	b := signedUpAt(t, "2026-12-23T12:00:00Z")
+	form := b.get(mainLink(t, b.get("/calendar?day=2026-12-14"), "Log a cook on this day"))
+	form.wantAt(t, "/cooks/new")
+	if got := form.formValue(t, "date"); got != "2026-12-14" {
+		t.Errorf("the form starts on %q, want the 14th", got)
+	}
+	if _, to := b.unfollowed(http.MethodPost, "/cooks/new", with(form.filled(t), url.Values{"title": {"Dal"}})); to != "/calendar?day=2026-12-14" {
+		t.Errorf("Save goes to %q, want the 14th", to)
+	}
+}

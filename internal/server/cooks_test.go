@@ -440,6 +440,9 @@ func TestTodayIsTheDateInTheReadersTimeZone(t *testing.T) {
 		if got := attr(b.get("/cooks/new").field(t, "date"), "value"); got != tt.want {
 			t.Errorf("at 01:00 UTC with time zone %q, today is %q, want %s", tt.timeZone, got, tt.want)
 		}
+		if day := calendarDayLink(t, b.get("/calendar"), tt.want); attr(day, "aria-current") != "date" {
+			t.Errorf("at 01:00 UTC with time zone %q, the calendar doesn't mark %s as today", tt.timeZone, tt.want)
+		}
 	}
 }
 

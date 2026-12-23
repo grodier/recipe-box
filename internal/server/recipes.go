@@ -51,11 +51,7 @@ func (s *Server) recipesHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		shown = []space.Space{page.Space}
 	}
-	ids := make([]string, len(shown))
-	for i, sp := range shown {
-		ids[i] = sp.ID
-	}
-	recipes, err := s.recipes.List(r.Context(), ids)
+	recipes, err := s.recipes.List(r.Context(), spaceIDs(shown))
 	if err != nil {
 		s.serverError(w, r, err)
 		return
@@ -286,11 +282,7 @@ func (s *Server) recipeHandler(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	cookTIDs := make([]tid.TID, len(cooks))
-	for i, c := range cooks {
-		cookTIDs[i] = c.TID
-	}
-	reactions, err := s.cooks.ListReactions(r.Context(), page.Space.ID, cookTIDs)
+	reactions, err := s.cooks.ListReactions(r.Context(), cooks)
 	if err != nil {
 		s.serverError(w, r, err)
 		return

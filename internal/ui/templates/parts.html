@@ -158,6 +158,16 @@
     </section>
 
     <section>
+      <h2>Calendar</h2>
+      <p class="hint">Deep blue dots count a day's cooks on a phone; a computer names them. An ink circle marks today, and camp green the selected day. Future days and days outside the month are muted.</p>
+      {{template "month-head" .Month}}
+      {{template "month" .Month}}
+      <p class="hint">The selected day's cooks go below the month, or beside it on a computer. A future day has no link to log.</p>
+      {{template "day-cooks" .Month.SelectedDay}}
+      {{template "day-cooks" .FutureDay}}
+    </section>
+
+    <section>
       <h2>Avatars and chips</h2>
       <div class="plate specimens">
         <span class="avatar" aria-hidden="true">S</span>

@@ -175,7 +175,6 @@ func (p *logCookPage) checkForm(now time.Time) (cook.Cook, *recipe.Recipe, *cook
 
 type cookPage struct {
 	appPage
-	Recipe    recipe.Recipe
 	Cook      cook.Cook
 	Date      string
 	Reactions cookReactions
@@ -208,11 +207,7 @@ func (s *Server) newCookPage(r *http.Request, at navPlace) (cookPage, error) {
 	if err != nil {
 		return cookPage{}, err
 	}
-	page.Recipe, err = s.recipes.Get(r.Context(), page.Space.ID, page.Cook.RecipeTID)
-	if err != nil {
-		return cookPage{}, err
-	}
-	reactions, err := s.cooks.ListReactions(r.Context(), page.Space.ID, []tid.TID{id})
+	reactions, err := s.cooks.ListReactions(r.Context(), []cook.Cook{page.Cook})
 	page.Reactions = newCookReactions(reactions, page.Account.ID)
 	page.Date = page.Cook.Date.Format("Monday ") + shownDate(page.Cook.Date, s.now().UTC())
 	return page, err
