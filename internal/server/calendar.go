@@ -2,7 +2,6 @@ package server
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"time"
 
@@ -18,7 +17,7 @@ type calendarPage struct {
 
 type calendarMonth struct {
 	Weeks          [][]calendarDay
-	Selected       calendarDay
+	SelectedDay    calendarDay
 	Previous, Next time.Time
 }
 
@@ -44,19 +43,19 @@ func (s *Server) calendarHandler(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		selected = today
 	}
-	first, last := calendarDays(selected)
-	cooks, err := s.listCalendarCooks(r.Context(), spaces, first, last)
+	first, last := firstAndLastDay(selected)
+	cooksByDay, err := s.calendarCooksByDay(r.Context(), spaces, first, last)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
 	s.render(w, r, http.StatusOK, "calendar.html", calendarPage{
 		appPage: page,
-		Month:   newCalendarMonth(selected, today, cooks),
+		Month:   newCalendarMonth(selected, today, cooksByDay),
 	})
 }
 
-func calendarDays(selected time.Time) (first, last time.Time) {
+func firstAndLastDay(selected time.Time) (first, last time.Time) {
 	first = firstOfMonth(selected)
 	last = first.AddDate(0, 1, -1)
 	return first.AddDate(0, 0, -daysAfterMonday(first)), last.AddDate(0, 0, 6-daysAfterMonday(last))
@@ -66,20 +65,15 @@ func firstOfMonth(day time.Time) time.Time { return day.AddDate(0, 0, 1-day.Day(
 
 func daysAfterMonday(day time.Time) int { return (int(day.Weekday()) + 6) % 7 }
 
-func (s *Server) listCalendarCooks(ctx context.Context, spaces []space.Space, first, last time.Time) (map[string][]calendarCook, error) {
+func (s *Server) calendarCooksByDay(ctx context.Context, spaces []space.Space, first, last time.Time) (map[string][]calendarCook, error) {
 	cooks, err := s.cooks.ListForDays(ctx, spaceIDs(spaces), first, last)
 	if err != nil {
 		return nil, err
 	}
-	cookTIDs := make([]tid.TID, len(cooks))
-	for i, c := range cooks {
-		cookTIDs[i] = c.TID
-	}
-	reactions, err := s.cooks.ListReactions(ctx, spaceIDs(spaces), cookTIDs)
+	reactions, err := s.cooks.ListReactions(ctx, cooks)
 	if err != nil {
 		return nil, err
 	}
-	// Why: two spaces can each have a cook with the same TID.
 	type cookID struct {
 		spaceID string
 		tid     tid.TID
@@ -112,7 +106,7 @@ func newCalendarMonth(selected, today time.Time, cooksByDay map[string][]calenda
 		Previous: dayToOpen(firstOfMonth(selected).AddDate(0, -1, 0), today),
 		Next:     dayToOpen(firstOfMonth(selected).AddDate(0, 1, 0), today),
 	}
-	first, last := calendarDays(selected)
+	first, last := firstAndLastDay(selected)
 	for monday := first; monday.Before(last); monday = monday.AddDate(0, 0, 7) {
 		week := make([]calendarDay, 7)
 		for i := range week {
@@ -126,7 +120,7 @@ func newCalendarMonth(selected, today time.Time, cooksByDay map[string][]calenda
 				OutsideMonth: date.Month() != selected.Month(),
 			}
 			if week[i].Selected {
-				month.Selected = week[i]
+				month.SelectedDay = week[i]
 			}
 		}
 		month.Weeks = append(month.Weeks, week)
@@ -134,38 +128,18 @@ func newCalendarMonth(selected, today time.Time, cooksByDay map[string][]calenda
 	return month
 }
 
-func dayToOpen(firstOfMonth, today time.Time) time.Time {
-	if today.Year() == firstOfMonth.Year() && today.Month() == firstOfMonth.Month() {
+func dayToOpen(first, today time.Time) time.Time {
+	if firstOfMonth(today).Equal(first) {
 		return today
 	}
-	return firstOfMonth
+	return first
 }
 
-// Label is what a screen reader hears for the day in the month.
-func (d calendarDay) Label() string {
-	label := d.Date.Format("Monday 2 January")
-	switch count := len(d.Cooks); {
-	case count == 1:
-		label += ", 1 cook"
-	case count > 1:
-		label += fmt.Sprintf(", %d cooks", count)
-	case !d.Future:
-		label += ", no cooks"
-	}
-	if d.Selected {
-		label += ", selected"
-	}
-	return label
-}
-
-type cooksThatFit struct {
-	Cooks []calendarCook
-	More  int
-}
+type cooksThatFit struct{ First, More []calendarCook }
 
 func (d calendarDay) Dots() cooksThatFit { return d.firstCooks(3) }
 
-func (d calendarDay) Names() cooksThatFit {
+func (d calendarDay) DishNames() cooksThatFit {
 	if len(d.Cooks) == 3 {
 		return d.firstCooks(3)
 	}
@@ -174,5 +148,5 @@ func (d calendarDay) Names() cooksThatFit {
 
 func (d calendarDay) firstCooks(n int) cooksThatFit {
 	n = min(n, len(d.Cooks))
-	return cooksThatFit{Cooks: d.Cooks[:n], More: len(d.Cooks) - n}
+	return cooksThatFit{First: d.Cooks[:n], More: d.Cooks[n:]}
 }

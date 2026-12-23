@@ -156,7 +156,7 @@ try {
     await saveSampleRecipes(page);
     await saveSampleSpace(page);
     await saveSampleCook(page);
-    await saveSampleDays(page);
+    await saveSampleCalendar(page);
     for (const p of PAGES.filter((p) => p.loggedIn)) await capture(page, p, width);
     await context.close();
   }
@@ -278,8 +278,7 @@ async function saveSampleCook(page: Page) {
   await page.waitForURL("**/recipes/*");
 }
 
-// Why: an earlier width or run may have saved them.
-async function saveSampleDays(page: Page) {
+async function saveSampleCalendar(page: Page) {
   await page.goto("/calendar?day=2026-12-14");
   if ((await page.getByRole("link", { name: "Saturday 19 December, 4 cooks" }).count()) > 0) return;
   await page.goto("/settings");

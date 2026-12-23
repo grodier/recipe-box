@@ -5,7 +5,7 @@ The look is prototype K, "Picnic on the fridge door". It is a starting point and
 ## Colour jobs
 
 - Fridge cream: the page. Notepaper: plates, lists, cards, the photo tray, the top bar and tab bar, buttons (rule 1), and the space filter's marked space.
-- Powder blue, speckled: the one main button per screen, cook dates and avatars.
+- Powder blue, speckled: the one main button per screen, cook dates and avatars. A paler one is behind the calendar's dish names.
 - Camp green: where you are, the calendar's selected day, and what's done. Never a button.
 - Tomato: the logo's lid only.
 - Enamel red: errors and delete.
@@ -24,15 +24,14 @@ A walnut or ink edge marks what you tap or type in, and avatars. A tan one only 
 - `--edge`, walnut: buttons, back links, menus, fields, and small controls like checkboxes and "Not yet".
 - `--edge-strong`, ink: the blue button and avatars.
 - `--edge-soft`, a greyer tan than the filter's tray: the line under the top bar and over the tab bar, messages, chips and photos.
-- A 2px camp green ring: the calendar's selected day.
 - No edge: plates, lists, cards, the photo tray, the space filter's tray and the tab bar's marked tab. Their colour sets them apart.
 
-A field with an error has a 2px enamel red edge. A pressed button darkens and stays where it is. A section label is a plain heading above its plate.
+A field with an error has a 2px enamel red edge. The calendar's selected day has a 2px camp green one. A pressed button darkens and stays where it is. A section label is a plain heading above its plate.
 
 ## Rules
 
 1. One blue button per screen: "Log a cook" in the top bar, or Save on a form, where the top bar leaves "Log a cook" out. Every other button is a notepaper pill, except the stars you tap to rate and a quiet link: small, muted and underlined, for something you may never do, like editing your note.
-2. Every piece has round corners: 24px for plates, 16px for messages, full pills for buttons and fields.
+2. Every piece has round corners: 24px for plates, 16px for messages and the calendar's month, full pills for buttons and fields.
 3. A page under a parent page, such as a recipe under Recipes, starts with a back link to that parent, naming it. Pages the tab bar or top bar links to, like Recipes, Calendar, Discover and Settings, have none: the bars are always there, and a back link to one fixed page would point the wrong way for someone who came from another.
 4. Text in fields is at least 16px, so iPhone doesn't zoom. Tap targets are at least 44px. The focus ring stays visible.
 5. A field with an error has `aria-invalid="true"` and an `aria-describedby` that points to its message.

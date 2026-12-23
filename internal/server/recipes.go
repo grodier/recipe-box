@@ -282,11 +282,7 @@ func (s *Server) recipeHandler(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	cookTIDs := make([]tid.TID, len(cooks))
-	for i, c := range cooks {
-		cookTIDs[i] = c.TID
-	}
-	reactions, err := s.cooks.ListReactions(r.Context(), []string{page.Space.ID}, cookTIDs)
+	reactions, err := s.cooks.ListReactions(r.Context(), cooks)
 	if err != nil {
 		s.serverError(w, r, err)
 		return

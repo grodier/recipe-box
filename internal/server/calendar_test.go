@@ -61,7 +61,8 @@ func TestCalendarShowsTheCooksOfEverySpaceYouAreInAndNoOthers(t *testing.T) {
 
 	soup := alex.logCook(t, alex.postRecipe(t, kitchen, "Soup", ""), on("2026-12-14", "4"))
 	george.tapStar(t, soup, 5)
-	dal := george.logCook(t, george.postRecipe(t, "self", "Dal", ""), on("2026-12-14", "0"))
+	sameTID := with(on("2026-12-14", "0"), url.Values{"tid": {strings.TrimPrefix(soup, "/spaces/"+kitchen+"/cooks/")}})
+	dal := george.logCook(t, george.postRecipe(t, "self", "Dal", ""), sameTID)
 	george.logCook(t, george.postRecipe(t, "self", "Noodles", ""), on("2026-11-30", "3"))
 	alex.logCook(t, alex.postRecipe(t, "self", "Alex's secret", ""), on("2026-12-14", "1"))
 	outsider.logCook(t, outsider.postRecipe(t, "self", "Sam's secret", ""), on("2026-12-14", "1"))
@@ -77,7 +78,7 @@ func TestCalendarShowsTheCooksOfEverySpaceYouAreInAndNoOthers(t *testing.T) {
 	var cooked []string
 	for _, week := range calendarWeeks(t, p) {
 		for _, day := range week {
-			if label := attr(day, "aria-label"); !strings.Contains(label, "no cooks") && strings.Contains(label, "cook") {
+			if label := attr(day, "aria-label"); !strings.Contains(label, ", 0 cooks") {
 				cooked = append(cooked, label)
 			}
 		}
@@ -147,7 +148,7 @@ func TestCalendarOpensOnToday(t *testing.T) {
 			t.Errorf("%s lists %q, want today, with nothing logged", address, rows)
 		}
 		today := calendarDayLink(t, p, "2026-12-23")
-		if got, want := attr(today, "aria-label"), "Wednesday 23 December, no cooks, selected"; got != want {
+		if got, want := attr(today, "aria-label"), "Wednesday 23 December, 0 cooks, selected"; got != want {
 			t.Errorf("%s calls today %q, want %q", address, got, want)
 		}
 		if got := attr(today, "aria-current"); got != "date" {
@@ -155,6 +156,18 @@ func TestCalendarOpensOnToday(t *testing.T) {
 		}
 	}
 	newBrowser(t, "").get("/calendar").wantAt(t, "/login")
+}
+
+func TestCalendarsTodayIsTheDateInTheReadersTimeZone(t *testing.T) {
+	b := signedUpAt(t, "2026-12-23T01:00:00Z")
+	address, err := url.Parse(b.srv.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b.client.Jar.SetCookies(address, []*http.Cookie{{Name: "timezone", Value: "America/New_York"}})
+	if day := calendarDayLink(t, b.get("/calendar"), "2026-12-22"); attr(day, "aria-current") != "date" {
+		t.Error("at 01:00 UTC on 23 December, the calendar in New York doesn't open on the 22nd as today")
+	}
 }
 
 func TestCalendarFutureDaysCannotBeLogged(t *testing.T) {

@@ -19,7 +19,7 @@ main {
   box-sizing: border-box;
   max-width: var(--measure);
   margin: 0 auto;
-  padding: var(--space-xl) var(--space-l) var(--space-3xl);
+  padding: var(--space-xl) var(--gutter) var(--space-3xl);
 }
 
 button,
@@ -191,7 +191,7 @@ a:hover {
   width: 100%;
 }
 
-.btn--round {
+.btn--icon {
   flex: none;
   width: var(--tap);
   padding: 0;
@@ -200,11 +200,6 @@ a:hover {
 .btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-}
-
-.btn[aria-disabled="true"] {
-  opacity: 0.5;
-  pointer-events: none;
 }
 
 .back {
@@ -270,7 +265,7 @@ a:hover {
 }
 
 .page--app > .alert {
-  margin: var(--space-l) max(var(--space-l), calc((100% - var(--measure)) / 2 + var(--space-l))) 0;
+  margin: var(--space-l) max(var(--gutter), calc((100% - var(--measure)) / 2 + var(--gutter))) 0;
 }
 
 .page--app > .alert a {
@@ -1379,19 +1374,18 @@ details:not([open]) > summary .when-open {
   border-bottom: 2px dashed var(--line);
 }
 
+/* However long the month's name, the arrows stay put, so you can tap one again and again. */
 .month-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
   gap: var(--space-s) var(--space-xs);
   margin-bottom: var(--space-m);
 }
 
 .month-head h1 {
-  flex: 1;
-  margin: 0;
+  margin: 0.375rem 0;
   font-size: var(--text-xl);
-  white-space: nowrap;
 }
 
 .month-head__arrows {
@@ -1400,7 +1394,8 @@ details:not([open]) > summary .when-open {
 }
 
 .month-head__today {
-  margin-left: auto;
+  grid-column: 2;
+  justify-self: end;
   padding: 0 var(--space-m);
 }
 
@@ -1412,9 +1407,9 @@ details:not([open]) > summary .when-open {
 
 .month {
   margin-inline: calc(-1 * var(--space-s));
-  padding: 0;
   overflow: hidden;
   border-radius: var(--radius-photo);
+  background: var(--surface);
 }
 
 .month table {
@@ -1497,6 +1492,7 @@ details:not([open]) > summary .when-open {
 .day[aria-current="date"] .day__number {
   background: var(--text);
   color: var(--surface);
+  forced-color-adjust: none;
 }
 
 .day__dots {
@@ -1516,34 +1512,29 @@ details:not([open]) > summary .when-open {
   forced-color-adjust: none;
 }
 
-.day__names {
+.day__dishes {
   display: none;
 }
 
 @media (min-width: 64rem) {
   .page--calendar {
     --measure: 76rem;
-  }
-
-  .page--calendar > main {
-    padding-inline: var(--space-2xl);
-  }
-
-  .page--calendar > .alert {
-    margin-inline: max(var(--space-2xl), calc((100% - 72rem) / 2));
+    --gutter: var(--space-2xl);
   }
 
   .month-head {
+    grid-template-columns: 17.5rem auto 1fr;
+    align-items: center;
     margin-bottom: var(--space-l);
   }
 
   .month-head h1 {
-    flex: none;
-    margin-right: var(--space-l);
+    margin: 0;
     font-size: var(--text-2xl);
   }
 
   .month-head__today {
+    grid-column: 3;
     padding: 0 var(--space-l);
   }
 
@@ -1580,7 +1571,7 @@ details:not([open]) > summary .when-open {
     display: none;
   }
 
-  .day__names {
+  .day__dishes {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 3px;
@@ -1591,12 +1582,12 @@ details:not([open]) > summary .when-open {
     line-height: 1.25;
   }
 
-  .day__name,
+  .day__dish,
   .day__more {
     padding: 2px 6px;
   }
 
-  .day__name {
+  .day__dish {
     display: -webkit-box;
     overflow: hidden;
     border-radius: var(--radius-tiny);
@@ -1606,7 +1597,7 @@ details:not([open]) > summary .when-open {
     -webkit-line-clamp: 2;
   }
 
-  .day__names--one-line .day__name {
+  .day__dishes--one-line .day__dish {
     -webkit-line-clamp: 1;
   }
 

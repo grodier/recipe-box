@@ -1,14 +1,14 @@
 <!doctype html>
 <html lang="en">
 <head>
-  {{template "head" (printf "%s, %s" .Recipe.Title .Date)}}
+  {{template "head" (printf "%s, %s" .Cook.RecipeTitle .Date)}}
 </head>
 <body class="page--app">
   {{template "topbar" .}}
   <main>
-    <p><a class="back" href="/spaces/{{.Space.Key}}/recipes/{{.Recipe.TID}}"><span class="back__name">{{.Recipe.Title}}</span></a></p>
+    <p><a class="back" href="/spaces/{{.Space.Key}}/recipes/{{.Cook.RecipeTID}}"><span class="back__name">{{.Cook.RecipeTitle}}</span></a></p>
     <h1>{{.Date}}</h1>
-    <p class="byline">{{.Recipe.Title}} · {{.Space.Name}}</p>
+    <p class="byline">{{.Cook.RecipeTitle}} · {{.Space.Name}}</p>
     {{template "cook-stars" .}}
     <h2 class="section-label">Notes</h2>
     <div class="plate">

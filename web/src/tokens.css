@@ -87,6 +87,7 @@
   --radius-pill: 999px;
   --tap: 44px;
   --measure: 40rem;
+  --gutter: var(--space-l);
 
   /* Tilt: the only angles. Photos and stars stamps only, picked by position. */
   --tilt-1: -1.5deg;

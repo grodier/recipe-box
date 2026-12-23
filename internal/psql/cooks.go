@@ -71,8 +71,6 @@ func (s *CookStore) ListForRecipe(ctx context.Context, spaceID string, recipeTID
 	return s.list(ctx, `c.space_id = $1 AND c.recipe_tid = $2`, spaceID, recipeTID)
 }
 
-// ListForDays returns the cooks from first to last, both included, in the
-// order they were logged on each day.
 func (s *CookStore) ListForDays(ctx context.Context, spaceIDs []string, first, last time.Time) ([]cook.Cook, error) {
 	cooks, err := s.list(ctx, `c.space_id = ANY($1) AND c.cooked_on BETWEEN $2 AND $3`, pq.Array(spaceIDs), first, last)
 	slices.Reverse(cooks)
@@ -177,12 +175,16 @@ func (s *CookStore) SaveNote(ctx context.Context, r cook.Reaction) error {
 	return nil
 }
 
-func (s *CookStore) ListReactions(ctx context.Context, spaceIDs []string, cookTIDs []tid.TID) ([]cook.Reaction, error) {
+func (s *CookStore) ListReactions(ctx context.Context, cooks []cook.Cook) ([]cook.Reaction, error) {
+	spaceIDs, cookTIDs := make([]string, len(cooks)), make([]tid.TID, len(cooks))
+	for i, c := range cooks {
+		spaceIDs[i], cookTIDs[i] = c.SpaceID, c.TID
+	}
 	rows, err := s.DB.QueryContext(ctx, `
 		SELECT r.space_id, r.tid, r.author_id, a.name, r.cook_tid, r.stars, r.note
 		FROM reactions r
 		JOIN accounts a ON a.id = r.author_id
-		WHERE r.space_id = ANY($1) AND r.cook_tid = ANY($2)
+		WHERE (r.space_id, r.cook_tid) IN (SELECT * FROM unnest($1::uuid[], $2::text[]))
 		ORDER BY r.created_at, r.tid`,
 		pq.Array(spaceIDs), pq.Array(cookTIDs))
 	if err != nil {
