@@ -1,6 +1,6 @@
 import { expect, test, vi } from "vitest";
 import {
-  enableDayButtons,
+  enableDateButtons,
   enableTouchActive,
   localDate,
   markScripted,
@@ -66,16 +66,16 @@ test("useLocalToday corrects the server's day to the reader's, and keeps a date 
   vi.unstubAllEnvs();
 });
 
-test("day buttons set the date and mark the one it matches", () => {
+test("date buttons set the date and mark the one it matches", () => {
   vi.stubEnv("TZ", "America/Los_Angeles");
   const root = document.createElement("div");
   root.innerHTML =
-    '<div><input type="date" value="2027-01-01"><div class="days"><button data-days-ago="0">Today</button>' +
+    '<div><input type="date" value="2027-01-01"><div data-date-buttons><button data-days-ago="0">Today</button>' +
     '<button data-days-ago="1">Yesterday</button><button data-date="2026-12-14">Mon 14 Dec</button></div></div>';
   const input = root.querySelector("input")!;
   const [today, yesterday, selected] = root.querySelectorAll("button");
   const chosen = () => [...root.querySelectorAll('[aria-pressed="true"]')].map((b) => b.textContent);
-  enableDayButtons(root, () => new Date("2027-01-02T03:30:00Z"));
+  enableDateButtons(root, () => new Date("2027-01-02T03:30:00Z"));
   expect(chosen()).toEqual(["Today"]);
   yesterday.click();
   expect(input.value).toBe("2026-12-31");
@@ -88,6 +88,9 @@ test("day buttons set the date and mark the one it matches", () => {
   expect(chosen()).toEqual([]);
   today.click();
   expect(input.value).toBe("2027-01-01");
+  input.value = "2026-12-14";
+  dispatchEvent(new Event("pageshow"));
+  expect(chosen()).toEqual(["Mon 14 Dec"]);
   vi.unstubAllEnvs();
 });
 

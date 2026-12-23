@@ -41,7 +41,7 @@ func (p logCookPage) OffersSelectedDay() bool {
 	return !p.From.SelectedDay.IsZero() && p.From.SelectedDay.Before(yesterday)
 }
 
-func (p logCookPage) SelectedDayName() string {
+func (p logCookPage) SelectedDayText() string {
 	if p.From.SelectedDay.Year() == p.Today.Year() {
 		return p.From.SelectedDay.Format("Mon 2 Jan")
 	}

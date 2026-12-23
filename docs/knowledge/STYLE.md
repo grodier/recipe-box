@@ -30,7 +30,7 @@ A field with an error has a 2px enamel red edge. A pressed button darkens and st
 
 ## Rules
 
-1. One blue button per screen: "Log a cook" in the top bar, or Save on a form, where the top bar leaves "Log a cook" out. Every other button is a notepaper pill, except the stars you tap to rate and a quiet link: small, muted and underlined, for something you may never do, like editing your note.
+1. One blue button per screen: "Log a cook" in the top bar, or Save on a form, where the top bar leaves "Log a cook" out. Every other button is a notepaper pill, except the stars you tap to rate, the chosen one of a set, which is camp green, and a quiet link: small, muted and underlined, for something you may never do, like editing your note.
 2. Every piece has round corners: 24px for plates, 16px for messages, full pills for buttons and fields.
 3. A page under a parent page, such as a recipe under Recipes, starts with a back link to that parent, naming it. Pages the tab bar or top bar links to, like Recipes, Calendar, Discover and Settings, have none: the bars are always there, and a back link to one fixed page would point the wrong way for someone who came from another.
 4. Text in fields is at least 16px, so iPhone doesn't zoom. Tap targets are at least 44px. The focus ring stays visible.

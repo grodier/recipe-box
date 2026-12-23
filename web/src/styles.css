@@ -357,21 +357,21 @@ fieldset.field {
   padding: 0;
 }
 
-.days {
+.date-buttons {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-s);
 }
 
-:root:not(.js) .days {
+:root:not(.js) .date-buttons {
   display: none;
 }
 
-.days .btn {
+.date-buttons .btn {
   padding: 0 var(--space-m);
 }
 
-.days .btn[aria-pressed="true"] {
+.date-buttons .btn[aria-pressed="true"] {
   border-color: var(--success);
   background: var(--success-soft);
   color: var(--success);

@@ -1,13 +1,10 @@
 package server
 
 import (
-	"context"
 	"errors"
 	"fmt"
-	"maps"
 	"net/http"
 	"net/url"
-	"path"
 	"slices"
 	"strings"
 	"time"
@@ -253,102 +250,6 @@ func checkRecipe(v *validator.Validator, title, typedLink string) (link string) 
 	v.CheckField(ok, "link", "That isn't a web address. Paste the link to the recipe.")
 	v.CheckField(validator.MaxChars(typedLink, 2000), "link", "That link is too long. Paste a link of 2,000 characters or fewer.")
 	return link
-}
-
-type fromPage struct {
-	Path, Name  string
-	Recipe      recipe.Recipe
-	SelectedDay time.Time
-	nav         navLink
-	space       space.Space
-	calendar    url.Values
-}
-
-func (f fromPage) pathAfterSaving(cooked time.Time, spaceKey string) string {
-	if f.calendar == nil {
-		return f.Path
-	}
-	query := maps.Clone(f.calendar)
-	query.Set("day", cooked.Format(time.DateOnly))
-	if query.Get("space") != spaceKey {
-		query.Del("space")
-	}
-	return "/calendar?" + query.Encode()
-}
-
-func calendarFromPage(rawQuery string, spaces []space.Space) (fromPage, bool) {
-	query, err := url.ParseQuery(rawQuery)
-	if err != nil {
-		return fromPage{}, false
-	}
-	page := fromPage{Name: "Calendar", nav: navCalendar, space: defaultSpace(spaces), calendar: url.Values{}}
-	for name := range query {
-		value := query.Get(name)
-		switch name {
-		case "day":
-			page.SelectedDay, err = time.Parse(time.DateOnly, value)
-		case "view":
-			if value != "week" {
-				return fromPage{}, false
-			}
-		case "space":
-			page.space, err = findSpace(spaces, value)
-		default:
-			return fromPage{}, false
-		}
-		if err != nil {
-			return fromPage{}, false
-		}
-		page.calendar.Set(name, value)
-	}
-	page.Path = strings.TrimSuffix("/calendar?"+page.calendar.Encode(), "?")
-	return page, true
-}
-
-// Why: from comes from the address, so it could send the back link, Cancel
-// and Save off the site.
-func (s *Server) findFromPage(ctx context.Context, from string, spaces []space.Space) (fromPage, error) {
-	start := defaultSpace(spaces)
-	recipes := fromPage{Path: "/recipes", Name: "Recipes", nav: navRecipes, space: start}
-	switch from {
-	case "/discover":
-		return fromPage{Path: from, Name: "Discover", nav: navDiscover, space: start}, nil
-	case "/settings":
-		return fromPage{Path: from, Name: "Settings", nav: navSettings, space: start}, nil
-	}
-	if address, query, _ := strings.Cut(from, "?"); address == "/calendar" {
-		if page, ok := calendarFromPage(query, spaces); ok {
-			return page, nil
-		}
-		return recipes, nil
-	}
-	for _, sp := range spaces {
-		switch from {
-		case filteredRecipesPath(sp.Key):
-			return fromPage{Path: from, Name: "Recipes", nav: navRecipes, space: sp}, nil
-		case spacePath(sp.Key):
-			return fromPage{Path: from, Name: sp.Name, nav: navSettings, space: sp}, nil
-		}
-		id, err := tid.Parse(path.Base(from))
-		if err != nil {
-			continue
-		}
-		switch from {
-		case recipePath(sp.Key, id):
-			rec, err := s.recipes.Get(ctx, sp.ID, id)
-			if errors.Is(err, recipe.ErrNotFound) {
-				return recipes, nil
-			}
-			return fromPage{Path: from, Name: rec.Title, Recipe: rec, nav: navRecipes, space: sp}, err
-		case cookPath(sp.Key, id):
-			_, err := s.cooks.Get(ctx, sp.ID, id)
-			if errors.Is(err, cook.ErrNotFound) {
-				return recipes, nil
-			}
-			return fromPage{Path: from, Name: "Cook", nav: navRecipes, space: sp}, err
-		}
-	}
-	return recipes, nil
 }
 
 type recipePage struct {

@@ -33,22 +33,22 @@ export function saveTimeZone(doc: Document, timeZone: string): void {
   doc.cookie = `timezone=${timeZone}; path=/; max-age=31536000; samesite=lax`;
 }
 
-function localDay(now: Date, daysAgo = 0): string {
+function dateFieldValue(now: Date, daysAgo = 0): string {
   return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() - daysAgo)).toISOString().slice(0, 10);
 }
 
 export function useLocalToday(root: ParentNode, now: Date): void {
   for (const el of root.querySelectorAll<HTMLInputElement>("input[data-local-today]")) {
-    // Why: going back to the page restores a date they picked.
-    if (el.value === el.defaultValue) el.value = localDay(now);
+    // Why: after Back, some browsers have already put back a date they picked.
+    if (el.value === el.defaultValue) el.value = dateFieldValue(now);
   }
 }
 
-export function enableDayButtons(root: ParentNode, now: () => Date): void {
-  for (const days of root.querySelectorAll<HTMLElement>(".days")) {
-    const input = days.parentElement!.querySelector<HTMLInputElement>("input[type=date]")!;
-    const buttons = [...days.querySelectorAll("button")];
-    const dateOf = (b: HTMLButtonElement) => b.dataset.date ?? localDay(now(), Number(b.dataset.daysAgo));
+export function enableDateButtons(root: ParentNode, now: () => Date): void {
+  for (const group of root.querySelectorAll<HTMLElement>("[data-date-buttons]")) {
+    const input = group.parentElement!.querySelector<HTMLInputElement>("input[type=date]")!;
+    const buttons = [...group.querySelectorAll("button")];
+    const dateOf = (b: HTMLButtonElement) => b.dataset.date ?? dateFieldValue(now(), Number(b.dataset.daysAgo));
     const markChosen = () => {
       for (const b of buttons) b.setAttribute("aria-pressed", String(dateOf(b) === input.value));
     };
@@ -59,6 +59,8 @@ export function enableDayButtons(root: ParentNode, now: () => Date): void {
       });
     }
     input.addEventListener("input", markChosen);
+    // Why: after Back, Chromium puts back the date they picked without an input event.
+    addEventListener("pageshow", markChosen);
     markChosen();
   }
 }
@@ -74,5 +76,5 @@ enableTouchActive(document);
 showLocalDates(document, new Date());
 saveTimeZone(document, Intl.DateTimeFormat().resolvedOptions().timeZone);
 useLocalToday(document, new Date());
-enableDayButtons(document, () => new Date());
+enableDateButtons(document, () => new Date());
 submitOnChange(document);
