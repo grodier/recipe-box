@@ -4,12 +4,12 @@ The look is prototype K, "Picnic on the fridge door". It is a starting point and
 
 ## Colour jobs
 
-- Fridge cream: the page. Notepaper: plates, cards, the top bar and tab bar, buttons (rule 1), and the space filter's marked space.
+- Fridge cream: the page. Notepaper: plates, lists, cards, the photo tray, the top bar and tab bar, buttons (rule 1), and the space filter's marked space.
 - Powder blue, speckled: the one main button per screen, cook dates and avatars.
 - Camp green: where you are and what's done. Never a button.
 - Tomato: the logo's lid only.
 - Enamel red: errors and delete.
-- Ink: text, and the edge of the blue button and avatars. Walnut: muted text, and the edge of everything else you tap or type in. Deep blue: links.
+- Ink: text, and the edge of the blue button and avatars. Walnut: muted text, and the edge of other buttons, fields and small controls. Deep blue: links.
 - Kitchen tan: the space filter's tray. Ember: stars. Sage: the second avatar.
 
 ## What bends the grid
