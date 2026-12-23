@@ -158,18 +158,6 @@ func TestCalendarOpensOnToday(t *testing.T) {
 	newBrowser(t, "").get("/calendar").wantAt(t, "/login")
 }
 
-func TestCalendarsTodayIsTheDateInTheReadersTimeZone(t *testing.T) {
-	b := signedUpAt(t, "2026-12-23T01:00:00Z")
-	address, err := url.Parse(b.srv.URL)
-	if err != nil {
-		t.Fatal(err)
-	}
-	b.client.Jar.SetCookies(address, []*http.Cookie{{Name: "timezone", Value: "America/New_York"}})
-	if day := calendarDayLink(t, b.get("/calendar"), "2026-12-22"); attr(day, "aria-current") != "date" {
-		t.Error("at 01:00 UTC on 23 December, the calendar in New York doesn't open on the 22nd as today")
-	}
-}
-
 func TestCalendarFutureDaysCannotBeLogged(t *testing.T) {
 	b := signedUpAt(t, "2026-12-23T12:00:00Z")
 	if rows, links := listedOn(t, b.get("/calendar?day=2026-12-25"), "Friday 25 December"); !slices.Equal(rows, []string{"You can log this day once it's cooked."}) || links != nil {

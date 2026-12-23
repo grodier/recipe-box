@@ -47,9 +47,9 @@
             aria-label="{{.Date.Format "Monday 2 January"}}, {{len .Cooks}} cook{{if ne (len .Cooks) 1}}s{{end}}{{if .Selected}}, selected{{end}}"{{if .Today}} aria-current="date"{{end}}>
             <span class="day__number">{{.Date.Day}}</span>
             {{- if .Cooks}}
-            {{with .Dots}}<span class="day__dots">{{range .First}}<span class="day__dot"></span>{{end}}{{with .More}}+{{len .}}{{end}}</span>{{end}}
+            {{with .Dots}}<span class="day__dots">{{range .Shown}}<span class="day__dot"></span>{{end}}{{with .More}}+{{len .}}{{end}}</span>{{end}}
             {{with .DishNames}}<span class="day__dishes{{if gt (len $day.Cooks) 2}} day__dishes--one-line{{end}}">
-              {{range .First}}<span class="day__dish">{{.Title}}</span> {{end}}
+              {{range .Shown}}<span class="day__dish">{{.Title}}</span> {{end}}
               {{with .More}}<span class="day__more">+{{len .}} more</span>{{end}}
             </span>{{end}}
             {{- end}}

@@ -43,7 +43,7 @@ func (s *Server) calendarHandler(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		selected = today
 	}
-	first, last := firstAndLastDay(selected)
+	first, last := wholeWeeksOfMonth(selected)
 	cooksByDay, err := s.calendarCooksByDay(r.Context(), spaces, first, last)
 	if err != nil {
 		s.serverError(w, r, err)
@@ -55,7 +55,7 @@ func (s *Server) calendarHandler(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func firstAndLastDay(selected time.Time) (first, last time.Time) {
+func wholeWeeksOfMonth(selected time.Time) (first, last time.Time) {
 	first = firstOfMonth(selected)
 	last = first.AddDate(0, 1, -1)
 	return first.AddDate(0, 0, -daysAfterMonday(first)), last.AddDate(0, 0, 6-daysAfterMonday(last))
@@ -106,7 +106,7 @@ func newCalendarMonth(selected, today time.Time, cooksByDay map[string][]calenda
 		Previous: dayToOpen(firstOfMonth(selected).AddDate(0, -1, 0), today),
 		Next:     dayToOpen(firstOfMonth(selected).AddDate(0, 1, 0), today),
 	}
-	first, last := firstAndLastDay(selected)
+	first, last := wholeWeeksOfMonth(selected)
 	for monday := first; monday.Before(last); monday = monday.AddDate(0, 0, 7) {
 		week := make([]calendarDay, 7)
 		for i := range week {
@@ -135,18 +135,18 @@ func dayToOpen(first, today time.Time) time.Time {
 	return first
 }
 
-type cooksThatFit struct{ First, More []calendarCook }
+type cooksInCell struct{ Shown, More []calendarCook }
 
-func (d calendarDay) Dots() cooksThatFit { return d.firstCooks(3) }
+func (d calendarDay) Dots() cooksInCell { return d.firstCooks(3) }
 
-func (d calendarDay) DishNames() cooksThatFit {
+func (d calendarDay) DishNames() cooksInCell {
 	if len(d.Cooks) == 3 {
 		return d.firstCooks(3)
 	}
 	return d.firstCooks(2)
 }
 
-func (d calendarDay) firstCooks(n int) cooksThatFit {
+func (d calendarDay) firstCooks(n int) cooksInCell {
 	n = min(n, len(d.Cooks))
-	return cooksThatFit{First: d.Cooks[:n], More: d.Cooks[n:]}
+	return cooksInCell{Shown: d.Cooks[:n], More: d.Cooks[n:]}
 }
