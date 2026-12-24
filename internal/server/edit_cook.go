@@ -15,26 +15,26 @@ type editCookPage struct {
 	Form editCookForm
 }
 
-func (s *Server) newEditCookPage(r *http.Request, from string) (editCookPage, error) {
+func (s *Server) ownCookPage(r *http.Request, from string) (cookPage, error) {
 	page, err := s.newCookPage(r, from, formUnder(navRecipes))
 	if err != nil {
-		return editCookPage{}, err
+		return cookPage{}, err
 	}
 	if page.Cook.AuthorID != page.Account.ID {
-		return editCookPage{}, errNotYourCook
+		return cookPage{}, errNotYourCook
 	}
-	return editCookPage{cookPage: page}, nil
+	return page, nil
 }
 
 func (s *Server) editCookHandler(w http.ResponseWriter, r *http.Request) {
-	page, err := s.newEditCookPage(r, r.URL.Query().Get("from"))
+	page, err := s.ownCookPage(r, r.URL.Query().Get("from"))
 	if err != nil {
 		s.cookError(w, r, err)
 		return
 	}
 	date := page.Cook.Date.Format(time.DateOnly)
-	page.Form = editCookForm{noteForm: newNoteForm(page.Reactions.Yours), Date: date, OpenedDate: date}
-	s.render(w, r, http.StatusOK, "edit_cook.html", page)
+	form := editCookForm{noteForm: newNoteForm(page.Reactions.Yours), Date: date, OpenedDate: date}
+	s.render(w, r, http.StatusOK, "edit_cook.html", editCookPage{cookPage: page, Form: form})
 }
 
 func (s *Server) editCookFormHandler(w http.ResponseWriter, r *http.Request) {
@@ -42,7 +42,9 @@ func (s *Server) editCookFormHandler(w http.ResponseWriter, r *http.Request) {
 		formError(w, err)
 		return
 	}
-	page, err := s.newEditCookPage(r, r.PostForm.Get("from"))
+	var page editCookPage
+	var err error
+	page.cookPage, err = s.ownCookPage(r, r.PostForm.Get("from"))
 	if err != nil {
 		s.cookError(w, r, err)
 		return
@@ -61,7 +63,7 @@ func (s *Server) editCookFormHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	// Why: changing only the note or only the date mustn't undo the other if
 	// it was changed since on another device.
-	if form.Note != form.OpenedWith {
+	if form.Note != form.OpenedNote {
 		form.checkNoNewerNote(page.Reactions.Yours.Note)
 		if !form.Valid() {
 			s.render(w, r, http.StatusConflict, "edit_cook.html", page)

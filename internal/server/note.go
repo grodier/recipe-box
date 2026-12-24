@@ -13,7 +13,7 @@ import (
 type noteForm struct {
 	TID        tid.TID
 	Note       string
-	OpenedWith string
+	OpenedNote string
 	validator.Validator
 }
 
@@ -23,7 +23,7 @@ type notePage struct {
 }
 
 func newNoteForm(yours cook.Reaction) noteForm {
-	form := noteForm{TID: yours.TID, Note: yours.Note, OpenedWith: yours.Note}
+	form := noteForm{TID: yours.TID, Note: yours.Note, OpenedNote: yours.Note}
 	if form.TID == "" {
 		form.TID = tid.New()
 	}
@@ -32,7 +32,7 @@ func newNoteForm(yours cook.Reaction) noteForm {
 
 func sentNote(r *http.Request) (noteForm, error) {
 	id, err := tid.Parse(r.PostForm.Get("tid"))
-	form := noteForm{TID: id, Note: strings.TrimSpace(r.PostForm.Get("note")), OpenedWith: r.PostForm.Get("opened_with")}
+	form := noteForm{TID: id, Note: strings.TrimSpace(r.PostForm.Get("note")), OpenedNote: r.PostForm.Get("opened_note")}
 	checkNote(&form.Validator, form.Note)
 	return form, err
 }
@@ -40,8 +40,8 @@ func sentNote(r *http.Request) (noteForm, error) {
 func (f *noteForm) checkNoNewerNote(saved string) {
 	// Why: don't replace a note saved since on another device. If it matches
 	// this one, it's a double tap.
-	if saved != f.OpenedWith && saved != f.Note {
-		f.OpenedWith = saved
+	if saved != f.OpenedNote && saved != f.Note {
+		f.OpenedNote = saved
 		f.AddNonFieldError("Your note has changed since you opened this page. Save again to replace it with this one.")
 	}
 }

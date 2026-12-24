@@ -144,6 +144,14 @@ func TestChangingOnlyYourNoteKeepsADateChangedOnAnotherDevice(t *testing.T) {
 	if got := b.get(path+"/edit").formValue(t, "date"); got != "2025-12-10" {
 		t.Errorf("changing only the note left the cook on %s, want the newer date", got)
 	}
+	refused := b.post(path+"/edit", with(laptop, url.Values{"note": {"Less salt."}}))
+	if refused.status != http.StatusConflict {
+		t.Fatalf("replacing the newer note landed on %s with %d, want the form again with 409", refused.path, refused.status)
+	}
+	b.post(path+"/edit", refused.filled(t)).wantAt(t, path)
+	if got := b.get(path+"/edit").formValue(t, "date"); got != "2025-12-10" {
+		t.Errorf("saving again after the warning left the cook on %s, want the newer date", got)
+	}
 }
 
 func TestEditCookWithSomeoneElsesNoteSavesNothing(t *testing.T) {

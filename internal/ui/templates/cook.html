@@ -6,7 +6,7 @@
 <body class="page--app">
   {{template "topbar" .}}
   <main>
-    <div class="back-row">
+    <p class="back-row">
       {{- if .From.Path}}
       <a class="back" href="{{.From.Path}}"><span class="back__name">{{.From.Name}}</span></a>
       {{- else}}
@@ -17,7 +17,7 @@
       {{- else if .Reactions.Yours.Note}}
       <a class="page-edit" href="/spaces/{{.Space.Key}}/cooks/{{.Cook.TID}}/note{{with .From.Path}}?from={{.}}{{end}}">{{template "icon-edit"}}Edit note</a>
       {{- end}}
-    </div>
+    </p>
     {{- if .From.Path}}
     <h1>{{.Date}}</h1>
     <p class="byline"><a href="/spaces/{{.Space.Key}}/recipes/{{.Cook.RecipeTID}}">{{.Cook.RecipeTitle}}</a> · {{.Space.Name}}</p>
