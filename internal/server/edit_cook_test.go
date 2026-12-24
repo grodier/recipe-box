@@ -3,6 +3,7 @@ package server
 import (
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 
@@ -18,8 +19,8 @@ func TestChangingACooksDateMovesItEverywhere(t *testing.T) {
 	form := b.get(mainLink(t, b.get(path), "Edit cook"))
 	form.wantAt(t, path+"/edit")
 	form.wantBars(t, "Recipes", "true", "")
-	if text := form.mainText(t); !strings.Contains(text, " Recipe Dal ") {
-		t.Errorf("the edit page says %q, want the recipe's name", text)
+	if text := form.mainText(t); !strings.Contains(text, "Edit cook Dal Your note ") {
+		t.Errorf("the edit page says %q, want the recipe's name, then your note", text)
 	}
 	if link := logCookLink(t, form); link != "" {
 		t.Errorf("the edit page has a second blue button, to %s, beside Save", link)
@@ -37,7 +38,7 @@ func TestChangingACooksDateMovesItEverywhere(t *testing.T) {
 	if got, want := screenReaderText(find(saved.doc(t), tag("h1"))), "Sunday 20 December"; got != want {
 		t.Errorf("the cook's page says %q, want %q", got, want)
 	}
-	if got, want := notes(t, saved), "Too salty. George (you) Edit your note"; got != want {
+	if got, want := notes(t, saved), "Too salty. George (you)"; got != want {
 		t.Errorf("the notes say %q, want them kept: %q", got, want)
 	}
 	if text := b.get(dal).mainText(t); !strings.Contains(text, " cooked twice · last 20 December ") {
@@ -45,12 +46,118 @@ func TestChangingACooksDateMovesItEverywhere(t *testing.T) {
 	}
 }
 
+func editLinks(t *testing.T, p page) []string {
+	t.Helper()
+	var links []string
+	for _, a := range findAll(find(p.doc(t), tag("main")), tag("a")) {
+		if text := screenReaderText(a); strings.HasPrefix(text, "Edit") {
+			links = append(links, text+" "+attr(a, "href"))
+		}
+	}
+	return links
+}
+
+func TestACookHasOneEditLinkForWhatYouCanChange(t *testing.T) {
+	george, alex, key := georgeAndAlex(t)
+	path := george.logCook(t, george.postRecipe(t, key, "Dal", ""), nil)
+	if got := editLinks(t, alex.get(path)); got != nil {
+		t.Errorf("with nothing to edit, Alex sees %q", got)
+	}
+	for _, b := range []*browser{george, alex} {
+		b.post(path+"/note", with(b.get(path+"/note").filled(t), url.Values{"note": {"Too salty."}})).wantAt(t, path)
+	}
+	if got, want := editLinks(t, george.get(path)), []string{"Edit cook " + path + "/edit"}; !slices.Equal(got, want) {
+		t.Errorf("George, who logged it, sees %q, want %q", got, want)
+	}
+	if got, want := editLinks(t, alex.get(path)), []string{"Edit note " + path + "/note"}; !slices.Equal(got, want) {
+		t.Errorf("Alex sees %q, want %q", got, want)
+	}
+}
+
+func TestEditCookSavesYourNoteAndTheDateTogether(t *testing.T) {
+	george, alex, key := georgeAndAlex(t)
+	path := george.logCook(t, george.postRecipe(t, key, "Dal", ""), url.Values{"date": {"2025-12-14"}, "stars": {"4"}})
+	alex.post(path+"/note", with(alex.get(path+"/note").filled(t), url.Values{"note": {"More rice."}}))
+	for _, tt := range []struct{ was, note, date, want string }{
+		{"", "Smells great.", "2025-12-14", "Smells great. George (you) More rice. Alex"},
+		{"Smells great.", " Too salty. ", "2025-12-12", "Too salty. George (you) More rice. Alex"},
+		{"Too salty.", "", "2025-12-10", "Add a note More rice. Alex"},
+	} {
+		form := george.get(path + "/edit").filled(t)
+		if got := form.Get("note"); got != tt.was {
+			t.Errorf("the form opens on the note %q, want %q", got, tt.was)
+		}
+		saved := george.post(path+"/edit", with(form, url.Values{"note": {tt.note}, "date": {tt.date}}))
+		saved.wantAt(t, path)
+		if got := notes(t, saved); got != tt.want {
+			t.Errorf("after saving %q the notes say %q, want %q", tt.note, got, tt.want)
+		}
+		if got := george.get(path+"/edit").formValue(t, "date"); got != tt.date {
+			t.Errorf("after saving %q the date is %s, want %s", tt.note, got, tt.date)
+		}
+		if got, want := stars(t, saved), "1 star 2 stars 3 stars Clear your 4 stars 5 stars Yours"; got != want {
+			t.Errorf("after saving %q the stars say %q, want %q", tt.note, got, want)
+		}
+	}
+}
+
+func TestEditCookDoesntReplaceANoteSavedOnAnotherDeviceUnseen(t *testing.T) {
+	b := signedUp(t, "George")
+	path := b.logCook(t, b.postRecipe(t, "self", "Dal", ""), url.Values{"date": {"2025-12-14"}, "note": {"Resting."}})
+	laptop := b.get(path + "/edit").filled(t)
+	b.post(path+"/note", with(b.get(path+"/note").filled(t), url.Values{"note": {"Best yet.\r\nReally."}})).wantAt(t, path)
+
+	saved := b.post(path+"/edit", with(laptop, url.Values{"date": {"2025-12-12"}}))
+	saved.wantAt(t, path)
+	if got, want := notes(t, saved), "Best yet. Really. George (you)"; got != want {
+		t.Errorf("changing only the date left the note %q, want the newer one: %q", got, want)
+	}
+
+	refused := b.post(path+"/edit", with(laptop, url.Values{"note": {"Too salty."}, "date": {"2025-12-10"}}))
+	if refused.status != http.StatusConflict {
+		t.Fatalf("replacing the newer note landed on %s with %d, want the form again with 409", refused.path, refused.status)
+	}
+	refused.wantText(t, "Your note has changed since you opened this page. Save again to replace it with this one.")
+	again := b.get(path + "/edit").filled(t)
+	if again.Get("date") != "2025-12-12" || again.Get("note") != "Best yet.\r\nReally." {
+		t.Errorf("the refused form saved %q on %s, want nothing saved", again.Get("note"), again.Get("date"))
+	}
+	saved = b.post(path+"/edit", refused.filled(t))
+	if got, want := notes(t, saved), "Too salty. George (you)"; got != want {
+		t.Errorf("after saving again the notes say %q, want %q", got, want)
+	}
+	if got := b.get(path+"/edit").formValue(t, "date"); got != "2025-12-10" {
+		t.Errorf("after saving again the date is %s, want the one typed", got)
+	}
+}
+
+func TestEditCookSavesNothingWhenEitherFieldIsRefused(t *testing.T) {
+	b := signedUp(t, "George")
+	path := b.logCook(t, b.postRecipe(t, "self", "Dal", ""), url.Values{"date": {"2025-12-14"}, "note": {"Resting."}})
+	for _, tt := range []struct{ field, note, date string }{
+		{"date", "Too salty.", ""},
+		{"note", strings.Repeat("a", 2001), "2025-12-10"},
+	} {
+		p := b.post(path+"/edit", with(b.get(path+"/edit").filled(t), url.Values{"note": {tt.note}, "date": {tt.date}}))
+		if p.status != http.StatusUnprocessableEntity || p.fieldError(t, tt.field) == "" {
+			t.Fatalf("a wrong %s landed on %s with %d, want the form again with its error", tt.field, p.path, p.status)
+		}
+		if sent := p.filled(t); sent.Get("note") != tt.note || sent.Get("date") != tt.date {
+			t.Errorf("after a wrong %s the form lost what was typed", tt.field)
+		}
+		saved := b.get(path + "/edit").filled(t)
+		if saved.Get("note") != "Resting." || saved.Get("date") != "2025-12-14" {
+			t.Errorf("a wrong %s still saved %q on %s", tt.field, saved.Get("note"), saved.Get("date"))
+		}
+	}
+	if status, _ := b.unfollowed(http.MethodPost, path+"/edit", url.Values{"date": {"2025-12-10"}}); status != http.StatusBadRequest {
+		t.Errorf("a form with no TID gets %d, want 400", status)
+	}
+}
+
 func TestOnlyWhoLoggedACookCanEditIt(t *testing.T) {
 	george, alex, key := georgeAndAlex(t)
 	path := george.logCook(t, george.postRecipe(t, key, "Dal", ""), url.Values{"date": {"2025-12-14"}})
-	if link := find(alex.get(path).doc(t), linkTo(path+"/edit")); link != nil {
-		t.Error("Alex sees Edit cook on George's cook")
-	}
 	missing := "/spaces/" + key + "/cooks/" + string(tid.New())
 	outsider := signedUp(t, "Sam")
 	for _, method := range []string{http.MethodGet, http.MethodPost} {

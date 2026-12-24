@@ -231,14 +231,23 @@ func (s *Server) newCookPage(r *http.Request, from string, at navPlace) (cookPag
 	return page, nil
 }
 
+func (s *Server) cookError(w http.ResponseWriter, r *http.Request, err error) {
+	switch {
+	case errors.Is(err, cook.ErrNotFound):
+		http.NotFound(w, r)
+	case errors.Is(err, errNotYourCook):
+		http.Error(w, "You can only edit a cook you logged.", http.StatusForbidden)
+	case errors.Is(err, cook.ErrNotYourReaction):
+		http.Error(w, "You can only change your own note.", http.StatusForbidden)
+	default:
+		s.serverError(w, r, err)
+	}
+}
+
 func (s *Server) cookHandler(w http.ResponseWriter, r *http.Request) {
 	page, err := s.newCookPage(r, r.URL.Query().Get("from"), pageUnder(navRecipes))
-	if errors.Is(err, cook.ErrNotFound) {
-		http.NotFound(w, r)
-		return
-	}
 	if err != nil {
-		s.serverError(w, r, err)
+		s.cookError(w, r, err)
 		return
 	}
 	s.render(w, r, http.StatusOK, "cook.html", page)

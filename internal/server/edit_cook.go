@@ -4,16 +4,13 @@ import (
 	"errors"
 	"net/http"
 	"time"
-
-	"github.com/grodier/recipe-box/internal/cook"
-	"github.com/grodier/recipe-box/internal/validator"
 )
 
 var errNotYourCook = errors.New("the cook is someone else's")
 
 type editCookForm struct {
+	noteForm
 	Date string
-	validator.Validator
 }
 
 type editCookPage struct {
@@ -29,24 +26,14 @@ func (s *Server) newEditCookPage(r *http.Request, from string) (editCookPage, er
 	if page.Cook.AuthorID != page.Account.ID {
 		return editCookPage{}, errNotYourCook
 	}
-	return editCookPage{cookPage: page, Form: editCookForm{Date: page.Cook.Date.Format(time.DateOnly)}}, nil
-}
-
-func (s *Server) editCookError(w http.ResponseWriter, r *http.Request, err error) {
-	switch {
-	case errors.Is(err, cook.ErrNotFound):
-		http.NotFound(w, r)
-	case errors.Is(err, errNotYourCook):
-		http.Error(w, "You can only edit a cook you logged.", http.StatusForbidden)
-	default:
-		s.serverError(w, r, err)
-	}
+	form := editCookForm{noteForm: newNoteForm(page.Reactions.Yours), Date: page.Cook.Date.Format(time.DateOnly)}
+	return editCookPage{cookPage: page, Form: form}, nil
 }
 
 func (s *Server) editCookHandler(w http.ResponseWriter, r *http.Request) {
 	page, err := s.newEditCookPage(r, r.URL.Query().Get("from"))
 	if err != nil {
-		s.editCookError(w, r, err)
+		s.cookError(w, r, err)
 		return
 	}
 	s.render(w, r, http.StatusOK, "edit_cook.html", page)
@@ -59,15 +46,33 @@ func (s *Server) editCookFormHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	page, err := s.newEditCookPage(r, r.PostForm.Get("from"))
 	if err != nil {
-		s.editCookError(w, r, err)
+		s.cookError(w, r, err)
 		return
 	}
+	note, err := sentNote(r)
+	if err != nil {
+		http.Error(w, "That form couldn't be read.", http.StatusBadRequest)
+		return
+	}
+	page.Form = editCookForm{noteForm: note, Date: r.PostForm.Get("date")}
 	form := &page.Form
-	form.Date = r.PostForm.Get("date")
 	date := checkDate(&form.Validator, form.Date, s.now().UTC())
 	if !form.Valid() {
 		s.render(w, r, http.StatusUnprocessableEntity, "edit_cook.html", page)
 		return
+	}
+	// Why: changing only the date mustn't touch a note saved since on
+	// another device.
+	if form.Note != form.OpenedWith {
+		form.checkNoNewerNote(page.Reactions.Yours.Note)
+		if !form.Valid() {
+			s.render(w, r, http.StatusConflict, "edit_cook.html", page)
+			return
+		}
+		if err := s.saveNote(r.Context(), page.cookPage, form.noteForm); err != nil {
+			s.cookError(w, r, err)
+			return
+		}
 	}
 	if err := s.cooks.SaveDate(r.Context(), page.Space.ID, page.Cook.TID, date); err != nil {
 		s.serverError(w, r, err)

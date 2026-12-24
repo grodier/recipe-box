@@ -152,7 +152,7 @@ func TestLogACookFromARecipesPage(t *testing.T) {
 
 	p := b.get(links[0])
 	p.wantAt(t, links[0])
-	if got, want := p.mainText(t), "Wednesday 12 March 2025 Chicken thighs with lemon · Rodier kitchen 1 star 2 stars 3 stars 4 stars 5 stars Tap to rate Notes Used thighs. Doubled garlic. George (you) Edit your note Edit cook"; got != want {
+	if got, want := p.mainText(t), "Wednesday 12 March 2025 Chicken thighs with lemon · Rodier kitchen 1 star 2 stars 3 stars 4 stars 5 stars Tap to rate Notes Used thighs. Doubled garlic. George (you)"; got != want {
 		t.Errorf("the cook's page says %q, want %q", got, want)
 	}
 	p.wantText(t, "Used thighs.\r\nDoubled garlic.")

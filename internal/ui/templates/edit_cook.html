@@ -8,9 +8,16 @@
   <main>
     <p><a class="back" href="{{.CookPath}}"><span class="back__name">{{.Date}}</span></a></p>
     <h1>Edit cook</h1>
-    <form class="plate form" action="/spaces/{{.Space.Key}}/cooks/{{.Cook.TID}}/edit" method="post" novalidate>
+    <p class="byline">{{.Cook.RecipeTitle}}</p>
+    <form class="plate form form--edit" action="/spaces/{{.Space.Key}}/cooks/{{.Cook.TID}}/edit" method="post" novalidate>
+      {{range .Form.NonFieldErrors}}
+      <p class="alert alert--error" role="alert">{{.}}</p>
+      {{end}}
       {{with .From.Path}}<input type="hidden" name="from" value="{{.}}" />{{end}}
-      <p class="field"><span class="field__name">Recipe</span> {{.Cook.RecipeTitle}}</p>
+      <div class="field">
+        <label for="note">Your note</label>
+        {{template "note-field" .}}
+      </div>
       {{template "date-field" .Form}}
       <p class="actions">
         <button class="btn" type="submit">Save</button>

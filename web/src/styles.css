@@ -258,6 +258,34 @@ a:hover {
   background: var(--accent-soft);
 }
 
+/* The back link gives way first, and at large text sizes Edit takes its own line. */
+.page-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-m);
+  margin: 1rem 0;
+}
+
+.page-top > .back:first-child {
+  flex: 1 1 8rem;
+  max-width: max-content;
+}
+
+.page-edit {
+  margin-left: auto;
+  padding-left: var(--space-m);
+}
+
+.page-edit::before {
+  content: none;
+}
+
+.page-edit .icon {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
 .alert {
   margin: 0;
   padding: var(--space-m) var(--space-l);
@@ -305,6 +333,29 @@ a:hover {
 
 .form > .actions {
   margin-top: var(--space-l);
+}
+
+/* Tighter than Log a cook, so Save clears the tab bar on a short phone. */
+.form--edit {
+  gap: var(--space-l);
+  padding-block: var(--space-l);
+}
+
+.form--edit > .actions {
+  margin-top: var(--space-xs);
+}
+
+.byline:has(+ .form--edit) {
+  margin: calc(-1 * var(--space-s)) 0 var(--space-m);
+}
+
+/* The box grows with its note, and never past the tab bar. */
+@supports (field-sizing: content) {
+  .form--edit textarea {
+    field-sizing: content;
+    min-height: 4rem;
+    max-height: 40vh;
+  }
 }
 
 .form:has([name="recipe"] option:checked:not([value=""])) > .stack {
@@ -1336,10 +1387,6 @@ details:not([open]) > summary .when-open {
   color: var(--muted);
   font-size: var(--text-sm);
   overflow-wrap: anywhere;
-}
-
-.notes__by .quiet-link {
-  margin-left: var(--space-s);
 }
 
 .notes__add {

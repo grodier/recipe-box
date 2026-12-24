@@ -97,9 +97,7 @@ const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Pag
     loggedIn: true,
     open: async (page) => {
       await openCook(page);
-      await page.getByRole("link", { name: "Edit your note" }).click();
-      await page.waitForURL("**/note");
-      await page.waitForLoadState("load");
+      await page.goto(`${page.url()}/note`);
     },
   },
   { name: "settings", status: 200, loggedIn: true, open: (page) => page.goto("/settings") },

@@ -227,19 +227,19 @@ func TestACookOpenedFromTheCalendarGoesBackToItsDay(t *testing.T) {
 
 		b.tapStar(t, opened, 4).wantBackToDay(t, day, calendar)
 
-		for _, tt := range []struct{ link, note string }{{"Add a note", "Too salty."}, {"Edit your note", ""}} {
+		for _, tt := range []struct{ link, form, note string }{{"Add a note", "/note", "Too salty."}, {"Edit cook", "/edit", ""}} {
 			form := b.get(mainLink(t, b.get(opened), tt.link))
 			form.wantBars(t, "Calendar", "true", "")
 			back, _ := backLink(t, form)
 			for _, leave := range []string{back, cancelLink(t, form)} {
 				b.get(leave).wantBackToDay(t, day, calendar)
 			}
-			refused := b.post(path+"/note", with(form.filled(t), url.Values{"note": {strings.Repeat("a", 2001)}}))
+			refused := b.post(path+tt.form, with(form.filled(t), url.Values{"note": {strings.Repeat("a", 2001)}}))
 			if refused.status != http.StatusUnprocessableEntity {
 				t.Fatalf("a note that is too long gets %d, want 422", refused.status)
 			}
 			refused.wantBars(t, "Calendar", "true", "")
-			saved := b.post(path+"/note", with(refused.filled(t), url.Values{"note": {tt.note}}))
+			saved := b.post(path+tt.form, with(refused.filled(t), url.Values{"note": {tt.note}}))
 			saved.wantAt(t, path)
 			saved.wantBackToDay(t, day, calendar)
 		}
