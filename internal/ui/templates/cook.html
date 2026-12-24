@@ -20,6 +20,9 @@
     <div class="plate">
       {{template "cook-notes" .}}
     </div>
+    {{- if eq .Cook.AuthorID .Account.ID}}
+    <p><a class="quiet-link" href="/spaces/{{.Space.Key}}/cooks/{{.Cook.TID}}/edit{{with .From.Path}}?from={{.}}{{end}}">Edit cook</a></p>
+    {{- end}}
   </main>
   {{template "tabbar" .}}
 </body>

@@ -81,6 +81,16 @@ const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Pag
       await page.waitForLoadState("load");
     },
   },
+  { name: "edit-cook", status: 200, loggedIn: true, open: openEditCook },
+  {
+    name: "edit-cook-error",
+    status: 422,
+    loggedIn: true,
+    open: async (page) => {
+      await openEditCook(page);
+      await submitOpenForm(page, { date: "" });
+    },
+  },
   {
     name: "note",
     status: 200,
@@ -213,6 +223,10 @@ function signUp(page: Page, email: string) {
 
 async function submit(page: Page, path: string, fields: Record<string, string>) {
   await page.goto(path);
+  await submitOpenForm(page, fields);
+}
+
+async function submitOpenForm(page: Page, fields: Record<string, string>) {
   for (const [name, value] of Object.entries(fields)) {
     await page.locator(`input[name="${name}"]`).fill(value);
   }
@@ -275,6 +289,13 @@ async function openCook(page: Page) {
   await openRecipe(page);
   await page.locator('a[href*="/cooks/"]:not([href*="/new"])').first().click();
   await page.waitForURL("**/cooks/*");
+  await page.waitForLoadState("load");
+}
+
+async function openEditCook(page: Page) {
+  await openCook(page);
+  await page.getByRole("link", { name: "Edit cook" }).click();
+  await page.waitForURL("**/edit");
   await page.waitForLoadState("load");
 }
 

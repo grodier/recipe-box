@@ -148,12 +148,7 @@ func (s *Server) redirectWithCookSaved(w http.ResponseWriter, r *http.Request, p
 
 func (p *logCookPage) checkForm(now time.Time) (cook.Cook, *recipe.Recipe, *cook.Reaction) {
 	form := &p.Form
-	date, err := time.Parse(time.DateOnly, form.Date)
-	form.CheckField(err == nil, "date", "Pick the day it was cooked.")
-	form.CheckField(date.Year() >= 1900, "date", "Check the year.")
-	// Why: a date has no time zone, and in the earliest one, UTC+14, today
-	// starts 14 hours before it does in UTC.
-	form.CheckField(!date.After(now.Add(14*time.Hour)), "date", "Pick today or an earlier day.")
+	date := checkDate(&form.Validator, form.Date, now)
 	c := cook.Cook{
 		SpaceID: p.Space.ID, TID: form.TID, AuthorID: p.Account.ID, RecipeTID: form.RecipeTID, Date: date,
 	}
@@ -172,6 +167,16 @@ func (p *logCookPage) checkForm(now time.Time) (cook.Cook, *recipe.Recipe, *cook
 	link := checkRecipe(&form.Validator, form.Title, form.Link)
 	c.RecipeTID = form.TID
 	return c, &recipe.Recipe{SpaceID: c.SpaceID, TID: form.TID, AuthorID: c.AuthorID, Title: form.Title, Link: link}, reaction
+}
+
+func checkDate(v *validator.Validator, value string, now time.Time) time.Time {
+	date, err := time.Parse(time.DateOnly, value)
+	v.CheckField(err == nil, "date", "Pick the day it was cooked.")
+	v.CheckField(date.Year() >= 1900, "date", "Check the year.")
+	// Why: a date has no time zone, and in the earliest one, UTC+14, today
+	// starts 14 hours before it does in UTC.
+	v.CheckField(!date.After(now.Add(14*time.Hour)), "date", "Pick today or an earlier day.")
+	return date
 }
 
 type cookPage struct {

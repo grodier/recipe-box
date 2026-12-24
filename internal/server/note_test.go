@@ -12,6 +12,8 @@ import (
 	"github.com/grodier/recipe-box/internal/psql"
 	"github.com/grodier/recipe-box/internal/psql/psqltest"
 	"github.com/grodier/recipe-box/internal/tid"
+
+	xhtml "golang.org/x/net/html"
 )
 
 func georgeAndAlex(t *testing.T) (george, alex *browser, key string) {
@@ -32,11 +34,15 @@ func (b *browser) logCook(t *testing.T, from string, fields url.Values) (path st
 
 func notes(t *testing.T, p page) string {
 	t.Helper()
-	_, after, found := strings.Cut(p.mainText(t), " Notes ")
-	if !found {
+	heading := find(p.doc(t), func(n *xhtml.Node) bool { return n.Data == "h2" && textOf(n) == "Notes" })
+	if heading == nil {
 		t.Fatalf("%s has no Notes section:\n%s", p.path, p.body)
 	}
-	return after
+	plate := heading.NextSibling
+	for plate.Type != xhtml.ElementNode {
+		plate = plate.NextSibling
+	}
+	return screenReaderText(plate)
 }
 
 func TestACookShowsEachMembersStarsAndNotes(t *testing.T) {

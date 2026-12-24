@@ -8,7 +8,6 @@
   <main>
     <p><a class="back" href="{{.From.Path}}"><span class="back__name">{{.From.Name}}</span></a></p>
     <h1>Log a cook</h1>
-    {{$focus := .Form.FirstError "recipe" "title" "link" "date"}}
     <form class="plate form" action="/cooks/new" method="post" novalidate>
       {{range .Form.NonFieldErrors}}
       <p class="alert alert--error" role="alert">{{.}}</p>
@@ -43,8 +42,7 @@
       <div class="field">
         <label for="recipe">Recipe</label>
         <select id="recipe" name="recipe"
-          {{with .Form.FieldErrors.recipe}}aria-invalid="true" aria-describedby="recipe-error"{{end}}
-          {{if eq $focus "recipe"}}autofocus{{end}}>
+          {{with .Form.FieldErrors.recipe}}aria-invalid="true" aria-describedby="recipe-error" autofocus{{end}}>
           <option value="">A new recipe…</option>
           {{- range .Recipes}}
           <option value="{{.TID}}"{{if eq .TID $.Form.RecipeTID}} selected{{end}}>{{.Title}}</option>
@@ -56,14 +54,7 @@
         {{template "recipe-fields" .Form}}
       </div>
       {{end}}
-      <div class="field">
-        <label for="date">Date</label>
-        <input type="date" id="date" name="date" value="{{.Form.Date}}" required
-          aria-describedby="{{if .Form.FieldErrors.date}}date-error {{end}}date-day"{{if .Form.FieldErrors.date}} aria-invalid="true"{{end}}
-          {{if eq $focus "date"}}autofocus{{end}} />
-        {{with .Form.FieldErrors.date}}<span class="error" id="date-error">{{.}}</span>{{end}}
-        <p class="hint day-in-words" data-day-in-words hidden><span id="date-day" tabindex="-1"></span> <button class="quiet-link" type="button">Use today</button></p>
-      </div>
+      {{template "date-field" .Form}}
       {{template "reaction-fields" .Form}}
       <p class="actions">
         <button class="btn" type="submit">Save</button>

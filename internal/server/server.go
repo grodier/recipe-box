@@ -65,6 +65,7 @@ type CookStore interface {
 	Get(ctx context.Context, spaceID string, id tid.TID) (cook.Cook, error)
 	ListForRecipe(ctx context.Context, spaceID string, recipeTID tid.TID) ([]cook.Cook, error)
 	ListForDays(ctx context.Context, spaceIDs []string, first, last time.Time) ([]cook.Cook, error)
+	SaveDate(ctx context.Context, spaceID string, id tid.TID, date time.Time) error
 	SaveStars(ctx context.Context, r cook.Reaction) error
 	SaveNote(ctx context.Context, r cook.Reaction) error
 	ListReactions(ctx context.Context, cooks []cook.Cook) ([]cook.Reaction, error)

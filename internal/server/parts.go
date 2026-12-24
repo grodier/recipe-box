@@ -52,7 +52,7 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 			{Key: "3jzfcijpj2z2a", Kind: space.Shared, Name: "Rodier kitchen", Default: true},
 		},
 		LinkError: "That isn't a web address. Paste the link to the recipe.",
-		CookForm:  cookForm{Stars: 4},
+		CookForm:  cookForm{Date: "2026-12-14", Stars: 4},
 		CookPage: cookPage{
 			appPage:   appPage{Account: sam},
 			Reactions: kitchenReactions,

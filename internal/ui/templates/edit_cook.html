@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  {{template "head" (printf "Edit cook, %s" .Cook.RecipeTitle)}}
+</head>
+<body class="page--app">
+  {{template "topbar" .}}
+  <main>
+    <p><a class="back" href="{{.CookPath}}"><span class="back__name">{{.Date}}</span></a></p>
+    <h1>Edit cook</h1>
+    <form class="plate form" action="/spaces/{{.Space.Key}}/cooks/{{.Cook.TID}}/edit" method="post" novalidate>
+      {{with .From.Path}}<input type="hidden" name="from" value="{{.}}" />{{end}}
+      <p class="field"><span class="field__name">Recipe</span> {{.Cook.RecipeTitle}}</p>
+      {{template "date-field" .Form}}
+      <p class="actions">
+        <button class="btn" type="submit">Save</button>
+        <a class="btn btn--secondary" href="{{.CookPath}}">Cancel</a>
+      </p>
+    </form>
+  </main>
+  {{template "tabbar" .}}
+</body>
+</html>
