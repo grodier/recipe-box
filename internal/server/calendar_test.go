@@ -72,7 +72,8 @@ func TestCalendarShowsTheCooksOfEverySpaceYouAreInAndNoOthers(t *testing.T) {
 	if want := []string{"Soup Rodier kitchen 4.5 stars", "Dal Personal", "Log a cook on this day"}; !slices.Equal(rows, want) {
 		t.Errorf("14 December lists %q, want, in the order logged, %q", rows, want)
 	}
-	if want := []string{soup, dal, "/cooks/new?date=2026-12-14&from=/calendar?day=2026-12-14"}; !slices.Equal(links, want) {
+	from := "?from=%2Fcalendar%3Fday%3D2026-12-14"
+	if want := []string{soup + from, dal + from, "/cooks/new?date=2026-12-14&from=/calendar?day=2026-12-14"}; !slices.Equal(links, want) {
 		t.Errorf("14 December links to %q, want %q", links, want)
 	}
 	var cooked []string
@@ -165,7 +166,7 @@ func TestCalendarFutureDaysCannotBeLogged(t *testing.T) {
 	}
 
 	cook := b.logCook(t, b.postRecipe(t, "self", "Dal", ""), url.Values{"date": {"2026-12-24"}})
-	if rows, links := listedOn(t, b.get("/calendar?day=2026-12-24"), "Thursday 24 December"); !slices.Equal(rows, []string{"Dal"}) || !slices.Equal(links, []string{cook}) {
+	if rows, links := listedOn(t, b.get("/calendar?day=2026-12-24"), "Thursday 24 December"); !slices.Equal(rows, []string{"Dal"}) || !slices.Equal(links, []string{cook + "?from=%2Fcalendar%3Fday%3D2026-12-24"}) {
 		t.Errorf("a future day with a cook, logged where it's already the 24th, lists %q with links %q, want only the cook", rows, links)
 	}
 }
@@ -191,4 +192,98 @@ func TestLogACookOnACalendarDayStartsOnItAndReturnsToIt(t *testing.T) {
 	if _, to := b.unfollowed(http.MethodPost, "/cooks/new", with(form.filled(t), url.Values{"title": {"Dal"}})); to != "/calendar?day=2026-12-14" {
 		t.Errorf("Save goes to %q, want the 14th", to)
 	}
+}
+
+func (p page) wantBackToDay(t *testing.T, day, calendar string) {
+	t.Helper()
+	p.wantBars(t, "Calendar", "true", "")
+	if href, text := backLink(t, p); href != calendar || text != day {
+		t.Errorf("%s: the back link is %q to %q, want %q to %q", p.path, text, href, day, calendar)
+	}
+}
+
+func TestACookOpenedFromTheCalendarGoesBackToItsDay(t *testing.T) {
+	b := signedUpAt(t, "2026-12-23T12:00:00Z")
+	kitchen := b.saveSpace(t, b.get("/spaces/new"), "Rodier kitchen", false)
+	dal := b.postRecipe(t, kitchen, "Dal", "")
+	path := b.logCook(t, dal, url.Values{"date": {"2026-12-14"}})
+	const day = "14 December"
+
+	for _, calendar := range []string{
+		"/calendar?day=2026-12-14",
+		"/calendar?day=2026-12-14&space=" + kitchen + "&view=week",
+	} {
+		_, links := listedOn(t, b.get(calendar), "Monday 14 December")
+		opened := links[0]
+		p := b.get(opened)
+		p.wantAt(t, path)
+		p.wantBackToDay(t, day, calendar)
+		if link := find(find(p.doc(t), tag("h1")), tag("a")); link != nil {
+			t.Errorf("the date links to %q as well as the back link", attr(link, "href"))
+		}
+		if got := mainLink(t, p, "Dal"); got != dal {
+			t.Errorf("the recipe's name links to %q, want the recipe %q", got, dal)
+		}
+
+		b.tapStar(t, opened, 4).wantBackToDay(t, day, calendar)
+
+		for _, tt := range []struct{ link, note string }{{"Add a note", "Too salty."}, {"Edit your note", ""}} {
+			form := b.get(mainLink(t, b.get(opened), tt.link))
+			form.wantBars(t, "Calendar", "true", "")
+			back, _ := backLink(t, form)
+			for _, leave := range []string{back, cancelLink(t, form)} {
+				b.get(leave).wantBackToDay(t, day, calendar)
+			}
+			refused := b.post(path+"/note", with(form.filled(t), url.Values{"note": {strings.Repeat("a", 2001)}}))
+			if refused.status != http.StatusUnprocessableEntity {
+				t.Fatalf("a note that is too long gets %d, want 422", refused.status)
+			}
+			refused.wantBars(t, "Calendar", "true", "")
+			saved := b.post(path+"/note", with(refused.filled(t), url.Values{"note": {tt.note}}))
+			saved.wantAt(t, path)
+			saved.wantBackToDay(t, day, calendar)
+		}
+	}
+}
+
+func TestACooksWayBackIsItsOwnDayAndNeverOffTheSite(t *testing.T) {
+	b := signedUpAt(t, "2026-12-23T12:00:00Z")
+	kitchen := b.saveSpace(t, b.get("/spaces/new"), "Rodier kitchen", false)
+	dal := b.postRecipe(t, "self", "Dal", "")
+	path := b.logCook(t, dal, url.Values{"date": {"2025-12-14"}})
+	open := func(from string) page { return b.get(path + "?" + url.Values{"from": {from}}.Encode()) }
+
+	for from, calendar := range map[string]string{
+		"/calendar":                          "/calendar?day=2025-12-14",
+		"/calendar?day=2026-12-01&view=week": "/calendar?day=2025-12-14&view=week",
+	} {
+		open(from).wantBackToDay(t, "14 December 2025", calendar)
+	}
+	for _, from := range []string{"", dal, "/recipes", "https://example.com/calendar", "//example.com/calendar?day=2025-12-14", "/calendar?space=someone", "/calendar?space=" + kitchen} {
+		p := open(from)
+		p.wantBars(t, "Recipes", "true", "")
+		if href, text := backLink(t, p); href != dal || text != "Dal" {
+			t.Errorf("from %q, the back link is %q to %q, want the recipe", from, text, href)
+		}
+	}
+}
+
+func TestLogACookFromACookOpenedOnTheCalendarKeepsTheWayBack(t *testing.T) {
+	b := signedUpAt(t, "2026-12-23T12:00:00Z")
+	path := b.logCook(t, b.postRecipe(t, "self", "Dal", ""), url.Values{"date": {"2026-12-14"}})
+	const calendar = "/calendar?day=2026-12-14&view=week"
+	form := b.openLogCook(t, mainLink(t, b.get(calendar), "Dal"))
+	form.wantBars(t, "Calendar", "true", "")
+	saved := b.post("/cooks/new", with(form.filled(t), url.Values{"title": {"Soup"}}))
+	for _, p := range []page{b.get(cancelLink(t, form)), saved} {
+		p.wantAt(t, path)
+		p.wantBackToDay(t, "14 December", calendar)
+	}
+}
+
+func TestSeeTheCookOnTheCalendarGoesBackToItsDay(t *testing.T) {
+	b := signedUpAt(t, "2026-12-23T12:00:00Z")
+	form := b.openLogCook(t, "/calendar?day=2026-12-14&view=week")
+	saved := b.post("/cooks/new", with(form.filled(t), url.Values{"title": {"Dal"}, "date": {"2026-12-20"}}))
+	b.get(savedCookLink(t, saved)).wantBackToDay(t, "20 December", "/calendar?day=2026-12-20&view=week")
 }

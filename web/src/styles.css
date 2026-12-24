@@ -87,6 +87,16 @@ a:hover {
   overflow-wrap: anywhere;
 }
 
+.byline a {
+  position: relative;
+}
+
+.byline a::after {
+  content: "";
+  position: absolute;
+  inset: -0.6875rem 0;
+}
+
 .byline time {
   white-space: nowrap;
 }

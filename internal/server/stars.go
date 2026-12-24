@@ -43,7 +43,7 @@ func (s *Server) starsFormHandler(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	http.Redirect(w, r, cookPath(sp.Key, id), http.StatusSeeOther)
+	http.Redirect(w, r, cookPathFrom(sp.Key, id, r.PostForm.Get("from")), http.StatusSeeOther)
 }
 
 func sentStars(r *http.Request) (stars int, ok bool) {

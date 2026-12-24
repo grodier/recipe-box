@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"net/url"
 	"strings"
 
 	"github.com/go-chi/chi/v5"
@@ -27,6 +28,13 @@ func filteredRecipesPath(key string) string {
 
 func cookPath(key string, id tid.TID) string {
 	return "/spaces/" + key + "/cooks/" + string(id)
+}
+
+func cookPathFrom(key string, id tid.TID, from string) string {
+	if from == "" {
+		return cookPath(key, id)
+	}
+	return cookPath(key, id) + "?from=" + url.QueryEscape(from)
 }
 
 func recipePath(key string, id tid.TID) string {

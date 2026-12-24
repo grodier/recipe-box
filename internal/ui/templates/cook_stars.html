@@ -1,6 +1,7 @@
 {{define "cook-stars"}}
   {{- $yours := .Reactions.Yours.Stars}}
   <form class="rate" action="/spaces/{{.Space.Key}}/cooks/{{.Cook.TID}}/stars" method="post" role="group" aria-label="Your stars">
+    {{- with .From.Path}}<input type="hidden" name="from" value="{{.}}" />{{end}}
     <span class="rate__stars">
       {{- range $n := 6}}{{if $n}}
       <button class="rate__star{{if le $n $yours}} rate__star--on{{end}}" type="submit" name="stars" value="{{if eq $n $yours}}0{{else}}{{$n}}{{end}}">
