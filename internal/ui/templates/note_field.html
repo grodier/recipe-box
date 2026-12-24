@@ -1,8 +1,8 @@
 {{define "note-field"}}
-  <input type="hidden" name="tid" value="{{.Form.TID}}" />
-  <input type="hidden" name="opened_with" value="{{.Form.OpenedWith}}" />
+  <input type="hidden" name="tid" value="{{.TID}}" />
+  <input type="hidden" name="opened_with" value="{{.OpenedWith}}" />
   <textarea id="note" name="note" rows="3" maxlength="2000"
-    aria-describedby="{{if .Form.FieldErrors.note}}note-error {{end}}note-hint"{{if .Form.FieldErrors.note}} aria-invalid="true" autofocus{{end}}>{{.Form.Note}}</textarea>
-  <span class="hint" id="note-hint">{{if .Reactions.Yours.Note}}Empty it to remove it.{{else}}What you changed, how it turned out.{{end}}</span>
-  {{with .Form.FieldErrors.note}}<span class="error" id="note-error">{{.}}</span>{{end}}
+    aria-describedby="{{if .FieldErrors.note}}note-error {{end}}note-hint"{{if .FieldErrors.note}} aria-invalid="true" autofocus{{end}}>{{.Note}}</textarea>
+  <span class="hint" id="note-hint">{{if .OpenedWith}}Empty it to remove it.{{else}}What you changed, how it turned out.{{end}}</span>
+  {{with .FieldErrors.note}}<span class="error" id="note-error">{{.}}</span>{{end}}
 {{end}}

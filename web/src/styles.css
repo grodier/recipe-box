@@ -193,7 +193,7 @@ a:hover {
   background: var(--danger-soft);
 }
 
-:is(.btn, .back):active:not(:disabled) {
+:is(.btn, .back, .page-edit):active:not(:disabled) {
   filter: brightness(0.9);
 }
 
@@ -212,7 +212,8 @@ a:hover {
   cursor: not-allowed;
 }
 
-.back {
+.back,
+.page-edit {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -233,7 +234,8 @@ a:hover {
 }
 
 /* Grows the tap area past 44px. */
-.back::after {
+.back::after,
+.page-edit::after {
   content: "";
   position: absolute;
   inset: -6px -2px;
@@ -254,31 +256,29 @@ a:hover {
   white-space: nowrap;
 }
 
-.back:hover {
+.back:hover,
+.page-edit:hover {
   background: var(--accent-soft);
 }
 
-/* The back link gives way first, and at large text sizes Edit takes its own line. */
-.page-top {
+.back-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-m);
-  margin: 1rem 0;
+  margin: var(--space-l) 0;
 }
 
-.page-top > .back:first-child {
+/* In rem, so at large text sizes Edit takes its own line instead of squeezing the name. */
+.back-row > .back {
   flex: 1 1 8rem;
+  min-width: 0;
   max-width: max-content;
 }
 
 .page-edit {
   margin-left: auto;
   padding-left: var(--space-m);
-}
-
-.page-edit::before {
-  content: none;
 }
 
 .page-edit .icon {
@@ -336,26 +336,19 @@ a:hover {
 }
 
 /* Tighter than Log a cook, so Save clears the tab bar on a short phone. */
-.form--edit {
+.form--tight {
   gap: var(--space-l);
   padding-block: var(--space-l);
 }
 
-.form--edit > .actions {
+.form--tight > .actions {
   margin-top: var(--space-xs);
 }
 
-.byline:has(+ .form--edit) {
-  margin: calc(-1 * var(--space-s)) 0 var(--space-m);
-}
-
-/* The box grows with its note, and never past the tab bar. */
-@supports (field-sizing: content) {
-  .form--edit textarea {
-    field-sizing: content;
-    min-height: 4rem;
-    max-height: 40vh;
-  }
+.form--tight textarea {
+  field-sizing: content;
+  min-height: 4rem;
+  max-height: 40vh;
 }
 
 .form:has([name="recipe"] option:checked:not([value=""])) > .stack {

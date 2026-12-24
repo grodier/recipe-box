@@ -6,16 +6,16 @@
 <body class="page--app">
   {{template "topbar" .}}
   <main>
-    <div class="page-top">
+    <div class="back-row">
       {{- if .From.Path}}
       <a class="back" href="{{.From.Path}}"><span class="back__name">{{.From.Name}}</span></a>
       {{- else}}
       <a class="back" href="/spaces/{{.Space.Key}}/recipes/{{.Cook.RecipeTID}}"><span class="back__name">{{.Cook.RecipeTitle}}</span></a>
       {{- end}}
       {{- if eq .Cook.AuthorID .Account.ID}}
-      <a class="back page-edit" href="/spaces/{{.Space.Key}}/cooks/{{.Cook.TID}}/edit{{with .From.Path}}?from={{.}}{{end}}">{{template "icon-edit"}}Edit<span class="visually-hidden"> cook</span></a>
+      <a class="page-edit" href="/spaces/{{.Space.Key}}/cooks/{{.Cook.TID}}/edit{{with .From.Path}}?from={{.}}{{end}}">{{template "icon-edit"}}Edit<span class="visually-hidden"> cook</span></a>
       {{- else if .Reactions.Yours.Note}}
-      <a class="back page-edit" href="/spaces/{{.Space.Key}}/cooks/{{.Cook.TID}}/note{{with .From.Path}}?from={{.}}{{end}}">{{template "icon-edit"}}Edit note</a>
+      <a class="page-edit" href="/spaces/{{.Space.Key}}/cooks/{{.Cook.TID}}/note{{with .From.Path}}?from={{.}}{{end}}">{{template "icon-edit"}}Edit note</a>
       {{- end}}
     </div>
     {{- if .From.Path}}

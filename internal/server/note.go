@@ -71,12 +71,12 @@ func (s *Server) noteFormHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "That form couldn't be read.", http.StatusBadRequest)
 		return
 	}
-	cookPage, err := s.newCookPage(r, r.PostForm.Get("from"), formUnder(navRecipes))
+	page := notePage{Form: form}
+	page.cookPage, err = s.newCookPage(r, r.PostForm.Get("from"), formUnder(navRecipes))
 	if err != nil {
 		s.cookError(w, r, err)
 		return
 	}
-	page := notePage{cookPage: cookPage, Form: form}
 	if !page.Form.Valid() {
 		s.render(w, r, http.StatusUnprocessableEntity, "note.html", page)
 		return

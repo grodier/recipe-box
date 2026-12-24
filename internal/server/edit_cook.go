@@ -1,16 +1,13 @@
 package server
 
 import (
-	"errors"
 	"net/http"
 	"time"
 )
 
-var errNotYourCook = errors.New("the cook is someone else's")
-
 type editCookForm struct {
 	noteForm
-	Date string
+	Date, OpenedDate string
 }
 
 type editCookPage struct {
@@ -26,8 +23,7 @@ func (s *Server) newEditCookPage(r *http.Request, from string) (editCookPage, er
 	if page.Cook.AuthorID != page.Account.ID {
 		return editCookPage{}, errNotYourCook
 	}
-	form := editCookForm{noteForm: newNoteForm(page.Reactions.Yours), Date: page.Cook.Date.Format(time.DateOnly)}
-	return editCookPage{cookPage: page, Form: form}, nil
+	return editCookPage{cookPage: page}, nil
 }
 
 func (s *Server) editCookHandler(w http.ResponseWriter, r *http.Request) {
@@ -36,6 +32,8 @@ func (s *Server) editCookHandler(w http.ResponseWriter, r *http.Request) {
 		s.cookError(w, r, err)
 		return
 	}
+	date := page.Cook.Date.Format(time.DateOnly)
+	page.Form = editCookForm{noteForm: newNoteForm(page.Reactions.Yours), Date: date, OpenedDate: date}
 	s.render(w, r, http.StatusOK, "edit_cook.html", page)
 }
 
@@ -54,15 +52,15 @@ func (s *Server) editCookFormHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "That form couldn't be read.", http.StatusBadRequest)
 		return
 	}
-	page.Form = editCookForm{noteForm: note, Date: r.PostForm.Get("date")}
+	page.Form = editCookForm{noteForm: note, Date: r.PostForm.Get("date"), OpenedDate: r.PostForm.Get("opened_date")}
 	form := &page.Form
 	date := checkDate(&form.Validator, form.Date, s.now().UTC())
 	if !form.Valid() {
 		s.render(w, r, http.StatusUnprocessableEntity, "edit_cook.html", page)
 		return
 	}
-	// Why: changing only the date mustn't touch a note saved since on
-	// another device.
+	// Why: changing only the note or only the date mustn't undo the other if
+	// it was changed since on another device.
 	if form.Note != form.OpenedWith {
 		form.checkNoNewerNote(page.Reactions.Yours.Note)
 		if !form.Valid() {
@@ -74,9 +72,11 @@ func (s *Server) editCookFormHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if err := s.cooks.SaveDate(r.Context(), page.Space.ID, page.Cook.TID, date); err != nil {
-		s.serverError(w, r, err)
-		return
+	if form.Date != form.OpenedDate {
+		if err := s.cooks.SaveDate(r.Context(), page.Space.ID, page.Cook.TID, date); err != nil {
+			s.serverError(w, r, err)
+			return
+		}
 	}
 	http.Redirect(w, r, page.CookPath(), http.StatusSeeOther)
 }

@@ -60,6 +60,7 @@ func editLinks(t *testing.T, p page) []string {
 func TestACookHasOneEditLinkForWhatYouCanChange(t *testing.T) {
 	george, alex, key := georgeAndAlex(t)
 	path := george.logCook(t, george.postRecipe(t, key, "Dal", ""), nil)
+	alex.tapStar(t, path, 4)
 	if got := editLinks(t, alex.get(path)); got != nil {
 		t.Errorf("with nothing to edit, Alex sees %q", got)
 	}
@@ -128,6 +129,38 @@ func TestEditCookDoesntReplaceANoteSavedOnAnotherDeviceUnseen(t *testing.T) {
 	}
 	if got := b.get(path+"/edit").formValue(t, "date"); got != "2025-12-10" {
 		t.Errorf("after saving again the date is %s, want the one typed", got)
+	}
+}
+
+func TestChangingOnlyYourNoteKeepsADateChangedOnAnotherDevice(t *testing.T) {
+	b := signedUp(t, "George")
+	path := b.logCook(t, b.postRecipe(t, "self", "Dal", ""), url.Values{"date": {"2025-12-14"}})
+	phone, laptop := b.get(path+"/edit").filled(t), b.get(path+"/edit").filled(t)
+	b.post(path+"/edit", with(phone, url.Values{"date": {"2025-12-10"}})).wantAt(t, path)
+	saved := b.post(path+"/edit", with(laptop, url.Values{"note": {"Too salty."}}))
+	if got, want := notes(t, saved), "Too salty. George (you)"; got != want {
+		t.Errorf("the notes say %q, want %q", got, want)
+	}
+	if got := b.get(path+"/edit").formValue(t, "date"); got != "2025-12-10" {
+		t.Errorf("changing only the note left the cook on %s, want the newer date", got)
+	}
+}
+
+func TestEditCookWithSomeoneElsesNoteSavesNothing(t *testing.T) {
+	george, alex, key := georgeAndAlex(t)
+	path := george.logCook(t, george.postRecipe(t, key, "Dal", ""), url.Values{"date": {"2025-12-14"}})
+	alex.post(path+"/note", with(alex.get(path+"/note").filled(t), url.Values{"note": {"More rice."}}))
+	form := with(george.get(path+"/edit").filled(t), url.Values{
+		"tid": {alex.get(path+"/note").formValue(t, "tid")}, "note": {"Awful."}, "date": {"2025-12-10"},
+	})
+	if status, _ := george.unfollowed(http.MethodPost, path+"/edit", form); status != http.StatusForbidden {
+		t.Errorf("George saving over Alex's note gets %d, want 403", status)
+	}
+	if got, want := notes(t, george.get(path)), "Add a note More rice. Alex"; got != want {
+		t.Errorf("the notes say %q, want %q", got, want)
+	}
+	if got := george.get(path+"/edit").formValue(t, "date"); got != "2025-12-14" {
+		t.Errorf("the refused form moved the cook to %s", got)
 	}
 }
 
@@ -221,4 +254,14 @@ func TestEditingACookOpenedFromTheCalendarKeepsTheWayBack(t *testing.T) {
 	saved := b.post(path+"/edit", with(refused.filled(t), url.Values{"date": {"2026-11-30"}}))
 	saved.wantAt(t, path)
 	saved.wantBackToDay(t, "30 November", "/calendar?day=2026-11-30&space=self&view=week")
+}
+
+func TestEditNoteOnACookOpenedFromTheCalendarKeepsTheWayBack(t *testing.T) {
+	george, alex, key := georgeAndAlex(t)
+	path := george.logCook(t, george.postRecipe(t, key, "Dal", ""), url.Values{"date": {"2025-12-14"}})
+	alex.post(path+"/note", with(alex.get(path+"/note").filled(t), url.Values{"note": {"More rice."}}))
+	const calendar = "/calendar?day=2025-12-14&view=week"
+	form := alex.get(mainLink(t, alex.get(path+"?"+url.Values{"from": {calendar}}.Encode()), "Edit note"))
+	alex.get(cancelLink(t, form)).wantBackToDay(t, "14 December 2025", calendar)
+	alex.post(form.path, with(form.filled(t), url.Values{"note": {"Less salt."}})).wantBackToDay(t, "14 December 2025", calendar)
 }

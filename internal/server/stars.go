@@ -1,7 +1,6 @@
 package server
 
 import (
-	"errors"
 	"math"
 	"net/http"
 	"strconv"
@@ -29,12 +28,8 @@ func (s *Server) starsFormHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	sp := currentSpace(r)
 	_, err = s.cooks.Get(r.Context(), sp.ID, id)
-	if errors.Is(err, cook.ErrNotFound) {
-		http.NotFound(w, r)
-		return
-	}
 	if err != nil {
-		s.serverError(w, r, err)
+		s.cookError(w, r, err)
 		return
 	}
 	a, _ := currentAccount(r)

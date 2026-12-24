@@ -9,14 +9,14 @@
     <p><a class="back" href="{{.CookPath}}"><span class="back__name">{{.Date}}</span></a></p>
     <h1>Your note</h1>
     <p class="byline">{{.Cook.RecipeTitle}}</p>
-    <form class="plate form form--edit" action="/spaces/{{.Space.Key}}/cooks/{{.Cook.TID}}/note" method="post" novalidate>
+    <form class="plate form form--tight" action="/spaces/{{.Space.Key}}/cooks/{{.Cook.TID}}/note" method="post" novalidate>
       {{range .Form.NonFieldErrors}}
       <p class="alert alert--error" role="alert">{{.}}</p>
       {{end}}
       {{with .From.Path}}<input type="hidden" name="from" value="{{.}}" />{{end}}
       <div class="field">
         <label for="note">Note</label>
-        {{template "note-field" .}}
+        {{template "note-field" .Form}}
       </div>
       <p class="actions">
         <button class="btn" type="submit">Save</button>
