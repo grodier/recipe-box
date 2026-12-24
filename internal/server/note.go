@@ -25,7 +25,7 @@ type notePage struct {
 func (s *Server) noteHandler(w http.ResponseWriter, r *http.Request) {
 	var page notePage
 	var err error
-	page.cookPage, err = s.newCookPage(r, formUnder(navRecipes))
+	page.cookPage, err = s.newCookPage(r, r.URL.Query().Get("from"), formUnder(navRecipes))
 	if errors.Is(err, cook.ErrNotFound) {
 		http.NotFound(w, r)
 		return
@@ -53,7 +53,7 @@ func (s *Server) noteFormHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var page notePage
-	page.cookPage, err = s.newCookPage(r, formUnder(navRecipes))
+	page.cookPage, err = s.newCookPage(r, r.PostForm.Get("from"), formUnder(navRecipes))
 	if errors.Is(err, cook.ErrNotFound) {
 		http.NotFound(w, r)
 		return
@@ -89,7 +89,7 @@ func (s *Server) noteFormHandler(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	http.Redirect(w, r, cookPath(page.Space.Key, page.Cook.TID), http.StatusSeeOther)
+	http.Redirect(w, r, cookPathFrom(page.Space.Key, page.Cook.TID, page.CalendarPath), http.StatusSeeOther)
 }
 
 func checkNote(v *validator.Validator, note string) {

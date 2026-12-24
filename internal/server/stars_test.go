@@ -17,7 +17,11 @@ func (b *browser) tapStar(t *testing.T, path string, n int) page {
 		t.Fatalf("%s has %d stars to tap, want 5", path, len(buttons))
 	}
 	star := buttons[n-1]
-	return b.post(attr(form, "action"), url.Values{attr(star, "name"): {attr(star, "value")}})
+	values := url.Values{attr(star, "name"): {attr(star, "value")}}
+	for _, in := range findAll(form, tag("input")) {
+		values.Set(attr(in, "name"), attr(in, "value"))
+	}
+	return b.post(attr(form, "action"), values)
 }
 
 func stars(t *testing.T, p page) string {

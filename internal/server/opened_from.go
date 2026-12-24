@@ -21,22 +21,23 @@ type fromPage struct {
 	space      space.Space
 }
 
-func (f fromPage) pathAfterSaving(cooked time.Time, spaceKey string) string {
+func (f fromPage) pathOnDay(day time.Time, spaceKey string) string {
 	address, err := url.Parse(f.Path)
 	if err != nil || address.Path != "/calendar" {
 		return f.Path
 	}
 	query := address.Query()
-	query.Set("day", cooked.Format(time.DateOnly))
+	query.Set("day", day.Format(time.DateOnly))
 	if query.Get("space") != spaceKey {
 		query.Del("space")
 	}
 	return "/calendar?" + query.Encode()
 }
 
-func fromCalendar(rawQuery string, spaces []space.Space) (fromPage, bool) {
+func fromCalendar(from string, spaces []space.Space) (fromPage, bool) {
+	address, rawQuery, _ := strings.Cut(from, "?")
 	query, err := url.ParseQuery(rawQuery)
-	if err != nil {
+	if address != "/calendar" || err != nil {
 		return fromPage{}, false
 	}
 	page := fromPage{Name: "Calendar", nav: navCalendar, space: defaultSpace(spaces)}
@@ -74,12 +75,10 @@ func (s *Server) findFromPage(ctx context.Context, from string, spaces []space.S
 	case "/settings":
 		return fromPage{Path: from, Name: "Settings", nav: navSettings, space: start}, nil
 	}
-	if address, query, _ := strings.Cut(from, "?"); address == "/calendar" {
-		if page, ok := fromCalendar(query, spaces); ok {
-			return page, nil
-		}
-		return recipes, nil
+	if page, ok := fromCalendar(from, spaces); ok {
+		return page, nil
 	}
+	address, rawQuery, _ := strings.Cut(from, "?")
 	for _, sp := range spaces {
 		switch from {
 		case filteredRecipesPath(sp.Key):
@@ -87,23 +86,28 @@ func (s *Server) findFromPage(ctx context.Context, from string, spaces []space.S
 		case spacePath(sp.Key):
 			return fromPage{Path: from, Name: sp.Name, nav: navSettings, space: sp}, nil
 		}
-		id, err := tid.Parse(path.Base(from))
+		id, err := tid.Parse(path.Base(address))
 		if err != nil {
 			continue
 		}
-		switch from {
+		switch address {
 		case recipePath(sp.Key, id):
 			rec, err := s.recipes.Get(ctx, sp.ID, id)
 			if errors.Is(err, recipe.ErrNotFound) {
 				return recipes, nil
 			}
-			return fromPage{Path: from, Name: rec.Title, Recipe: rec, nav: navRecipes, space: sp}, err
+			return fromPage{Path: address, Name: rec.Title, Recipe: rec, nav: navRecipes, space: sp}, err
 		case cookPath(sp.Key, id):
 			_, err := s.cooks.Get(ctx, sp.ID, id)
 			if errors.Is(err, cook.ErrNotFound) {
 				return recipes, nil
 			}
-			return fromPage{Path: from, Name: "Cook", nav: navRecipes, space: sp}, err
+			page := fromPage{Path: address, Name: "Cook", nav: navRecipes, space: sp}
+			query, _ := url.ParseQuery(rawQuery)
+			if calendar, ok := fromCalendar(query.Get("from"), spaces); ok {
+				page.Path, page.nav = cookPathFrom(sp.Key, id, calendar.Path), navCalendar
+			}
+			return page, err
 		}
 	}
 	return recipes, nil

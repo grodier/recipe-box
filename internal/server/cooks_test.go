@@ -158,10 +158,10 @@ func TestLogACookFromARecipesPage(t *testing.T) {
 	p.wantText(t, "Used thighs.\r\nDoubled garlic.")
 }
 
-func TestACooksPageSitsUnderItsRecipe(t *testing.T) {
+func TestACookOpenedFromItsRecipeGoesBackToItAndItsDateOpensTheCalendar(t *testing.T) {
 	b, kitchen := signedUpWithKitchen(t)
 	chicken := b.postRecipe(t, kitchen, "Chicken thighs with lemon", "")
-	recipePage := b.post("/cooks/new", b.openLogCook(t, chicken).filled(t))
+	recipePage := b.post("/cooks/new", with(b.openLogCook(t, chicken).filled(t), url.Values{"date": {"2025-03-12"}}))
 	_, links := cooksOnRecipe(t, recipePage)
 	if len(links) != 1 {
 		t.Fatalf("the recipe lists %d cooks, want 1", len(links))
@@ -171,6 +171,9 @@ func TestACooksPageSitsUnderItsRecipe(t *testing.T) {
 	p.wantBars(t, "Recipes", "true", "")
 	if href, text := backLink(t, p); href != chicken || text != "Chicken thighs with lemon" {
 		t.Errorf("the cook's back link is %q to %q, want the recipe in Rodier kitchen, %q", text, href, chicken)
+	}
+	if got := mainLink(t, p, "Wednesday 12 March 2025"); got != "/calendar?day=2025-03-12" {
+		t.Errorf("the date links to %q, want its day on the calendar", got)
 	}
 	if got := notes(t, p); got != "Add a note" {
 		t.Errorf("a cook with no notes says %q, want only an offer to add one", got)
@@ -204,9 +207,7 @@ func TestSavingTheSameCookFormTwiceMakesOneCookAndOneRecipe(t *testing.T) {
 	for range 2 {
 		p := b.post("/cooks/new", values)
 		p.wantAt(t, "/recipes")
-		if got, want := savedCookLink(t, p), "/spaces/self/cooks/"+values.Get("tid"); got != want {
-			t.Errorf("Cook saved links to %q, want %q", got, want)
-		}
+		b.get(savedCookLink(t, p)).wantAt(t, "/spaces/self/cooks/"+values.Get("tid"))
 	}
 	if rows := listed(t, b.get("/recipes")); len(rows) != 1 || !strings.Contains(rows[0], " Dal No link cooked once · ") {
 		t.Errorf("saving the form twice leaves %q on Recipes, want one dal, cooked once", rows)
@@ -328,7 +329,8 @@ func TestLogACookGoesBackWhereItWasOpened(t *testing.T) {
 		if _, to := b.unfollowed(http.MethodPost, "/cooks/new", values); to != tt.saved {
 			t.Errorf("from %s, Save goes to %q, want %q", tt.from, to, tt.saved)
 		}
-		if got, want := savedCookLink(t, b.get(tt.from)), "/spaces/"+tt.space+"/cooks/"+values.Get("tid"); got != want {
+		link := savedCookLink(t, b.get(tt.from))
+		if got, want := b.get(link).path, "/spaces/"+tt.space+"/cooks/"+values.Get("tid"); got != want {
 			t.Errorf("back on %s, Cook saved links to %q, want the new cook %q", tt.from, got, want)
 		}
 		if got := savedCookLink(t, b.get(tt.from)); got != "" {

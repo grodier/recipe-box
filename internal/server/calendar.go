@@ -44,7 +44,7 @@ func (s *Server) calendarHandler(w http.ResponseWriter, r *http.Request) {
 		selected = today
 	}
 	first, last := wholeWeeksOfMonth(selected)
-	cooksByDay, err := s.calendarCooksByDay(r.Context(), spaces, first, last)
+	cooksByDay, err := s.calendarCooksByDay(r.Context(), spaces, first, last, page.Address)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
@@ -65,7 +65,7 @@ func firstOfMonth(day time.Time) time.Time { return day.AddDate(0, 0, 1-day.Day(
 
 func daysAfterMonday(day time.Time) int { return (int(day.Weekday()) + 6) % 7 }
 
-func (s *Server) calendarCooksByDay(ctx context.Context, spaces []space.Space, first, last time.Time) (map[string][]calendarCook, error) {
+func (s *Server) calendarCooksByDay(ctx context.Context, spaces []space.Space, first, last time.Time, address string) (map[string][]calendarCook, error) {
 	cooks, err := s.cooks.ListForDays(ctx, spaceIDs(spaces), first, last)
 	if err != nil {
 		return nil, err
@@ -90,7 +90,7 @@ func (s *Server) calendarCooksByDay(ctx context.Context, spaces []space.Space, f
 	byDay := map[string][]calendarCook{}
 	for _, c := range cooks {
 		sp := spaceByID[c.SpaceID]
-		shown := calendarCook{Path: cookPath(sp.Key, c.TID), Title: c.RecipeTitle}
+		shown := calendarCook{Path: cookPathFrom(sp.Key, c.TID, address), Title: c.RecipeTitle}
 		shown.AverageStars, _ = averageStars(byCook[cookID{c.SpaceID, c.TID}])
 		if len(spaces) > 1 {
 			shown.SpaceName = sp.Name

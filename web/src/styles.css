@@ -51,6 +51,12 @@ h1 {
   text-wrap: balance;
 }
 
+h1 a {
+  display: inline-block;
+  padding-block: var(--space-xs);
+  margin-block: calc(-1 * var(--space-xs));
+}
+
 h2 {
   font-size: var(--text-lg);
 }

@@ -71,6 +71,17 @@ const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Pag
     open: openCook,
   },
   {
+    name: "cook-from-calendar",
+    status: 200,
+    loggedIn: true,
+    open: async (page) => {
+      await page.goto("/calendar?day=2026-12-14");
+      await page.getByRole("link", { name: /^Weeknight dal/ }).click();
+      await page.waitForURL("**/cooks/*");
+      await page.waitForLoadState("load");
+    },
+  },
+  {
     name: "note",
     status: 200,
     loggedIn: true,

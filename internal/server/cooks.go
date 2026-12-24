@@ -141,8 +141,9 @@ func (s *Server) logCookFormHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) redirectWithCookSaved(w http.ResponseWriter, r *http.Request, page logCookPage, date time.Time) {
-	s.sessions.Put(r.Context(), sessionSavedCookPath, cookPath(page.Space.Key, page.Form.TID))
-	http.Redirect(w, r, page.From.pathAfterSaving(date, page.Space.Key), http.StatusSeeOther)
+	landing := page.From.pathOnDay(date, page.Space.Key)
+	s.sessions.Put(r.Context(), sessionSavedCookPath, cookPathFrom(page.Space.Key, page.Form.TID, landing))
+	http.Redirect(w, r, landing, http.StatusSeeOther)
 }
 
 func (p *logCookPage) checkForm(now time.Time) (cook.Cook, *recipe.Recipe, *cook.Reaction) {
@@ -175,9 +176,10 @@ func (p *logCookPage) checkForm(now time.Time) (cook.Cook, *recipe.Recipe, *cook
 
 type cookPage struct {
 	appPage
-	Cook      cook.Cook
-	Date      string
-	Reactions cookReactions
+	Cook         cook.Cook
+	Day, Date    string
+	CalendarPath string
+	Reactions    cookReactions
 }
 
 type cookReactions struct {
@@ -197,7 +199,7 @@ func newCookReactions(reactions []cook.Reaction, yourID string) cookReactions {
 	return split
 }
 
-func (s *Server) newCookPage(r *http.Request, at navPlace) (cookPage, error) {
+func (s *Server) newCookPage(r *http.Request, from string, at navPlace) (cookPage, error) {
 	page := cookPage{appPage: s.newAppPage(r, at)}
 	id, err := tid.Parse(chi.URLParam(r, "tid"))
 	if err != nil {
@@ -208,13 +210,22 @@ func (s *Server) newCookPage(r *http.Request, at navPlace) (cookPage, error) {
 		return cookPage{}, err
 	}
 	reactions, err := s.cooks.ListReactions(r.Context(), []cook.Cook{page.Cook})
+	if err != nil {
+		return cookPage{}, err
+	}
 	page.Reactions = newCookReactions(reactions, page.Account.ID)
-	page.Date = page.Cook.Date.Format("Monday ") + shownDate(page.Cook.Date, s.now().UTC())
+	page.Day = shownDate(page.Cook.Date, s.now().UTC())
+	page.Date = page.Cook.Date.Format("Monday ") + page.Day
+	spaces, err := s.spaces.List(r.Context(), page.Account.ID)
+	if calendar, ok := fromCalendar(from, spaces); ok {
+		page.CalendarPath = calendar.pathOnDay(page.Cook.Date, page.Space.Key)
+		page.nav.link = navCalendar
+	}
 	return page, err
 }
 
 func (s *Server) cookHandler(w http.ResponseWriter, r *http.Request) {
-	page, err := s.newCookPage(r, pageUnder(navRecipes))
+	page, err := s.newCookPage(r, r.URL.Query().Get("from"), pageUnder(navRecipes))
 	if errors.Is(err, cook.ErrNotFound) {
 		http.NotFound(w, r)
 		return
