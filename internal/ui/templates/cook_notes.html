@@ -2,13 +2,13 @@
   {{- $notes := .Notes}}
   <ul class="notes">
     {{- if not .Reactions.Yours.Note}}
-    <li><a class="notes__add" href="/spaces/{{.Space.Key}}/cooks/{{.Cook.TID}}/note{{with .CalendarPath}}?from={{.}}{{end}}">Add a note</a></li>
+    <li><a class="notes__add" href="/spaces/{{.Space.Key}}/cooks/{{.Cook.TID}}/note{{with .From.Path}}?from={{.}}{{end}}">Add a note</a></li>
     {{- end}}
     {{- range $notes.First}}
     <li>
       <p class="typed">{{.Note}}</p>
       <p class="notes__by">{{.AuthorName}}
-        {{- if eq .AuthorID $.Account.ID}} (you) <a class="quiet-link" href="/spaces/{{$.Space.Key}}/cooks/{{$.Cook.TID}}/note{{with $.CalendarPath}}?from={{.}}{{end}}">Edit<span class="visually-hidden"> your note</span></a>{{end}}</p>
+        {{- if eq .AuthorID $.Account.ID}} (you) <a class="quiet-link" href="/spaces/{{$.Space.Key}}/cooks/{{$.Cook.TID}}/note{{with $.From.Path}}?from={{.}}{{end}}">Edit<span class="visually-hidden"> your note</span></a>{{end}}</p>
     </li>
     {{- end}}
   </ul>

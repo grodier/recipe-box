@@ -221,6 +221,9 @@ func TestACookOpenedFromTheCalendarGoesBackToItsDay(t *testing.T) {
 		if link := find(find(p.doc(t), tag("h1")), tag("a")); link != nil {
 			t.Errorf("the date links to %q as well as the back link", attr(link, "href"))
 		}
+		if got := mainLink(t, p, "Dal"); got != dal {
+			t.Errorf("the recipe's name links to %q, want the recipe %q", got, dal)
+		}
 
 		b.tapStar(t, opened, 4).wantBackToDay(t, day, calendar)
 
@@ -251,13 +254,12 @@ func TestACooksWayBackIsItsOwnDayAndNeverOffTheSite(t *testing.T) {
 	open := func(from string) page { return b.get(path + "?" + url.Values{"from": {from}}.Encode()) }
 
 	for from, calendar := range map[string]string{
-		"/calendar":                                 "/calendar?day=2025-12-14",
-		"/calendar?day=2026-12-01&view=week":        "/calendar?day=2025-12-14&view=week",
-		"/calendar?day=2025-12-14&space=" + kitchen: "/calendar?day=2025-12-14",
+		"/calendar":                          "/calendar?day=2025-12-14",
+		"/calendar?day=2026-12-01&view=week": "/calendar?day=2025-12-14&view=week",
 	} {
 		open(from).wantBackToDay(t, "14 December 2025", calendar)
 	}
-	for _, from := range []string{"", dal, "/recipes", "https://example.com/calendar", "//example.com/calendar?day=2025-12-14", "/calendar?space=someone"} {
+	for _, from := range []string{"", dal, "/recipes", "https://example.com/calendar", "//example.com/calendar?day=2025-12-14", "/calendar?space=someone", "/calendar?space=" + kitchen} {
 		p := open(from)
 		p.wantBars(t, "Recipes", "true", "")
 		if href, text := backLink(t, p); href != dal || text != "Dal" {

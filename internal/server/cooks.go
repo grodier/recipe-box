@@ -176,11 +176,13 @@ func (p *logCookPage) checkForm(now time.Time) (cook.Cook, *recipe.Recipe, *cook
 
 type cookPage struct {
 	appPage
-	Cook         cook.Cook
-	Day, Date    string
-	CalendarPath string
-	Reactions    cookReactions
+	From      fromPage
+	Cook      cook.Cook
+	Date      string
+	Reactions cookReactions
 }
+
+func (p cookPage) Path() string { return cookPathFrom(p.Space.Key, p.Cook.TID, p.From.Path) }
 
 type cookReactions struct {
 	Yours  cook.Reaction
@@ -214,14 +216,13 @@ func (s *Server) newCookPage(r *http.Request, from string, at navPlace) (cookPag
 		return cookPage{}, err
 	}
 	page.Reactions = newCookReactions(reactions, page.Account.ID)
-	page.Day = shownDate(page.Cook.Date, s.now().UTC())
-	page.Date = page.Cook.Date.Format("Monday ") + page.Day
-	spaces, err := s.spaces.List(r.Context(), page.Account.ID)
-	if calendar, ok := fromCalendar(from, spaces); ok {
-		page.CalendarPath = calendar.pathOnDay(page.Cook.Date, page.Space.Key)
+	day := shownDate(page.Cook.Date, s.now().UTC())
+	page.Date = page.Cook.Date.Format("Monday ") + day
+	if calendar, ok := fromCalendar(from, []space.Space{page.Space}); ok {
+		page.From = fromPage{Path: calendar.pathOnDay(page.Cook.Date, page.Space.Key), Name: day}
 		page.nav.link = navCalendar
 	}
-	return page, err
+	return page, nil
 }
 
 func (s *Server) cookHandler(w http.ResponseWriter, r *http.Request) {

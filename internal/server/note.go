@@ -89,7 +89,7 @@ func (s *Server) noteFormHandler(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	http.Redirect(w, r, cookPathFrom(page.Space.Key, page.Cook.TID, page.CalendarPath), http.StatusSeeOther)
+	http.Redirect(w, r, page.Path(), http.StatusSeeOther)
 }
 
 func checkNote(v *validator.Validator, note string) {

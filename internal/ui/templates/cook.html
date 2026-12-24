@@ -6,14 +6,14 @@
 <body class="page--app">
   {{template "topbar" .}}
   <main>
-    {{- if .CalendarPath}}
-    <p><a class="back" href="{{.CalendarPath}}"><span class="back__name">{{.Day}}</span></a></p>
+    {{- if .From.Path}}
+    <p><a class="back" href="{{.From.Path}}"><span class="back__name">{{.From.Name}}</span></a></p>
     <h1>{{.Date}}</h1>
     {{- else}}
     <p><a class="back" href="/spaces/{{.Space.Key}}/recipes/{{.Cook.RecipeTID}}"><span class="back__name">{{.Cook.RecipeTitle}}</span></a></p>
     <h1><a href="/calendar?day={{.Cook.Date.Format "2006-01-02"}}">{{.Date}}</a></h1>
     {{- end}}
-    <p class="byline">{{.Cook.RecipeTitle}} · {{.Space.Name}}</p>
+    <p class="byline">{{if .From.Path}}<a href="/spaces/{{.Space.Key}}/recipes/{{.Cook.RecipeTID}}">{{.Cook.RecipeTitle}}</a>{{else}}{{.Cook.RecipeTitle}}{{end}} · {{.Space.Name}}</p>
     {{template "cook-stars" .}}
     <h2 class="section-label">Notes</h2>
     <div class="plate">
