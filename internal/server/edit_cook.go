@@ -9,6 +9,8 @@ import (
 	"github.com/grodier/recipe-box/internal/validator"
 )
 
+var errNotYourCook = errors.New("the cook is someone else's")
+
 type editCookForm struct {
 	Date string
 	validator.Validator
@@ -25,7 +27,7 @@ func (s *Server) newEditCookPage(r *http.Request, from string) (editCookPage, er
 		return editCookPage{}, err
 	}
 	if page.Cook.AuthorID != page.Account.ID {
-		return editCookPage{}, cook.ErrNotYourCook
+		return editCookPage{}, errNotYourCook
 	}
 	return editCookPage{cookPage: page, Form: editCookForm{Date: page.Cook.Date.Format(time.DateOnly)}}, nil
 }
@@ -34,7 +36,7 @@ func (s *Server) editCookError(w http.ResponseWriter, r *http.Request, err error
 	switch {
 	case errors.Is(err, cook.ErrNotFound):
 		http.NotFound(w, r)
-	case errors.Is(err, cook.ErrNotYourCook):
+	case errors.Is(err, errNotYourCook):
 		http.Error(w, "You can only edit a cook you logged.", http.StatusForbidden)
 	default:
 		s.serverError(w, r, err)

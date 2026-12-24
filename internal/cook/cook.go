@@ -32,6 +32,5 @@ var (
 	ErrNotFound     = errors.New("cook not found")
 	ErrDuplicateTID = errors.New("duplicate cook TID")
 
-	ErrNotYourCook     = errors.New("the cook is someone else's")
 	ErrNotYourReaction = errors.New("the reaction is someone else's, or on another cook")
 )

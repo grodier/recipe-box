@@ -88,7 +88,7 @@ const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Pag
     loggedIn: true,
     open: async (page) => {
       await openEditCook(page);
-      await submitOpenForm(page, { date: "" });
+      await submit(page, page.url(), { date: "" });
     },
   },
   {
@@ -223,10 +223,6 @@ function signUp(page: Page, email: string) {
 
 async function submit(page: Page, path: string, fields: Record<string, string>) {
   await page.goto(path);
-  await submitOpenForm(page, fields);
-}
-
-async function submitOpenForm(page: Page, fields: Record<string, string>) {
   for (const [name, value] of Object.entries(fields)) {
     await page.locator(`input[name="${name}"]`).fill(value);
   }

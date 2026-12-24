@@ -226,6 +226,14 @@ func byline(t *testing.T, p page) string {
 // lacks the list.
 func listAfter(t *testing.T, p page, heading string) *xhtml.Node {
 	t.Helper()
+	if n := elementAfter(t, p, heading); n != nil && n.Data == "ul" {
+		return n
+	}
+	return nil
+}
+
+func elementAfter(t *testing.T, p page, heading string) *xhtml.Node {
+	t.Helper()
 	h := find(p.doc(t), func(n *xhtml.Node) bool {
 		return n.Data == "h2" && strings.TrimSpace(textOf(n)) == heading
 	})
@@ -234,10 +242,7 @@ func listAfter(t *testing.T, p page, heading string) *xhtml.Node {
 	}
 	for n := h.NextSibling; n != nil; n = n.NextSibling {
 		if n.Type == xhtml.ElementNode {
-			if n.Data == "ul" {
-				return n
-			}
-			return nil
+			return n
 		}
 	}
 	return nil
