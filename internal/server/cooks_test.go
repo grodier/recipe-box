@@ -172,6 +172,9 @@ func TestACookOpenedFromItsRecipeGoesBackToItAndItsDateOpensTheCalendar(t *testi
 	if href, text := backLink(t, p); href != chicken || text != "Chicken thighs with lemon" {
 		t.Errorf("the cook's back link is %q to %q, want the recipe in Rodier kitchen, %q", text, href, chicken)
 	}
+	if links := findAll(p.doc(t), linkTo(chicken)); len(links) != 1 {
+		t.Errorf("the cook links to its recipe %d times, want only the back link", len(links))
+	}
 	if got := mainLink(t, p, "Wednesday 12 March 2025"); got != "/calendar?day=2025-03-12" {
 		t.Errorf("the date links to %q, want its day on the calendar", got)
 	}

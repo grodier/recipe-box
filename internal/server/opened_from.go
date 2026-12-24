@@ -104,7 +104,7 @@ func (s *Server) findFromPage(ctx context.Context, from string, spaces []space.S
 			}
 			page := fromPage{Path: address, Name: "Cook", nav: navRecipes, space: sp}
 			query, _ := url.ParseQuery(rawQuery)
-			if calendar, ok := fromCalendar(query.Get("from"), spaces); ok {
+			if calendar, ok := fromCalendar(query.Get("from"), []space.Space{sp}); ok {
 				page.Path, page.nav = cookPathFrom(sp.Key, id, calendar.Path), navCalendar
 			}
 			return page, err

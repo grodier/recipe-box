@@ -6,7 +6,7 @@
 <body class="page--app">
   {{template "topbar" .}}
   <main>
-    <p><a class="back" href="{{.Path}}"><span class="back__name">{{.Date}}</span></a></p>
+    <p><a class="back" href="{{.CookPath}}"><span class="back__name">{{.Date}}</span></a></p>
     <h1>Your note</h1>
     <p class="byline">{{.Cook.RecipeTitle}}</p>
     <form class="plate form" action="/spaces/{{.Space.Key}}/cooks/{{.Cook.TID}}/note" method="post" novalidate>
@@ -25,7 +25,7 @@
       </div>
       <p class="actions">
         <button class="btn" type="submit">Save</button>
-        <a class="btn btn--secondary" href="{{.Path}}">Cancel</a>
+        <a class="btn btn--secondary" href="{{.CookPath}}">Cancel</a>
       </p>
     </form>
   </main>

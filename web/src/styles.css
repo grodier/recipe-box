@@ -87,6 +87,10 @@ a:hover {
   overflow-wrap: anywhere;
 }
 
+.byline a {
+  padding-block: 0.6875rem;
+}
+
 .byline time {
   white-space: nowrap;
 }

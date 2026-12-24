@@ -182,7 +182,7 @@ type cookPage struct {
 	Reactions cookReactions
 }
 
-func (p cookPage) Path() string { return cookPathFrom(p.Space.Key, p.Cook.TID, p.From.Path) }
+func (p cookPage) CookPath() string { return cookPathFrom(p.Space.Key, p.Cook.TID, p.From.Path) }
 
 type cookReactions struct {
 	Yours  cook.Reaction
@@ -219,7 +219,8 @@ func (s *Server) newCookPage(r *http.Request, from string, at navPlace) (cookPag
 	day := shownDate(page.Cook.Date, s.now().UTC())
 	page.Date = page.Cook.Date.Format("Monday ") + day
 	if calendar, ok := fromCalendar(from, []space.Space{page.Space}); ok {
-		page.From = fromPage{Path: calendar.pathOnDay(page.Cook.Date, page.Space.Key), Name: day}
+		page.From = calendar
+		page.From.Path, page.From.Name = calendar.pathOnDay(page.Cook.Date, page.Space.Key), day
 		page.nav.link = navCalendar
 	}
 	return page, nil
