@@ -124,7 +124,7 @@ a:hover {
   padding: var(--space-xl) var(--space-l);
 }
 
-.parts section {
+.parts > section {
   margin-top: var(--space-2xl);
 }
 
@@ -1104,7 +1104,6 @@ input[type="checkbox"]:checked {
   width: fit-content;
   max-width: 100%;
   box-sizing: border-box;
-  margin: 0;
   padding: 3px;
   overflow-x: auto;
   border-radius: var(--radius-pill);
@@ -1426,7 +1425,7 @@ details:not([open]) > summary .when-open {
   border-bottom: 2px dashed var(--line);
 }
 
-/* However long the month's name, the arrows stay put, so you can tap one again and again. */
+/* However long the heading, the arrows stay put, so you can tap one again and again. */
 .calendar-head {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
