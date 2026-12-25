@@ -165,6 +165,62 @@ func TestSavingACooksDateLeavesOtherCooksAlone(t *testing.T) {
 	}
 }
 
+func TestDeletingACookTakesItsReactionsAndNothingElse(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	db := psqltest.NewDB(t)
+	store := &CookStore{DB: db}
+	george, personal := newMember(t, "George")
+	alex, _ := newMember(t, "Alex")
+	kitchen, _ := psqltest.NewSharedSpace(t, db, "Rodier kitchen", george, alex)
+	dal, deleted, other := tid.New(), tid.New(), tid.New()
+	cooks := []struct {
+		name, spaceID string
+		id            tid.TID
+		people        []string
+		kept          bool
+	}{
+		{"the deleted cook", kitchen, deleted, []string{george, alex}, false},
+		{"another cook of its recipe", kitchen, other, []string{george, alex}, true},
+		{"a cook with its TID in another space", personal.ID, deleted, []string{george}, true},
+	}
+	for _, spaceID := range []string{kitchen, personal.ID} {
+		if err := (&RecipeStore{DB: db}).Create(ctx, recipe.Recipe{SpaceID: spaceID, TID: dal, AuthorID: george, Title: "Dal"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, c := range cooks {
+		if err := store.Create(ctx, cook.Cook{SpaceID: c.spaceID, TID: c.id, AuthorID: george, RecipeTID: dal, Date: december(14)}, nil, nil); err != nil {
+			t.Fatal(err)
+		}
+		for _, person := range c.people {
+			if err := store.SaveStars(ctx, cook.Reaction{SpaceID: c.spaceID, TID: tid.New(), AuthorID: person, CookTID: c.id, Stars: 4}); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+
+	if err := store.Delete(ctx, kitchen, deleted); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range cooks {
+		_, err := store.Get(ctx, c.spaceID, c.id)
+		if c.kept && err != nil || !c.kept && !errors.Is(err, cook.ErrNotFound) {
+			t.Errorf("%s: Get() error = %v, want it kept: %t", c.name, err, c.kept)
+		}
+		want := 0
+		if c.kept {
+			want = len(c.people)
+		}
+		if got, err := store.ListReactions(ctx, []cook.Cook{{SpaceID: c.spaceID, TID: c.id}}); err != nil || len(got) != want {
+			t.Errorf("%s has %d reactions, %v, want %d", c.name, len(got), err, want)
+		}
+	}
+	if _, err := (&RecipeStore{DB: db}).Get(ctx, kitchen, dal); err != nil {
+		t.Errorf("the deleted cook's recipe: Get() error = %v, want it kept", err)
+	}
+}
+
 func TestCookStoreSavesACookAndItsNewRecipeOnce(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()

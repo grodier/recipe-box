@@ -15,17 +15,6 @@ type editCookPage struct {
 	Form editCookForm
 }
 
-func (s *Server) ownCookPage(r *http.Request, from string) (cookPage, error) {
-	page, err := s.newCookPage(r, from, formUnder(navRecipes))
-	if err != nil {
-		return cookPage{}, err
-	}
-	if page.Cook.AuthorID != page.Account.ID {
-		return cookPage{}, errNotYourCook
-	}
-	return page, nil
-}
-
 func (s *Server) editCookHandler(w http.ResponseWriter, r *http.Request) {
 	page, err := s.ownCookPage(r, r.URL.Query().Get("from"))
 	if err != nil {

@@ -189,6 +189,10 @@ type cookPage struct {
 
 func (p cookPage) CookPath() string { return cookPathFrom(p.Space.Key, p.Cook.TID, p.From.Path) }
 
+func (p cookPage) EditPath() string {
+	return withFrom(cookPath(p.Space.Key, p.Cook.TID)+"/edit", p.From.Path)
+}
+
 type cookReactions struct {
 	Yours  cook.Reaction
 	Others []cook.Reaction
@@ -233,12 +237,23 @@ func (s *Server) newCookPage(r *http.Request, from string, at navPlace) (cookPag
 
 var errNotYourCook = errors.New("the cook is someone else's")
 
+func (s *Server) ownCookPage(r *http.Request, from string) (cookPage, error) {
+	page, err := s.newCookPage(r, from, formUnder(navRecipes))
+	if err != nil {
+		return cookPage{}, err
+	}
+	if page.Cook.AuthorID != page.Account.ID {
+		return cookPage{}, errNotYourCook
+	}
+	return page, nil
+}
+
 func (s *Server) cookError(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, cook.ErrNotFound):
 		http.NotFound(w, r)
 	case errors.Is(err, errNotYourCook):
-		http.Error(w, "You can only edit a cook you logged.", http.StatusForbidden)
+		http.Error(w, "You can only edit or delete a cook you logged.", http.StatusForbidden)
 	case errors.Is(err, cook.ErrNotYourReaction):
 		http.Error(w, "You can only change your own note.", http.StatusForbidden)
 	default:

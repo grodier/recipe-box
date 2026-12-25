@@ -92,6 +92,15 @@ const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Pag
     },
   },
   {
+    name: "delete-cook",
+    status: 200,
+    loggedIn: true,
+    open: async (page) => {
+      await openCook(page);
+      await page.goto(`${page.url()}/delete`);
+    },
+  },
+  {
     name: "note",
     status: 200,
     loggedIn: true,

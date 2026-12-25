@@ -25,6 +25,7 @@
         <a class="btn btn--secondary" href="{{.CookPath}}">Cancel</a>
       </p>
     </form>
+    <p><a class="btn btn--delete" href="/spaces/{{.Space.Key}}/cooks/{{.Cook.TID}}/delete{{with .From.Path}}?from={{.}}{{end}}">Delete cook</a></p>
   </main>
   {{template "tabbar" .}}
 </body>

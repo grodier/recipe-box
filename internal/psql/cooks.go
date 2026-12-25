@@ -111,6 +111,19 @@ func (s *CookStore) SaveDate(ctx context.Context, spaceID string, id tid.TID, da
 	return nil
 }
 
+func (s *CookStore) Delete(ctx context.Context, spaceID string, id tid.TID) error {
+	_, err := s.DB.ExecContext(ctx, `
+		WITH its_reactions AS (
+			DELETE FROM reactions WHERE space_id = $1 AND cook_tid = $2
+		)
+		DELETE FROM cooks WHERE space_id = $1 AND tid = $2`,
+		spaceID, id)
+	if err != nil {
+		return fmt.Errorf("delete cook: %w", err)
+	}
+	return nil
+}
+
 // SaveStars leaves the author's note alone, and 0 clears their stars.
 func (s *CookStore) SaveStars(ctx context.Context, r cook.Reaction) error {
 	if r.Stars == 0 {
