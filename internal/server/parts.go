@@ -41,7 +41,7 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 		CookForm                  cookForm
 		CookPage, ClubCookPage    cookPage
 		CookRows                  []cookRow
-		Month                     calendarMonth
+		Calendar                  calendarPage
 		FutureDay                 calendarDay
 		Photos                    []template.URL
 	}{
@@ -66,7 +66,7 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 			{Path: "/dev/parts", Date: "2 March", Reactions: clubReactions},
 			{Path: "/dev/parts", Date: "24 February"},
 		},
-		Month:     month,
+		Calendar:  calendarPage{appPage: appPage{Address: "/dev/parts"}, View: "week", Month: month},
 		FutureDay: calendarDay{Date: today.AddDate(0, 0, 1), Future: true},
 		// Why: drawn inline, so no sample image ships with the app.
 		Photos: []template.URL{

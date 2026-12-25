@@ -1447,13 +1447,18 @@ details:not([open]) > summary .when-open {
   padding: 0 var(--space-m);
 }
 
+.month-head .filter {
+  margin: 0;
+}
+
 .calendar {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-l);
 }
 
-.month {
+.month,
+.week {
   margin-inline: calc(-1 * var(--space-s));
   overflow: hidden;
   border-radius: var(--radius-photo);
@@ -1499,7 +1504,8 @@ details:not([open]) > summary .when-open {
 }
 
 .day--future,
-.day--outside {
+.day--outside,
+.week-day--future .week-day__date {
   color: var(--muted);
   font-weight: 500;
 }
@@ -1537,7 +1543,7 @@ details:not([open]) > summary .when-open {
   font-size: var(--text-sm);
 }
 
-.day[aria-current="date"] .day__number {
+:is(.day, .week-day__date)[aria-current="date"] .day__number {
   background: var(--text);
   color: var(--surface);
   outline: 2px solid transparent; /* High-contrast mode drops the ink circle and shows this instead. */
@@ -1565,7 +1571,90 @@ details:not([open]) > summary .when-open {
   display: none;
 }
 
+.week {
+  margin-block: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.week-day {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr) var(--tap);
+  gap: var(--space-s);
+  padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-s);
+}
+
+.week-day + .week-day {
+  border-top: 1px solid var(--line);
+}
+
+.week-day--selected {
+  background: var(--success-soft);
+}
+
+.week-day__date {
+  display: grid;
+  align-content: center;
+  align-self: start;
+  justify-items: center;
+  min-height: var(--tap);
+  color: var(--text);
+  font-family: var(--font-round);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 1.1;
+  text-decoration: none;
+}
+
+.week-day__date .day__number {
+  font-size: var(--text-md);
+  font-weight: 800;
+}
+
+.week-day__cooks {
+  padding: 0;
+}
+
+.week-day__cooks > li + li {
+  border-top: 1px solid var(--line);
+}
+
+.week-day__cooks .cook-row {
+  gap: 0;
+  padding: var(--space-xs) 0;
+}
+
+.week-day__none {
+  align-self: center;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.week-day__log {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  border-radius: var(--radius-pill);
+  color: var(--link);
+}
+
+.week-day__log:hover {
+  background: var(--accent-soft);
+}
+
+@media (max-width: 63.9375rem) {
+  .computer-only {
+    display: none;
+  }
+}
+
 @media (min-width: 64rem) {
+  .phone-only {
+    display: none;
+  }
+
   .page--calendar {
     --measure: 76rem;
     --gutter: var(--space-2xl);
@@ -1593,7 +1682,8 @@ details:not([open]) > summary .when-open {
     gap: var(--space-xl);
   }
 
-  .month {
+  .month,
+  .week {
     margin-inline: 0;
   }
 

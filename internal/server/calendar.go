@@ -12,12 +12,19 @@ import (
 
 type calendarPage struct {
 	appPage
+	View  string
 	Month calendarMonth
 }
 
 type calendarMonth struct {
 	Weeks          [][]calendarDay
 	SelectedDay    calendarDay
+	SelectedWeek   calendarWeek
+	Previous, Next time.Time
+}
+
+type calendarWeek struct {
+	Days           []calendarDay
 	Previous, Next time.Time
 }
 
@@ -51,6 +58,7 @@ func (s *Server) calendarHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	s.render(w, r, http.StatusOK, "calendar.html", calendarPage{
 		appPage: page,
+		View:    r.URL.Query().Get("view"),
 		Month:   newCalendarMonth(selected, today, cooksByDay),
 	})
 }
@@ -121,6 +129,7 @@ func newCalendarMonth(selected, today time.Time, cooksByDay map[string][]calenda
 			}
 			if week[i].Selected {
 				month.SelectedDay = week[i]
+				month.SelectedWeek = calendarWeek{Days: week, Previous: date.AddDate(0, 0, -7), Next: date.AddDate(0, 0, 7)}
 			}
 		}
 		month.Weeks = append(month.Weeks, week)
@@ -133,6 +142,14 @@ func dayToOpen(first, today time.Time) time.Time {
 		return today
 	}
 	return first
+}
+
+func (w calendarWeek) Name() string {
+	monday, sunday := w.Days[0].Date, w.Days[6].Date
+	if monday.Month() == sunday.Month() {
+		return monday.Format("2") + "–" + sunday.Format("2 January")
+	}
+	return monday.Format("2 Jan") + " – " + sunday.Format("2 Jan")
 }
 
 type cooksInCell struct{ Shown, More []calendarCook }
