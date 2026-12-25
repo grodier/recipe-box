@@ -1578,9 +1578,9 @@ details:not([open]) > summary .when-open {
 
 .week-day {
   display: grid;
-  grid-template-columns: 2.75rem minmax(0, 1fr) var(--tap);
+  grid-template-columns: 2.75rem minmax(0, 1fr) auto;
   gap: var(--space-s);
-  padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-s);
+  padding: var(--space-xs) var(--space-l) var(--space-xs) var(--space-s);
 }
 
 .week-day + .week-day {
@@ -1597,6 +1597,7 @@ details:not([open]) > summary .when-open {
   align-self: start;
   justify-items: center;
   min-height: var(--tap);
+  margin-block: 3px -3px; /* Centres the date by its text, without a taller row. */
   color: var(--text);
   font-family: var(--font-round);
   font-size: var(--text-xs);
@@ -1610,6 +1611,7 @@ details:not([open]) > summary .when-open {
 }
 
 .week-day__cooks {
+  grid-column: 2 / -1;
   padding: 0;
 }
 
@@ -1630,16 +1632,23 @@ details:not([open]) > summary .when-open {
 }
 
 .week-day__log {
-  display: grid;
-  place-items: center;
-  width: var(--tap);
-  height: var(--tap);
-  border-radius: var(--radius-pill);
+  display: flex;
+  align-items: center;
+  min-width: var(--tap);
+  min-height: var(--tap);
   color: var(--link);
+  font-family: var(--font-round);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.week-day :is(.week-day__log, .rows__new) {
+  gap: var(--space-xs);
+  font-size: var(--text-sm);
 }
 
 .week-day__log:hover {
-  background: var(--accent-soft);
+  text-decoration: underline;
 }
 
 @media (max-width: 63.9375rem) {

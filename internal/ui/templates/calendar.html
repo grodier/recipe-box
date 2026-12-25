@@ -109,12 +109,15 @@
           {{- range .Cooks}}
           <li>{{template "calendar-cook" .}}</li>
           {{- end}}
+          {{- if not .Future}}
+          <li><a class="rows__new" href="/cooks/new?date={{.Date.Format "2006-01-02"}}&amp;from={{$.Address}}" aria-label="Log another cook on {{.Date.Format "Monday 2 January"}}">{{template "icon-plus"}}Log another cook</a></li>
+          {{- end}}
         </ul>
         {{- else}}
         <p class="week-day__none">Nothing logged.</p>
-        {{- end}}
         {{- if not .Future}}
-        <a class="week-day__log" href="/cooks/new?date={{.Date.Format "2006-01-02"}}&amp;from={{$.Address}}" aria-label="Log a cook on {{.Date.Format "Monday 2 January"}}">{{template "icon-plus"}}</a>
+        <a class="week-day__log" href="/cooks/new?date={{.Date.Format "2006-01-02"}}&amp;from={{$.Address}}" aria-label="Log a cook on {{.Date.Format "Monday 2 January"}}">{{template "icon-plus"}}Log</a>
+        {{- end}}
         {{- end}}
       </li>
       {{- end}}

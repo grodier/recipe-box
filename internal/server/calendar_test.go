@@ -218,8 +218,8 @@ func TestCalendarWeekListsEachDaysCooksAndTheArrowsKeepTheWeekday(t *testing.T) 
 	george.logCook(t, george.postRecipe(t, "self", "Pancakes", ""), on("2026-12-21", "0"))
 
 	want := []string{
-		"Mon 14 Soup Rodier kitchen 4.5 stars Dal Personal", "Tue 15 Nothing logged.", "Wed 16 Nothing logged.", "Thu 17 Nothing logged.",
-		"Fri 18 Nothing logged.", "Sat 19 Nothing logged.", "Sun 20 Noodles Personal 3 stars",
+		"Mon 14 Soup Rodier kitchen 4.5 stars Dal Personal Log another cook", "Tue 15 Nothing logged. Log", "Wed 16 Nothing logged. Log", "Thu 17 Nothing logged. Log",
+		"Fri 18 Nothing logged. Log", "Sat 19 Nothing logged. Log", "Sun 20 Noodles Personal 3 stars Log another cook",
 	}
 	p := george.get("/calendar?day=2026-12-16&view=week")
 	if got := listedInWeek(t, p, "14–20 December"); !slices.Equal(got, want) {
@@ -258,8 +258,8 @@ func TestCalendarWeekAcrossTwoMonthsNamesBoth(t *testing.T) {
 	b := signedUpAt(t, "2027-01-10T12:00:00Z")
 	b.logCook(t, b.postRecipe(t, "self", "Dal", ""), url.Values{"date": {"2027-01-03"}})
 	want := []string{
-		"Mon 28 Nothing logged.", "Tue 29 Nothing logged.", "Wed 30 Nothing logged.", "Thu 31 Nothing logged.",
-		"Fri 1 Nothing logged.", "Sat 2 Nothing logged.", "Sun 3 Dal",
+		"Mon 28 Nothing logged. Log", "Tue 29 Nothing logged. Log", "Wed 30 Nothing logged. Log", "Thu 31 Nothing logged. Log",
+		"Fri 1 Nothing logged. Log", "Sat 2 Nothing logged. Log", "Sun 3 Dal Log another cook",
 	}
 	for _, day := range []string{"2026-12-31", "2027-01-01"} {
 		p := b.get("/calendar?view=week&day=" + day)
@@ -271,23 +271,29 @@ func TestCalendarWeekAcrossTwoMonthsNamesBoth(t *testing.T) {
 
 func TestCalendarWeekLogsACookOnAnyDayButAFutureOne(t *testing.T) {
 	b := signedUpAt(t, "2026-12-23T12:00:00Z")
+	recipe := b.postRecipe(t, "self", "Dal", "")
+	for _, date := range []string{"2026-12-21", "2026-12-24"} {
+		b.logCook(t, recipe, url.Values{"date": {date}})
+	}
 	week := b.get("/calendar?day=2026-12-21&view=week")
-	var days []string
+	var logs []string
 	for _, a := range findAll(find(week.doc(t), tag("main")), tag("a")) {
-		if day, ok := strings.CutPrefix(attr(a, "aria-label"), "Log a cook on "); ok {
-			days = append(days, day)
+		if label := attr(a, "aria-label"); strings.HasPrefix(label, "Log ") {
+			logs = append(logs, label)
 		}
 	}
-	if want := []string{"Monday 21 December", "Tuesday 22 December", "Wednesday 23 December"}; !slices.Equal(days, want) {
-		t.Errorf("the days with a + are %q, want %q", days, want)
+	if want := []string{"Log another cook on Monday 21 December", "Log a cook on Tuesday 22 December", "Log a cook on Wednesday 23 December"}; !slices.Equal(logs, want) {
+		t.Fatalf("the week offers %q, want %q", logs, want)
 	}
 
-	form := b.get(mainLink(t, week, "Log a cook on Tuesday 22 December"))
-	if got := form.formValue(t, "date"); got != "2026-12-22" {
-		t.Errorf("the form starts on %q, want the 22nd", got)
-	}
-	if _, to := b.unfollowed(http.MethodPost, "/cooks/new", with(form.filled(t), url.Values{"title": {"Dal"}})); to != "/calendar?day=2026-12-22&view=week" {
-		t.Errorf("Save goes to %q, want the 22nd in its week", to)
+	for name, date := range map[string]string{logs[0]: "2026-12-21", logs[1]: "2026-12-22"} {
+		form := b.get(mainLink(t, week, name))
+		if got := form.formValue(t, "date"); got != date {
+			t.Errorf("%s starts on %q, want %s", name, got, date)
+		}
+		if _, to := b.unfollowed(http.MethodPost, "/cooks/new", with(form.filled(t), url.Values{"title": {"Soup"}})); to != "/calendar?day="+date+"&view=week" {
+			t.Errorf("Save from %s goes to %q, want that day in its week", name, to)
+		}
 	}
 }
 
