@@ -31,10 +31,14 @@ func cookPath(key string, id tid.TID) string {
 }
 
 func cookPathFrom(key string, id tid.TID, from string) string {
+	return withFrom(cookPath(key, id), from)
+}
+
+func withFrom(path, from string) string {
 	if from == "" {
-		return cookPath(key, id)
+		return path
 	}
-	return cookPath(key, id) + "?from=" + url.QueryEscape(from)
+	return path + "?from=" + url.QueryEscape(from)
 }
 
 func recipePath(key string, id tid.TID) string {

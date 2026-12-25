@@ -48,6 +48,8 @@ func (s *Server) Handler() http.Handler {
 				r.Get("/cooks/{tid}", s.cookHandler)
 				r.Get("/cooks/{tid}/edit", s.editCookHandler)
 				r.Post("/cooks/{tid}/edit", s.editCookFormHandler)
+				r.Get("/cooks/{tid}/delete", s.deleteCookHandler)
+				r.Post("/cooks/{tid}/delete", s.deleteCookFormHandler)
 				r.Post("/cooks/{tid}/stars", s.starsFormHandler)
 				r.Get("/cooks/{tid}/note", s.noteHandler)
 				r.Post("/cooks/{tid}/note", s.noteFormHandler)

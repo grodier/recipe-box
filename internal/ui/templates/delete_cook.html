@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  {{template "head" (printf "Delete cook, %s" .Cook.RecipeTitle)}}
+</head>
+<body class="page--app">
+  {{template "topbar" .}}
+  <main>
+    <p><a class="back" href="{{.EditPath}}">Edit cook</a></p>
+    <h1>Delete this cook?</h1>
+    <p class="byline">{{.Cook.RecipeTitle}} · {{.Date}}</p>
+    <form class="plate form form--tight" action="/spaces/{{.Space.Key}}/cooks/{{.Cook.TID}}/delete" method="post">
+      {{with .From.Path}}<input type="hidden" name="from" value="{{.}}" />{{end}}
+      <input type="hidden" name="recipe" value="{{.Cook.RecipeTID}}" />
+      {{with .Reactions.OthersStarsAndNotes}}<p>This also removes {{.}}.</p>{{end}}
+      <p class="actions">
+        <button class="btn btn--delete" type="submit">Delete</button>
+        <a class="btn btn--secondary" href="{{.EditPath}}">Cancel</a>
+      </p>
+    </form>
+  </main>
+  {{template "tabbar" .}}
+</body>
+</html>

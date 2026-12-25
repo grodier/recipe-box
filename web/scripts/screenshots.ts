@@ -92,6 +92,17 @@ const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Pag
     },
   },
   {
+    name: "delete-cook",
+    status: 200,
+    loggedIn: true,
+    open: async (page) => {
+      await openEditCook(page);
+      await page.getByRole("link", { name: "Delete cook" }).click();
+      await page.waitForURL("**/delete");
+      await page.waitForLoadState("load");
+    },
+  },
+  {
     name: "note",
     status: 200,
     loggedIn: true,
