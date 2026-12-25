@@ -194,6 +194,109 @@ func TestLogACookOnACalendarDayStartsOnItAndReturnsToIt(t *testing.T) {
 	}
 }
 
+func listedInWeek(t *testing.T, p page, week string) (days []string) {
+	t.Helper()
+	list := listAfter(t, p, week)
+	if list == nil {
+		t.Fatalf("%s doesn't list the week %s:\n%s", p.path, week, p.body)
+	}
+	for day := range list.ChildNodes() {
+		if day.Type == xhtml.ElementNode {
+			days = append(days, screenReaderText(day))
+		}
+	}
+	return days
+}
+
+func TestCalendarWeekListsEachDaysCooksAndTheArrowsKeepTheWeekday(t *testing.T) {
+	george, alex, kitchen := georgeAndAlex(t)
+	on := func(date, stars string) url.Values { return url.Values{"date": {date}, "stars": {stars}} }
+	soup := alex.logCook(t, alex.postRecipe(t, kitchen, "Soup", ""), on("2026-12-14", "4"))
+	george.tapStar(t, soup, 5)
+	george.logCook(t, george.postRecipe(t, "self", "Dal", ""), on("2026-12-14", "0"))
+	george.logCook(t, george.postRecipe(t, "self", "Noodles", ""), on("2026-12-20", "3"))
+	george.logCook(t, george.postRecipe(t, "self", "Pancakes", ""), on("2026-12-21", "0"))
+
+	want := []string{
+		"Mon 14 Soup Rodier kitchen 4.5 stars Dal Personal Log another cook", "Tue 15 Nothing logged. Log", "Wed 16 Nothing logged. Log", "Thu 17 Nothing logged. Log",
+		"Fri 18 Nothing logged. Log", "Sat 19 Nothing logged. Log", "Sun 20 Noodles Personal 3 stars Log another cook",
+	}
+	p := george.get("/calendar?day=2026-12-16&view=week")
+	if got := listedInWeek(t, p, "14–20 December"); !slices.Equal(got, want) {
+		t.Errorf("the week lists %q, want %q", got, want)
+	}
+	if got := screenReaderText(find(p.doc(t), tag("h1"))); got != "14–20 December" {
+		t.Errorf("the week's heading is %q, want 14–20 December", got)
+	}
+	for name, want := range map[string]string{
+		"Previous week": "/calendar?day=2026-12-09&view=week",
+		"Next week":     "/calendar?day=2026-12-23&view=week",
+		"Today":         "/calendar?view=week",
+		"Month":         "/calendar?day=2026-12-16",
+		"Week":          "/calendar?day=2026-12-16&view=week",
+		"Wednesday 16 December, 0 cooks, selected": "/calendar?day=2026-12-16&view=week",
+		"Sunday 20 December, 1 cook":               "/calendar?day=2026-12-20&view=week",
+	} {
+		link := find(find(p.doc(t), tag("main")), func(n *xhtml.Node) bool {
+			return linkTo(want)(n) && (attr(n, "aria-label") == name || screenReaderText(n) == name)
+		})
+		if link == nil {
+			t.Errorf("the week has no link named %q to %s:\n%s", name, want, p.body)
+		}
+	}
+
+	month := george.get("/calendar?day=2026-12-16")
+	if got := listedInWeek(t, month, "14–20 December"); !slices.Equal(got, want) {
+		t.Errorf("beside the month, the week lists %q, want %q", got, want)
+	}
+	if got := mainLink(t, month, "Week"); got != "/calendar?day=2026-12-16&view=week" {
+		t.Errorf("the month's switch goes to %q, want the selected day's week", got)
+	}
+}
+
+func TestCalendarWeekAcrossTwoMonthsNamesBoth(t *testing.T) {
+	b := signedUpAt(t, "2027-01-10T12:00:00Z")
+	b.logCook(t, b.postRecipe(t, "self", "Dal", ""), url.Values{"date": {"2027-01-03"}})
+	want := []string{
+		"Mon 28 Nothing logged. Log", "Tue 29 Nothing logged. Log", "Wed 30 Nothing logged. Log", "Thu 31 Nothing logged. Log",
+		"Fri 1 Nothing logged. Log", "Sat 2 Nothing logged. Log", "Sun 3 Dal Log another cook",
+	}
+	for _, day := range []string{"2026-12-31", "2027-01-01"} {
+		p := b.get("/calendar?view=week&day=" + day)
+		if got := listedInWeek(t, p, "28 Dec – 3 Jan"); !slices.Equal(got, want) {
+			t.Errorf("%s's week lists %q, want %q", day, got, want)
+		}
+	}
+}
+
+func TestCalendarWeekLogsACookOnAnyDayButAFutureOne(t *testing.T) {
+	b := signedUpAt(t, "2026-12-23T12:00:00Z")
+	recipe := b.postRecipe(t, "self", "Dal", "")
+	for _, date := range []string{"2026-12-21", "2026-12-24"} {
+		b.logCook(t, recipe, url.Values{"date": {date}})
+	}
+	week := b.get("/calendar?day=2026-12-21&view=week")
+	var labels []string
+	for _, a := range findAll(find(week.doc(t), tag("main")), tag("a")) {
+		if label := attr(a, "aria-label"); strings.HasPrefix(label, "Log ") {
+			labels = append(labels, label)
+		}
+	}
+	if want := []string{"Log another cook on Monday 21 December", "Log a cook on Tuesday 22 December", "Log a cook on Wednesday 23 December"}; !slices.Equal(labels, want) {
+		t.Fatalf("the week offers %q, want %q", labels, want)
+	}
+
+	for name, date := range map[string]string{labels[0]: "2026-12-21", labels[1]: "2026-12-22"} {
+		form := b.get(mainLink(t, week, name))
+		if got := form.formValue(t, "date"); got != date {
+			t.Errorf("%s starts on %q, want %s", name, got, date)
+		}
+		if _, to := b.unfollowed(http.MethodPost, "/cooks/new", with(form.filled(t), url.Values{"title": {"Soup"}})); to != "/calendar?day="+date+"&view=week" {
+			t.Errorf("Save from %s goes to %q, want that day in its week", name, to)
+		}
+	}
+}
+
 func (p page) wantBackToDay(t *testing.T, day, calendar string) {
 	t.Helper()
 	p.wantBars(t, "Calendar", "true", "")
@@ -213,8 +316,7 @@ func TestACookOpenedFromTheCalendarGoesBackToItsDay(t *testing.T) {
 		"/calendar?day=2026-12-14",
 		"/calendar?day=2026-12-14&space=" + kitchen + "&view=week",
 	} {
-		_, links := listedOn(t, b.get(calendar), "Monday 14 December")
-		opened := links[0]
+		opened := attr(find(b.get(calendar).doc(t), func(n *xhtml.Node) bool { return strings.HasPrefix(attr(n, "href"), path+"?") }), "href")
 		p := b.get(opened)
 		p.wantAt(t, path)
 		p.wantBackToDay(t, day, calendar)

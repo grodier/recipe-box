@@ -125,6 +125,12 @@ const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Pag
   { name: "space-personal", status: 200, loggedIn: true, open: (page) => page.goto("/spaces/self") },
   { name: "calendar", status: 200, loggedIn: true, open: (page) => page.goto("/calendar") },
   { name: "calendar-day", status: 200, loggedIn: true, open: (page) => page.goto("/calendar?day=2026-12-14") },
+  {
+    name: "calendar-week",
+    status: 200,
+    loggedIn: true,
+    open: (page) => page.goto("/calendar?day=2026-12-16&view=week"),
+  },
   { name: "calendar-empty-day", status: 200, loggedIn: true, open: (page) => page.goto("/calendar?day=2026-12-16") },
   { name: "discover", status: 200, loggedIn: true, open: (page) => page.goto("/discover") },
 ];
