@@ -173,7 +173,7 @@ func TestDeletingACookTakesItsReactionsAndNothingElse(t *testing.T) {
 	george, personal := newMember(t, "George")
 	alex, _ := newMember(t, "Alex")
 	kitchen, _ := psqltest.NewSharedSpace(t, db, "Rodier kitchen", george, alex)
-	deleted, other := tid.New(), tid.New()
+	dal, deleted, other := tid.New(), tid.New(), tid.New()
 	cooks := []struct {
 		name, spaceID string
 		id            tid.TID
@@ -185,12 +185,12 @@ func TestDeletingACookTakesItsReactionsAndNothingElse(t *testing.T) {
 		{"a cook with its TID in another space", personal.ID, deleted, []string{george}, true},
 	}
 	for _, spaceID := range []string{kitchen, personal.ID} {
-		if err := (&RecipeStore{DB: db}).Create(ctx, recipe.Recipe{SpaceID: spaceID, TID: deleted, AuthorID: george, Title: "Dal"}); err != nil {
+		if err := (&RecipeStore{DB: db}).Create(ctx, recipe.Recipe{SpaceID: spaceID, TID: dal, AuthorID: george, Title: "Dal"}); err != nil {
 			t.Fatal(err)
 		}
 	}
 	for _, c := range cooks {
-		if err := store.Create(ctx, cook.Cook{SpaceID: c.spaceID, TID: c.id, AuthorID: george, RecipeTID: deleted, Date: december(14)}, nil, nil); err != nil {
+		if err := store.Create(ctx, cook.Cook{SpaceID: c.spaceID, TID: c.id, AuthorID: george, RecipeTID: dal, Date: december(14)}, nil, nil); err != nil {
 			t.Fatal(err)
 		}
 		for _, person := range c.people {
@@ -216,7 +216,7 @@ func TestDeletingACookTakesItsReactionsAndNothingElse(t *testing.T) {
 			t.Errorf("%s has %d reactions, %v, want %d", c.name, len(got), err, want)
 		}
 	}
-	if _, err := (&RecipeStore{DB: db}).Get(ctx, kitchen, deleted); err != nil {
+	if _, err := (&RecipeStore{DB: db}).Get(ctx, kitchen, dal); err != nil {
 		t.Errorf("the deleted cook's recipe: Get() error = %v, want it kept", err)
 	}
 }

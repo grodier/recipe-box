@@ -237,6 +237,17 @@ func (s *Server) newCookPage(r *http.Request, from string, at navPlace) (cookPag
 
 var errNotYourCook = errors.New("the cook is someone else's")
 
+func (s *Server) ownCookPage(r *http.Request, from string) (cookPage, error) {
+	page, err := s.newCookPage(r, from, formUnder(navRecipes))
+	if err != nil {
+		return cookPage{}, err
+	}
+	if page.Cook.AuthorID != page.Account.ID {
+		return cookPage{}, errNotYourCook
+	}
+	return page, nil
+}
+
 func (s *Server) cookError(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, cook.ErrNotFound):

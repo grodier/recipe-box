@@ -96,10 +96,8 @@ const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Pag
     status: 200,
     loggedIn: true,
     open: async (page) => {
-      await openEditCook(page);
-      await page.getByRole("link", { name: "Delete cook" }).click();
-      await page.waitForURL("**/delete");
-      await page.waitForLoadState("load");
+      await openCook(page);
+      await page.goto(`${page.url()}/delete`);
     },
   },
   {

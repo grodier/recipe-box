@@ -10,9 +10,10 @@
     <h1>Delete this cook?</h1>
     <p class="byline">{{.Cook.RecipeTitle}} · {{.Date}}</p>
     <form class="plate form form--tight" action="/spaces/{{.Space.Key}}/cooks/{{.Cook.TID}}/delete" method="post">
-      {{with .From.Path}}<input type="hidden" name="from" value="{{.}}" />{{end}}
-      <input type="hidden" name="recipe" value="{{.Cook.RecipeTID}}" />
-      {{with .Reactions.OthersStarsAndNotes}}<p>This also removes {{.}}.</p>{{end}}
+      {{- with .Reactions.Others}}
+      <p>This also removes {{range $i, $r := .}}{{if $i}}, and {{end}}{{.AuthorName}}'s {{if .Stars}}stars{{if .Note}} and {{end}}{{end}}{{if .Note}}note{{end}}{{end}}.</p>
+      {{- end}}
+      <input type="hidden" name="from" value="{{if .From.Path}}{{.From.Path}}{{else}}/spaces/{{.Space.Key}}/recipes/{{.Cook.RecipeTID}}{{end}}" />
       <p class="actions">
         <button class="btn btn--delete" type="submit">Delete</button>
         <a class="btn btn--secondary" href="{{.EditPath}}">Cancel</a>
