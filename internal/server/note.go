@@ -1,7 +1,7 @@
 package server
 
 import (
-	"errors"
+	"context"
 	"net/http"
 	"strings"
 
@@ -13,7 +13,7 @@ import (
 type noteForm struct {
 	TID        tid.TID
 	Note       string
-	OpenedWith string
+	OpenedNote string
 	validator.Validator
 }
 
@@ -22,24 +22,43 @@ type notePage struct {
 	Form noteForm
 }
 
+func newNoteForm(yours cook.Reaction) noteForm {
+	form := noteForm{TID: yours.TID, Note: yours.Note, OpenedNote: yours.Note}
+	if form.TID == "" {
+		form.TID = tid.New()
+	}
+	return form
+}
+
+func sentNote(r *http.Request) (noteForm, error) {
+	id, err := tid.Parse(r.PostForm.Get("tid"))
+	form := noteForm{TID: id, Note: strings.TrimSpace(r.PostForm.Get("note")), OpenedNote: r.PostForm.Get("opened_note")}
+	checkNote(&form.Validator, form.Note)
+	return form, err
+}
+
+func (f *noteForm) checkNoNewerNote(saved string) {
+	// Why: don't replace a note saved since on another device. If it matches
+	// this one, it's a double tap.
+	if saved != f.OpenedNote && saved != f.Note {
+		f.OpenedNote = saved
+		f.AddNonFieldError("Your note has changed since you opened this page. Save again to replace it with this one.")
+	}
+}
+
+func (s *Server) saveNote(ctx context.Context, page cookPage, form noteForm) error {
+	return s.cooks.SaveNote(ctx, cook.Reaction{
+		SpaceID: page.Space.ID, TID: form.TID, AuthorID: page.Account.ID, CookTID: page.Cook.TID, Note: form.Note,
+	})
+}
+
 func (s *Server) noteHandler(w http.ResponseWriter, r *http.Request) {
-	var page notePage
-	var err error
-	page.cookPage, err = s.newCookPage(r, r.URL.Query().Get("from"), formUnder(navRecipes))
-	if errors.Is(err, cook.ErrNotFound) {
-		http.NotFound(w, r)
-		return
-	}
+	page, err := s.newCookPage(r, r.URL.Query().Get("from"), formUnder(navRecipes))
 	if err != nil {
-		s.serverError(w, r, err)
+		s.cookError(w, r, err)
 		return
 	}
-	yours := page.Reactions.Yours
-	page.Form = noteForm{TID: yours.TID, Note: yours.Note, OpenedWith: yours.Note}
-	if yours.TID == "" {
-		page.Form.TID = tid.New()
-	}
-	s.render(w, r, http.StatusOK, "note.html", page)
+	s.render(w, r, http.StatusOK, "note.html", notePage{cookPage: page, Form: newNoteForm(page.Reactions.Yours)})
 }
 
 func (s *Server) noteFormHandler(w http.ResponseWriter, r *http.Request) {
@@ -47,46 +66,28 @@ func (s *Server) noteFormHandler(w http.ResponseWriter, r *http.Request) {
 		formError(w, err)
 		return
 	}
-	id, err := tid.Parse(r.PostForm.Get("tid"))
+	form, err := sentNote(r)
 	if err != nil {
 		http.Error(w, "That form couldn't be read.", http.StatusBadRequest)
 		return
 	}
-	var page notePage
+	page := notePage{Form: form}
 	page.cookPage, err = s.newCookPage(r, r.PostForm.Get("from"), formUnder(navRecipes))
-	if errors.Is(err, cook.ErrNotFound) {
-		http.NotFound(w, r)
-		return
-	}
 	if err != nil {
-		s.serverError(w, r, err)
+		s.cookError(w, r, err)
 		return
 	}
-	page.Form = noteForm{TID: id, Note: strings.TrimSpace(r.PostForm.Get("note")), OpenedWith: r.PostForm.Get("opened_with")}
-	form := &page.Form
-	checkNote(&form.Validator, form.Note)
-	if !form.Valid() {
+	if !page.Form.Valid() {
 		s.render(w, r, http.StatusUnprocessableEntity, "note.html", page)
 		return
 	}
-	// Why: don't replace a note saved since on another device. If it matches
-	// this one, it's a double tap.
-	if saved := page.Reactions.Yours.Note; saved != form.OpenedWith && saved != form.Note {
-		form.OpenedWith = saved
-		form.AddNonFieldError("Your note has changed since you opened this page. Save again to replace it with this one.")
+	page.Form.checkNoNewerNote(page.Reactions.Yours.Note)
+	if !page.Form.Valid() {
 		s.render(w, r, http.StatusConflict, "note.html", page)
 		return
 	}
-
-	err = s.cooks.SaveNote(r.Context(), cook.Reaction{
-		SpaceID: page.Space.ID, TID: id, AuthorID: page.Account.ID, CookTID: page.Cook.TID, Note: form.Note,
-	})
-	if errors.Is(err, cook.ErrNotYourReaction) {
-		http.Error(w, "You can only change your own note.", http.StatusForbidden)
-		return
-	}
-	if err != nil {
-		s.serverError(w, r, err)
+	if err := s.saveNote(r.Context(), page.cookPage, page.Form); err != nil {
+		s.cookError(w, r, err)
 		return
 	}
 	http.Redirect(w, r, page.CookPath(), http.StatusSeeOther)

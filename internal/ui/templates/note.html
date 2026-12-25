@@ -9,19 +9,14 @@
     <p><a class="back" href="{{.CookPath}}"><span class="back__name">{{.Date}}</span></a></p>
     <h1>Your note</h1>
     <p class="byline">{{.Cook.RecipeTitle}}</p>
-    <form class="plate form" action="/spaces/{{.Space.Key}}/cooks/{{.Cook.TID}}/note" method="post" novalidate>
+    <form class="plate form form--tight" action="/spaces/{{.Space.Key}}/cooks/{{.Cook.TID}}/note" method="post" novalidate>
       {{range .Form.NonFieldErrors}}
       <p class="alert alert--error" role="alert">{{.}}</p>
       {{end}}
       {{with .From.Path}}<input type="hidden" name="from" value="{{.}}" />{{end}}
-      <input type="hidden" name="tid" value="{{.Form.TID}}" />
-      <input type="hidden" name="opened_with" value="{{.Form.OpenedWith}}" />
       <div class="field">
         <label for="note">Note</label>
-        <textarea id="note" name="note" rows="3" maxlength="2000"
-          aria-describedby="{{if .Form.FieldErrors.note}}note-error {{end}}note-hint"{{if .Form.FieldErrors.note}} aria-invalid="true" autofocus{{end}}>{{.Form.Note}}</textarea>
-        <span class="hint" id="note-hint">What you changed, how it turned out.{{if .Reactions.Yours.Note}} Empty it to remove it.{{end}}</span>
-        {{with .Form.FieldErrors.note}}<span class="error" id="note-error">{{.}}</span>{{end}}
+        {{template "note-field" .Form}}
       </div>
       <p class="actions">
         <button class="btn" type="submit">Save</button>

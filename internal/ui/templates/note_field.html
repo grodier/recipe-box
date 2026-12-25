@@ -1,0 +1,8 @@
+{{define "note-field"}}
+  <input type="hidden" name="tid" value="{{.TID}}" />
+  <input type="hidden" name="opened_note" value="{{.OpenedNote}}" />
+  <textarea id="note" name="note" rows="3" maxlength="2000"
+    aria-describedby="{{if .FieldErrors.note}}note-error {{end}}note-hint"{{if .FieldErrors.note}} aria-invalid="true" autofocus{{end}}>{{.Note}}</textarea>
+  <span class="hint" id="note-hint">{{if .OpenedNote}}Empty it to remove it.{{else}}What you changed, how it turned out.{{end}}</span>
+  {{with .FieldErrors.note}}<span class="error" id="note-error">{{.}}</span>{{end}}
+{{end}}

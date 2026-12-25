@@ -59,7 +59,7 @@ func TestClearingStarsKeepsTheNote(t *testing.T) {
 	if got, want := stars(t, saved), "1 star 2 stars 3 stars 4 stars 5 stars Tap to rate"; got != want {
 		t.Errorf("after clearing, the stars say %q, want %q", got, want)
 	}
-	if got, want := notes(t, saved), "Too salty. George (you) Edit your note"; got != want {
+	if got, want := notes(t, saved), "Too salty. George (you)"; got != want {
 		t.Errorf("after clearing the stars, the notes say %q, want %q", got, want)
 	}
 }

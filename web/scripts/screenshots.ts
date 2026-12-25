@@ -81,15 +81,23 @@ const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Pag
       await page.waitForLoadState("load");
     },
   },
+  { name: "edit-cook", status: 200, loggedIn: true, open: openEditCook },
+  {
+    name: "edit-cook-error",
+    status: 422,
+    loggedIn: true,
+    open: async (page) => {
+      await openEditCook(page);
+      await submit(page, page.url(), { date: "" });
+    },
+  },
   {
     name: "note",
     status: 200,
     loggedIn: true,
     open: async (page) => {
       await openCook(page);
-      await page.getByRole("link", { name: "Edit your note" }).click();
-      await page.waitForURL("**/note");
-      await page.waitForLoadState("load");
+      await page.goto(`${page.url()}/note`);
     },
   },
   { name: "settings", status: 200, loggedIn: true, open: (page) => page.goto("/settings") },
@@ -275,6 +283,13 @@ async function openCook(page: Page) {
   await openRecipe(page);
   await page.locator('a[href*="/cooks/"]:not([href*="/new"])').first().click();
   await page.waitForURL("**/cooks/*");
+  await page.waitForLoadState("load");
+}
+
+async function openEditCook(page: Page) {
+  await openCook(page);
+  await page.getByRole("link", { name: "Edit cook" }).click();
+  await page.waitForURL("**/edit");
   await page.waitForLoadState("load");
 }
 

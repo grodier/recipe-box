@@ -6,12 +6,22 @@
 <body class="page--app">
   {{template "topbar" .}}
   <main>
+    <p class="back-row">
+      {{- if .From.Path}}
+      <a class="back" href="{{.From.Path}}"><span class="back__name">{{.From.Name}}</span></a>
+      {{- else}}
+      <a class="back" href="/spaces/{{.Space.Key}}/recipes/{{.Cook.RecipeTID}}"><span class="back__name">{{.Cook.RecipeTitle}}</span></a>
+      {{- end}}
+      {{- if eq .Cook.AuthorID .Account.ID}}
+      <a class="page-edit" href="/spaces/{{.Space.Key}}/cooks/{{.Cook.TID}}/edit{{with .From.Path}}?from={{.}}{{end}}">{{template "icon-edit"}}Edit<span class="visually-hidden"> cook</span></a>
+      {{- else if .Reactions.Yours.Note}}
+      <a class="page-edit" href="/spaces/{{.Space.Key}}/cooks/{{.Cook.TID}}/note{{with .From.Path}}?from={{.}}{{end}}">{{template "icon-edit"}}Edit note</a>
+      {{- end}}
+    </p>
     {{- if .From.Path}}
-    <p><a class="back" href="{{.From.Path}}"><span class="back__name">{{.From.Name}}</span></a></p>
     <h1>{{.Date}}</h1>
     <p class="byline"><a href="/spaces/{{.Space.Key}}/recipes/{{.Cook.RecipeTID}}">{{.Cook.RecipeTitle}}</a> · {{.Space.Name}}</p>
     {{- else}}
-    <p><a class="back" href="/spaces/{{.Space.Key}}/recipes/{{.Cook.RecipeTID}}"><span class="back__name">{{.Cook.RecipeTitle}}</span></a></p>
     <h1><a href="/calendar?day={{.Cook.Date.Format "2006-01-02"}}">{{.Date}}</a></h1>
     <p class="byline">{{.Cook.RecipeTitle}} · {{.Space.Name}}</p>
     {{- end}}

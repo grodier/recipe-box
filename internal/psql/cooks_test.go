@@ -131,6 +131,40 @@ func TestCookStoreListForDays(t *testing.T) {
 	}
 }
 
+func TestSavingACooksDateLeavesOtherCooksAlone(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	db := psqltest.NewDB(t)
+	store := &CookStore{DB: db}
+	george, personal := newMember(t, "George")
+	kitchen, _ := psqltest.NewSharedSpace(t, db, "Rodier kitchen", george)
+	edited, other := tid.New(), tid.New()
+	cooks := []struct {
+		name, spaceID string
+		id            tid.TID
+		want          time.Time
+	}{
+		{"the edited cook", kitchen, edited, december(20)},
+		{"another cook in its space", kitchen, other, december(14)},
+		{"a cook with its TID in another space", personal.ID, edited, december(14)},
+	}
+	for _, c := range cooks {
+		r := recipe.Recipe{SpaceID: c.spaceID, TID: c.id, AuthorID: george, Title: "Dal"}
+		if err := store.Create(ctx, cook.Cook{SpaceID: c.spaceID, TID: c.id, AuthorID: george, RecipeTID: c.id, Date: december(14)}, &r, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if err := store.SaveDate(ctx, kitchen, edited, december(20)); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range cooks {
+		if got, err := store.Get(ctx, c.spaceID, c.id); err != nil || !got.Date.Equal(c.want) {
+			t.Errorf("%s is on %v, %v, want %v", c.name, got.Date, err, c.want)
+		}
+	}
+}
+
 func TestCookStoreSavesACookAndItsNewRecipeOnce(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()

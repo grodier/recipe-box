@@ -32,11 +32,11 @@ func (b *browser) logCook(t *testing.T, from string, fields url.Values) (path st
 
 func notes(t *testing.T, p page) string {
 	t.Helper()
-	_, after, found := strings.Cut(p.mainText(t), " Notes ")
-	if !found {
+	plate := elementAfter(t, p, "Notes")
+	if plate == nil {
 		t.Fatalf("%s has no Notes section:\n%s", p.path, p.body)
 	}
-	return after
+	return screenReaderText(plate)
 }
 
 func TestACookShowsEachMembersStarsAndNotes(t *testing.T) {
@@ -68,7 +68,7 @@ func TestACookShowsEachMembersStarsAndNotes(t *testing.T) {
 		if got, want := stars(t, saved), "Clear your 1 star 2 stars 3 stars 4 stars 5 stars Yours George 5 stars"; got != want {
 			t.Errorf("Alex sees the stars %q, want %q", got, want)
 		}
-		if got, want := notes(t, saved), "Too salty. Alex (you) Edit your note Best version yet. George"; got != want {
+		if got, want := notes(t, saved), "Too salty. Alex (you) Best version yet. George"; got != want {
 			t.Errorf("Alex sees the notes %q, want theirs first: %q", got, want)
 		}
 	}
@@ -76,7 +76,7 @@ func TestACookShowsEachMembersStarsAndNotes(t *testing.T) {
 	if got, want := stars(t, p), "1 star 2 stars 3 stars 4 stars Clear your 5 stars Yours Alex 1 star"; got != want {
 		t.Errorf("George sees the stars %q, want %q", got, want)
 	}
-	if got, want := notes(t, p), "Best version yet. George (you) Edit your note Too salty. Alex"; got != want {
+	if got, want := notes(t, p), "Best version yet. George (you) Too salty. Alex"; got != want {
 		t.Errorf("George sees the notes %q, want %q", got, want)
 	}
 }
@@ -86,8 +86,8 @@ func TestEditingAndRemovingYourNoteLeavesTheStars(t *testing.T) {
 	path := george.logCook(t, george.postRecipe(t, key, "Dal", ""), url.Values{"stars": {"5"}, "note": {"Best yet."}})
 	alex.tapStar(t, path, 4)
 	for _, tt := range []struct{ was, note, want string }{
-		{"", "Smells great.", "Smells great. Alex (you) Edit your note Best yet. George"},
-		{"Smells great.", "Too salty.", "Too salty. Alex (you) Edit your note Best yet. George"},
+		{"", "Smells great.", "Smells great. Alex (you) Best yet. George"},
+		{"Smells great.", "Too salty.", "Too salty. Alex (you) Best yet. George"},
 		{"Too salty.", " ", "Add a note Best yet. George"},
 	} {
 		form := alex.get(path + "/note").filled(t)
@@ -117,7 +117,7 @@ func TestChangingSomeoneElsesNoteIsRefused(t *testing.T) {
 		alex.tapStar(t, path, 2)
 	}
 	alex.post(path+"/note", url.Values{"tid": {georges}, "note": {""}})
-	if got, want := notes(t, george.get(path)), "Best yet. George (you) Edit your note"; got != want {
+	if got, want := notes(t, george.get(path)), "Best yet. George (you)"; got != want {
 		t.Errorf("George's cook shows %q, want George's note unchanged: %q", got, want)
 	}
 }
@@ -136,14 +136,14 @@ func TestANoteAddedOnAnotherDeviceIsntReplacedUnseen(t *testing.T) {
 				t.Fatalf("logged with %v, saving %q landed on %s with %d, want the form again with 409", logged, typed, p.path, p.status)
 			}
 			p.wantText(t, "Your note has changed since you opened this page. Save again to replace it with this one.")
-			if got, want := notes(t, b.get(path)), "Best yet. Really. George (you) Edit your note"; got != want {
+			if got, want := notes(t, b.get(path)), "Best yet. Really. George (you)"; got != want {
 				t.Errorf("logged with %v, saving %q left %q, want the note kept: %q", logged, typed, got, want)
 			}
 			if typed == "" {
 				continue
 			}
 			saved := b.post(path+"/note", p.filled(t))
-			if got, want := notes(t, saved), "Too salty. George (you) Edit your note"; got != want {
+			if got, want := notes(t, saved), "Too salty. George (you)"; got != want {
 				t.Errorf("logged with %v, after saving again the cook shows %q, want %q", logged, got, want)
 			}
 		}
@@ -161,7 +161,7 @@ func TestRatingWhileWritingANoteKeepsBoth(t *testing.T) {
 	if got, want := stars(t, saved), "1 star 2 stars 3 stars Clear your 4 stars 5 stars Yours"; got != want {
 		t.Errorf("the stars say %q, want %q", got, want)
 	}
-	if got, want := notes(t, saved), "Too salty. George (you) Edit your note Smells great. Alex"; got != want {
+	if got, want := notes(t, saved), "Too salty. George (you) Smells great. Alex"; got != want {
 		t.Errorf("the notes say %q, want %q", got, want)
 	}
 }
@@ -171,8 +171,8 @@ func TestLongListsOfNotesOpenAfterTheThird(t *testing.T) {
 		others int
 		want   string
 	}{
-		{3, "Mine. George (you) Edit your note Note 1. Person 1 Note 2. Person 2 Note 3. Person 3"},
-		{4, "Mine. George (you) Edit your note Note 1. Person 1 Note 2. Person 2 Show 2 more notes Show fewer notes Note 3. Person 3 Note 4. Person 4"},
+		{3, "Mine. George (you) Note 1. Person 1 Note 2. Person 2 Note 3. Person 3"},
+		{4, "Mine. George (you) Note 1. Person 1 Note 2. Person 2 Show 2 more notes Show fewer notes Note 3. Person 3 Note 4. Person 4"},
 	} {
 		george, path := cookWithOthers(t, tt.others, func(n int) cook.Reaction { return cook.Reaction{Note: fmt.Sprintf("Note %d.", n)} })
 		george.post(path+"/note", with(george.get(path+"/note").filled(t), url.Values{"note": {"Mine."}}))

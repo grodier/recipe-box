@@ -1,0 +1,10 @@
+{{define "date-field"}}
+  <div class="field">
+    <label for="date">Date</label>
+    <input type="date" id="date" name="date" value="{{.Date}}" required
+      aria-describedby="{{if .FieldErrors.date}}date-error {{end}}date-day"{{if .FieldErrors.date}} aria-invalid="true"{{end}}
+      {{if eq (.FirstError "recipe" "title" "link" "date") "date"}}autofocus{{end}} />
+    {{with .FieldErrors.date}}<span class="error" id="date-error">{{.}}</span>{{end}}
+    <p class="hint day-in-words" data-day-in-words hidden><span id="date-day" tabindex="-1"></span> <button class="quiet-link" type="button">Use today</button></p>
+  </div>
+{{end}}

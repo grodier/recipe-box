@@ -103,6 +103,14 @@ func (s *CookStore) list(ctx context.Context, where string, args ...any) ([]cook
 	return cooks, nil
 }
 
+func (s *CookStore) SaveDate(ctx context.Context, spaceID string, id tid.TID, date time.Time) error {
+	_, err := s.DB.ExecContext(ctx, `UPDATE cooks SET cooked_on = $3 WHERE space_id = $1 AND tid = $2`, spaceID, id, date)
+	if err != nil {
+		return fmt.Errorf("save cook date: %w", err)
+	}
+	return nil
+}
+
 // SaveStars leaves the author's note alone, and 0 clears their stars.
 func (s *CookStore) SaveStars(ctx context.Context, r cook.Reaction) error {
 	if r.Stars == 0 {
