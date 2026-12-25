@@ -1524,7 +1524,7 @@ details:not([open]) > summary .when-open {
   outline-offset: -2px;
 }
 
-.day:focus-visible {
+:is(.day, .week-day__date):focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: -3px;
 }
@@ -1579,7 +1579,7 @@ details:not([open]) > summary .when-open {
 .week-day {
   display: grid;
   grid-template-columns: 2.75rem minmax(0, 1fr) auto;
-  gap: var(--space-s);
+  column-gap: var(--space-s);
   padding: var(--space-xs) var(--space-l) var(--space-xs) var(--space-s);
 }
 
@@ -1597,7 +1597,7 @@ details:not([open]) > summary .when-open {
   align-self: start;
   justify-items: center;
   min-height: var(--tap);
-  margin-block: 3px -3px; /* Centres the date by its text, without a taller row. */
+  translate: 0 2px; /* Centres the date by its text. */
   color: var(--text);
   font-family: var(--font-round);
   font-size: var(--text-xs);
@@ -1634,17 +1634,19 @@ details:not([open]) > summary .when-open {
 .week-day__log {
   display: flex;
   align-items: center;
-  min-width: var(--tap);
+  gap: var(--space-xs);
   min-height: var(--tap);
   color: var(--link);
   font-family: var(--font-round);
+  font-size: var(--text-sm);
   font-weight: 700;
   text-decoration: none;
 }
 
-.week-day :is(.week-day__log, .rows__new) {
-  gap: var(--space-xs);
-  font-size: var(--text-sm);
+.week-day__cooks + .week-day__log {
+  grid-column: 2 / -1;
+  min-height: 3rem;
+  border-top: 1px solid var(--line);
 }
 
 .week-day__log:hover {

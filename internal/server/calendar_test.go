@@ -276,17 +276,17 @@ func TestCalendarWeekLogsACookOnAnyDayButAFutureOne(t *testing.T) {
 		b.logCook(t, recipe, url.Values{"date": {date}})
 	}
 	week := b.get("/calendar?day=2026-12-21&view=week")
-	var logs []string
+	var labels []string
 	for _, a := range findAll(find(week.doc(t), tag("main")), tag("a")) {
 		if label := attr(a, "aria-label"); strings.HasPrefix(label, "Log ") {
-			logs = append(logs, label)
+			labels = append(labels, label)
 		}
 	}
-	if want := []string{"Log another cook on Monday 21 December", "Log a cook on Tuesday 22 December", "Log a cook on Wednesday 23 December"}; !slices.Equal(logs, want) {
-		t.Fatalf("the week offers %q, want %q", logs, want)
+	if want := []string{"Log another cook on Monday 21 December", "Log a cook on Tuesday 22 December", "Log a cook on Wednesday 23 December"}; !slices.Equal(labels, want) {
+		t.Fatalf("the week offers %q, want %q", labels, want)
 	}
 
-	for name, date := range map[string]string{logs[0]: "2026-12-21", logs[1]: "2026-12-22"} {
+	for name, date := range map[string]string{labels[0]: "2026-12-21", labels[1]: "2026-12-22"} {
 		form := b.get(mainLink(t, week, name))
 		if got := form.formValue(t, "date"); got != date {
 			t.Errorf("%s starts on %q, want %s", name, got, date)
