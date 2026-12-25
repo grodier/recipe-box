@@ -28,8 +28,9 @@ func TestDeletingACookGoesThroughAConfirmPageToItsRecipe(t *testing.T) {
 	}
 	b.get(path).wantAt(t, path)
 
+	action := attr(find(find(confirm.doc(t), tag("main")), tag("form")), "action")
 	for _, tap := range []string{"Delete", "a second tap on Delete"} {
-		landed := b.post(confirm.path, confirm.filled(t))
+		landed := b.post(action, confirm.filled(t))
 		landed.wantAt(t, dal)
 		if text := landed.mainText(t); landed.status != http.StatusOK || !strings.Contains(text, " cooked once · 10 December ") {
 			t.Errorf("after %s the recipe answers %d and says %q, want only the other cook", tap, landed.status, text)
@@ -58,6 +59,15 @@ func TestDeletingACookOpenedFromTheCalendarGoesBackToItsDay(t *testing.T) {
 	}
 	if got := b.get(path).status; got != http.StatusNotFound {
 		t.Errorf("the deleted cook's page answers %d, want 404", got)
+	}
+}
+
+func TestDeletingACookNeverLeavesTheSite(t *testing.T) {
+	b := signedUp(t, "George")
+	path := b.logCook(t, b.postRecipe(t, "self", "Dal", ""), nil)
+	status, landing := b.unfollowed(http.MethodPost, path+"/delete", url.Values{"from": {"https://example.com/recipes"}})
+	if status != http.StatusSeeOther || landing != "/recipes" {
+		t.Errorf("Delete from another site's address answers %d to %q, want /recipes", status, landing)
 	}
 }
 
