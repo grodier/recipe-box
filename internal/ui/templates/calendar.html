@@ -30,9 +30,9 @@
 </html>
 
 {{define "month-head"}}
-  <div class="month-head">
+  <div class="calendar-head">
     <h1>{{.SelectedDay.Date.Format "January 2006"}}</h1>
-    <div class="month-head__arrows">
+    <div class="calendar-head__arrows">
       <a class="btn btn--secondary btn--icon" href="/calendar?day={{.Previous.Format "2006-01-02"}}" aria-label="Previous month">{{template "icon-previous"}}</a>
       <a class="btn btn--secondary btn--icon" href="/calendar?day={{.Next.Format "2006-01-02"}}" aria-label="Next month">{{template "icon-next"}}</a>
     </div>
@@ -40,14 +40,14 @@
       <a href="/calendar?day={{.SelectedDay.Date.Format "2006-01-02"}}" aria-current="page">Month</a>
       <a href="/calendar?day={{.SelectedDay.Date.Format "2006-01-02"}}&amp;view=week">Week</a>
     </nav>
-    <a class="btn btn--secondary month-head__today" href="/calendar">Today</a>
+    <a class="btn btn--secondary calendar-head__today" href="/calendar">Today</a>
   </div>
 {{end}}
 
 {{define "week-head"}}
-  <div class="month-head">
+  <div class="calendar-head">
     <h1>{{.SelectedWeek.Name}}</h1>
-    <div class="month-head__arrows">
+    <div class="calendar-head__arrows">
       <a class="btn btn--secondary btn--icon" href="/calendar?day={{.SelectedWeek.Previous.Format "2006-01-02"}}&amp;view=week" aria-label="Previous week">{{template "icon-previous"}}</a>
       <a class="btn btn--secondary btn--icon" href="/calendar?day={{.SelectedWeek.Next.Format "2006-01-02"}}&amp;view=week" aria-label="Next week">{{template "icon-next"}}</a>
     </div>
@@ -55,7 +55,7 @@
       <a href="/calendar?day={{.SelectedDay.Date.Format "2006-01-02"}}">Month</a>
       <a href="/calendar?day={{.SelectedDay.Date.Format "2006-01-02"}}&amp;view=week" aria-current="page">Week</a>
     </nav>
-    <a class="btn btn--secondary month-head__today" href="/calendar?view=week">Today</a>
+    <a class="btn btn--secondary calendar-head__today" href="/calendar?view=week">Today</a>
   </div>
 {{end}}
 

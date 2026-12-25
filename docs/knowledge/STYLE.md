@@ -24,7 +24,7 @@ A walnut or ink edge marks what you tap or type in, and avatars. A tan one only 
 - `--edge`, walnut: buttons, back links, menus, fields, and small controls like checkboxes and "Not yet".
 - `--edge-strong`, ink: the blue button and avatars.
 - `--edge-soft`, a greyer tan than the filter's tray: the line under the top bar and over the tab bar, messages, chips and photos.
-- No edge: plates, lists, cards, the photo tray, the space filter's tray and the tab bar's marked tab. Their colour sets them apart.
+- No edge: plates, lists, cards, the photo tray, the tray of the space filter and the Month | Week switch, and the tab bar's marked tab. Their colour sets them apart.
 
 A field with an error has a 2px enamel red edge. The selected day has a 2px camp green one in the calendar's month, and only the fill in its week. A pressed button darkens and stays where it is. A section label is a plain heading above its plate.
 
