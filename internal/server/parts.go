@@ -47,7 +47,7 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 		LinkError                                    string
 		CookForm                                     cookForm
 		CookPage, ClubCookPage                       cookPage
-		CookRows                                     []cookRow
+		RecipeCooks                                  []recipeCook
 		MonthPage, WeekPage, YearPage, FutureDayPage calendarPage
 		Photos                                       []template.URL
 	}{
@@ -65,10 +65,11 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 			appPage:   appPage{Account: sam},
 			Reactions: clubReactions,
 		},
-		CookRows: []cookRow{
+		RecipeCooks: []recipeCook{
 			{Path: "/dev/parts", Date: "12 March", Reactions: kitchenReactions},
 			{Path: "/dev/parts", Date: "2 March", Reactions: clubReactions},
-			{Path: "/dev/parts", Date: "24 February"},
+			{Path: "/dev/parts", Date: "24 February", Reactions: cookReactions{Yours: cook.Reaction{AuthorID: sam.ID, Stars: 4, Note: "Used breasts, and they dried out before the skin crisped. Thighs next time, skin side down for the first 20 minutes, then turn. Half the stock, twice the lemon, and salt only at the end because the olives bring plenty."}}},
+			{Path: "/dev/parts", Date: "12 January"},
 		},
 		MonthPage: calendarPage{appPage: appPage{Address: "/dev/parts"}, SpaceMenu: menu, Month: newCalendarMonth(today.AddDate(0, 0, -2), today, cooks)},
 		WeekPage:  calendarPage{appPage: appPage{Address: "/dev/parts"}, SpaceMenu: menu, View: "week", Month: newCalendarMonth(today, today, cooks)},
