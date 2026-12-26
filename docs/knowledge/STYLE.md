@@ -5,11 +5,11 @@ The look is "magazine, refined": white pages, serif titles and one green that me
 ## Colour jobs
 
 - White, `--bg`: every page and list.
-- Ink, `--text`: text and the logo's lines.
+- Ink, `--text`: text and the drawings' lines.
 - Grey, `--muted`: small print and the tabs you aren't on.
 - Bottle green, `--accent`: buttons, links, where you are, the selected day, and the calendar's dots, one for each cook. The one main button per screen is the only solid block of it, darker under a pointer: `--accent-hover`.
 - Three very pale greens: `--accent-soft` is behind what's chosen, like the space menu's current space, and "saved" messages. `--hover` is behind an outlined button other than Delete, a row or a day under a pointer. `--no-photo` is behind the drawing on a recipe without a photo.
-- Pale green, `--drawing-fill`: the logo's fill. Tomato, `--logo-lid`: its lid.
+- Pale green, `--drawing-fill`: the fill of the logo and the other drawings.
 - Butter, `--today`: today, and this month in the calendar's year.
 - Pale butter, `--avatar`: avatars.
 - Gold, `--star`, edged in `--star-edge`: stars. A star not given is a grey outline, `--line-strong`.
@@ -20,6 +20,14 @@ The look is "magazine, refined": white pages, serif titles and one green that me
 
 - Andada Pro, `--font-read`, is for what you read: titles, dish names, dates and notes.
 - Hanken Grotesk, `--font-use`, is for what you use: buttons, fields and small print. It's the default, so only what you read names a font. Dish names use it too in bylines and back links, which are small print and buttons, and in the computer's month grid, where they're 13px and the serif is harder to read.
+
+## Drawings
+
+Pen lines in ink, over one patch of pale green that sits a little off them. Screen readers skip them.
+
+- The recipe box is the logo. It's small in the top bar, and larger, with more detail, above the title on Log in, Sign up and invite-only.
+- A card and spoon is on Discover, above "Coming soon".
+- A recipe never has one, except the faint drawing that stands in for a missing photo.
 
 ## What bends the grid
 
