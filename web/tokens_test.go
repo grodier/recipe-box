@@ -236,6 +236,7 @@ func TestTokensStandOut(t *testing.T) {
 		{"error text and the edge of its field", "--danger", "--bg", 4.5},
 		{"error text on its pale red", "--danger", "--danger-soft", 4.5},
 		{"today", "--text", "--today", 4.5},
+		{"the ring around today when it's selected", "--accent", "--today", 3},
 		{"an avatar's letter", "--text", "--avatar", 4.5},
 		{"an outlined button's edge", "--edge-button", "--bg", 3},
 		{"a field's edge", "--edge-field", "--bg", 3},
