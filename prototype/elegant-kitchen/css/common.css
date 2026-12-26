@@ -1,0 +1,52 @@
+/* What every direction shares: nothing round-lettered, dashed, speckled, tilted or outlined. */
+:root {
+  --brass-text: #7a5a17; --metal: linear-gradient(102deg, #a07d40 0%, #c4a261 24%, #eadcb2 43%, #d0b071 54%, #ab8847 78%, #c8a766 100%);
+  --metal-line: linear-gradient(90deg, #927038 0%, #cdac6b 16%, #f3e8c6 29%, #c7a562 42%, #9a783b 60%, #dcc186 76%, #ac8947 90%, #8d6c35 100%);
+  --radius-plate: 4px; --radius-photo: 4px; --radius-small: 3px; --radius-tiny: 2px; --radius-pill: 3px;
+  --tilt-1: 0deg; --tilt-2: 0deg; --tilt-3: 0deg; --tilt-4: 0deg; --divider: 1px solid var(--line); --hairline: 1px solid var(--line);
+  --speckle: linear-gradient(transparent, transparent); --head-weight: 500; --name-weight: 600; --ui-weight: 600;
+}
+body { overflow-x: clip; }
+h1, h2, h3 { font-weight: var(--head-weight); letter-spacing: 0; }
+h1 { font-size: 1.8125rem; } @media (min-width: 48rem) { h1 { font-size: 2.5rem; } } @media (max-width: 24rem) { h1 { font-size: min(1.625rem, 14vw); } }
+.icon { stroke-width: 1.6; stroke-linecap: square; stroke-linejoin: miter; }
+.btn, .back, .page-edit, .topbar__links a, .switch a, .tabbar a, .field > label, .field > legend, .field__name, .avatar, .week-day__log, .checks > .check, .star-picker__none { font-family: var(--font-body); font-weight: var(--ui-weight); }
+.topbar__brand { font-weight: var(--name-weight); font-size: 1.25rem; letter-spacing: 0; } .topbar__brand .logo { width: 30px; height: 30px; }
+
+.logo__card { fill: #f7f6f1; stroke: none; } .logo__line { stroke: #8b9490; } .logo__box { fill: url(#brass); stroke: none; } .logo__label { fill: none; stroke: #2a2110; }
+.list__title, .rows a, .rows__item, .day, .week-day__date, .year__month, .space-menu summary, .space-menu a, .account__name { font-weight: var(--name-weight); }
+.section-label { font-size: 1.375rem; }
+/* Brass: light runs across it as the page scrolls. */
+.btn:not(.btn--secondary, .btn--delete) { border: 0; background: linear-gradient(rgb(255 255 255 / .22), transparent 42%, rgb(70 46 4 / .16)) 0 0 / 100% 100%, var(--metal) 30% 0 / 190% 100%; color: #17130a; box-shadow: inset 0 1px 0 rgb(255 250 225 / .75), inset 0 -1px 0 rgb(80 52 8 / .5); transition: background-position .6s; }
+.btn:not(.btn--secondary, .btn--delete):hover:not(:disabled) { background: linear-gradient(rgb(255 255 255 / .22), transparent 42%, rgb(70 46 4 / .16)) 0 0 / 100% 100%, var(--metal) 80% 0 / 190% 100%; }
+@keyframes glint { from { background-position: 0 0, 15% 0; } to { background-position: 0 0, 95% 0; } } @keyframes glint-line { from { background-position: 0 0; } to { background-position: 100% 0; } }
+@supports (animation-timeline: scroll()) { @media (prefers-reduced-motion: no-preference) { .btn:not(.btn--secondary, .btn--delete) { animation: glint linear both; animation-timeline: scroll(root); animation-range: 0 700px; } .topbar::after { animation: glint-line linear both; animation-timeline: scroll(root); animation-range: 0 700px; } } }
+/* A brass edge under the top bar. */
+.topbar { border-bottom: 0; } .topbar::after { content: ""; position: absolute; inset: auto 0 0; height: 2px; background: var(--metal-line) 0 0 / 200% 100%; }
+/* Stars are brass, with no outline; an empty one is a fine line. */
+.stars > [aria-hidden] { color: var(--star); }
+.rate__star, .star-picker__star { color: transparent; -webkit-text-stroke: 1px var(--star); }
+.rate__star--on, .star-picker__star:has(:checked), .star-picker__star:has(~ .star-picker__star :checked) { color: var(--star); -webkit-text-stroke: 0; }
+.rate__star--on > [aria-hidden] { background: var(--metal); background-clip: text; -webkit-background-clip: text; color: transparent; }
+/* No photo yet: a gilt-rimmed china plate. */
+.photo { padding: 0; border: 0; border-radius: 3px; }
+.photo--none::before { border-radius: 3px; background: radial-gradient(circle closest-side at 50% 50%, #fdfdfb 0 43%, #dfe2e0 44% 46%, #f8f9f7 48% 72%, #a87c2e 73%, #f1d994 76%, #b48737 79%, transparent 80.5%), radial-gradient(circle closest-side at 50% 56%, rgb(0 0 0 / .5) 60%, transparent 96%), var(--plate-ground); }
+.day--outside { background: var(--outside); }
+.list__title { font-size: 1.1875rem; } .list__spaces { font-weight: 500; }
+.rows a, .rows__item { font-size: 1.125rem; }
+.rows__chev { font-family: var(--font-body); font-weight: 300; }
+.avatar { border: 0; }
+.alert { border-left-width: 1px; }
+.hero > p:first-child { margin-top: 0; }
+.stars__value { font-family: var(--font-body); font-weight: 600; }
+.space-menu nav { box-shadow: 0 12px 28px -12px rgb(0 0 0 / .45); }
+@media (min-width: 48rem) {
+  .calendar-head .page-head { flex-basis: 28rem; } .calendar-head h1 { font-size: 2.25rem; }
+  .topbar__links a[aria-current]::after { height: 3px !important; bottom: 2px !important; border-radius: 0; z-index: 1; }
+}
+.settings__logout { margin-top: var(--space-xl); }
+.quiet-link { font-weight: 500; }
+html { min-height: 100vh; } :is(.list, .photo-tray) > :nth-child(n) .photo { rotate: none; } .chip { font-family: var(--font-body); font-weight: 500; }
+/* The header wrapper sits between these siblings, so the calendar's own rules for them are repeated here. */
+.hero:has(+ .year) h1 { flex: none; }
+@media (min-width: 64rem) { .hero:has(+ .calendar) .calendar-head { margin-right: calc(var(--week-width) + var(--space-xl)); } .hero:has(.space-menu) + .calendar .section-label { line-height: 1.75rem; } }

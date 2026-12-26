@@ -1,0 +1,27 @@
+/* B. Green cabinet: painted green page, marble slabs on it, brass hardware. */
+@font-face { font-family: MarcellusW; src: url(../f/marcellus-latin-400-normal.woff2); font-display: swap; }
+@font-face { font-family: DigitsW; src: url(../f/gilda-display-latin-400-normal.woff2); unicode-range: U+30-39; font-display: swap; }
+@font-face { font-family: FigtreeW; src: url(../f/figtree-latin-wght-normal.woff2); font-weight: 300 900; font-display: swap; }
+:root { --font-round: DigitsW, MarcellusW, "Optima", serif; --font-body: FigtreeW, system-ui, sans-serif; --head-weight: 400; --name-weight: 400; --bg: #17392d; --surface: #fbfbfa; --text: #131614; --muted: #525a56; --border: #131614; --accent-soft: #e7ede9; --accent-text: #17130a;
+  --link: #1b4a38; --success: #17392d; --success-soft: #dde8e1; --star: #99701c; --line: #d5dad7; --field: #fff; --tray: #0f2a21; --danger: #9b1c1c; --danger-soft: #fbe9e7; --outside: rgb(23 57 45 / .06); --focus: #e8c981;
+  --edge: 1px solid #55605a; --edge-soft: 1px solid #cdd4d0; --plate-ground: #17392d; --radius-plate: 6px; --radius-photo: 6px; --on: #f3f1e8; --on-muted: #bccbc2; }
+body { background: radial-gradient(120% 480px at 30% 0, rgb(255 255 255 / .07), transparent) no-repeat #17392d; color: var(--text); }
+h1, .section-label { color: var(--on); } .page--narrow h1 { color: var(--text); } .page--app .hero { color: var(--on); } .plate .section-label { color: var(--text); }
+.hero :is(.byline, .hint, .lede), .page--app .hero > p { color: var(--on-muted); } .hero .byline, .hero .hint { color: var(--on-muted); } .hero .byline a, .hero .stars__value, .space-menu summary { color: #ecd394; } .hero .stars > [aria-hidden] { color: #e2bd6a; }
+.topbar { background: #102a21; } .topbar__brand, .topbar__account, .topbar__links a { color: var(--on); } .topbar__links a:hover, .topbar__links a[aria-current] { color: #ecd394; } .topbar__links a[aria-current]::after { background: #ecd394; height: 2px; bottom: 0; z-index: 1; }
+.topbar .avatar { background: conic-gradient(from 40deg, #b08d4c, #eadcb2, #bd9b59, #a98646, #d9c08a, #b18e4c, #f0e4bf, #b08d4c); box-shadow: inset 0 0 0 1px rgb(70 46 4 / .5), inset 0 0 0 4px rgb(255 248 220 / .18); color: #17130a; } .avatar { background: #17392d; color: var(--on); }
+.tabbar { background: #102a21; border-top: 0; } .tabbar::before { content: ""; position: absolute; inset: 0 0 auto; height: 2px; background: var(--metal-line); } .tabbar a { color: var(--on-muted); } .tabbar a[aria-current] { color: #ecd394; font-weight: 600; } .tabbar a[aria-current] .tabbar__pill { background: none; } .tabbar__pill { height: 1.75rem; }
+.list, .plate, .month, .week { background: linear-gradient(rgb(255 255 255 / .38), rgb(255 255 255 / .38)), #fafaf9 url(../stone/calacatta-21.webp) 50% 0 / 900px; box-shadow: 0 1px 0 #fff inset, 0 2px 0 #c9cfcb, 0 14px 24px -14px rgb(0 0 0 / .7); }
+.hero .btn--secondary, .hero .back, .hero .page-edit, .settings__logout .btn { background: none; border: 1px solid #cda55a; color: var(--on); } :is(.hero .btn--secondary, .hero .page-edit):hover { background: rgb(236 211 148 / .12) !important; }
+.hero .back { border: 0; padding-left: 0; } .back::before { filter: invert(1); }
+.switch { background: #102a21; padding: 0; box-shadow: 0 0 0 1px #cda55a; gap: 0; } .switch a { color: var(--on); min-height: var(--tap); } .switch a[aria-current] { background: var(--metal); color: #17130a; }
+.space-menu nav a { color: var(--text); }
+.year__month { background: rgb(255 255 255 / .8); }
+:is(.day--selected, .year__month--selected), :is(.day--selected, .year__month--selected):hover { background: #17392d; color: #fff; outline: 0; } .day--selected .day__dot { background: #ecd394; } .day--selected .day__dots { color: #fff; } .year__month--selected .year__count { color: #d6e2db; }
+.day__dot { background: #99701c; } .day__dish { background: #17392d; color: #fff; } .day--selected .day__dish { background: #ecd394; color: #131614; } .day__number { font-size: 1.0625rem; }
+.photo--none::before { content: attr(data-letter); display: grid; place-items: center; background: #17392d; box-shadow: inset 0 0 0 2px #17392d, inset 0 0 0 3px #cda55a; color: #ecd394; font: 400 1.625rem/1 var(--font-round); }
+.day, .week-day__date { font-family: var(--font-body); font-weight: 500; }
+@media (min-width: 48rem) {
+  .page--app > main { margin-block: 32px; padding: 32px 40px 48px; max-width: min(calc(var(--measure) + 48px), calc(100% - 64px)); box-sizing: border-box; background: rgb(0 0 0 / .1);
+    box-shadow: inset 1px 1px 0 rgb(0 0 0 / .45), inset 5px 6px 9px -4px rgb(0 0 0 / .45), inset -1px -1px 0 rgb(255 255 255 / .13); }
+}

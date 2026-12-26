@@ -1,0 +1,23 @@
+/* D. Verde: clean white page under a slab of green marble that carries the title. */
+@font-face { font-family: Instrument; src: url(../f/hanken-grotesk-latin-wght-normal.woff2); font-weight: 100 900; font-display: swap; }
+:root { --font-round: Instrument, system-ui, sans-serif; --font-body: Instrument, system-ui, sans-serif; --head-weight: 500; --name-weight: 600; --ui-weight: 600; --bg: #fff; --surface: #fff; --text: #0e100f; --muted: #575d5a; --border: #0e100f; --accent-soft: #eef2f0; --accent-text: #17130a;
+  --link: #17493a; --success: #103528; --success-soft: #e0ebe5; --star: #a3771d; --line: #e0e4e2; --field: #fff; --tray: #103528; --danger: #9b1c1c; --danger-soft: #fbe9e7; --outside: #f5f7f6; --focus: #1f63c4;
+  --edge: 1px solid #0e100f; --edge-soft: 1px solid #d3d8d5; --plate-ground: #0e100f; --radius-pill: 2px; }
+.topbar { background: #0b0d0c; } .topbar::after { display: none; } .topbar__brand, .topbar__account, .topbar__links a { color: #f6f5f0; } .topbar__links a:hover, .topbar__links a[aria-current] { color: #ecd394; } .topbar__links a[aria-current]::after { background: #ecd394; height: 2px; bottom: 0; }
+h1 { letter-spacing: -.02em; } main { padding-top: 0; }
+.hero { position: relative; isolation: isolate; color: #f6f5f0; padding: var(--space-l) 0 var(--space-xl); margin-bottom: var(--space-l); } .hero::before { content: ""; position: absolute; z-index: -1; inset: 0 -100vw; background: #0f3024 url(../stone/verde-12.webp) 50% 20% / 800px; } .hero::after { content: ""; position: absolute; inset: auto -100vw 0; height: 3px; background: var(--metal-line); }
+.hero > :last-child { margin-bottom: 0; } .hero :is(.byline, .hint, .lede) { color: #cfdcd4; } .hero .byline a, .hero .stars__value, .space-menu summary { color: #ecd394; } .hero .stars > [aria-hidden] { color: #e2bd6a; } .space-menu nav a { color: var(--text); }
+.hero .btn--secondary, .hero .back, .hero .page-edit { background: rgb(9 25 19 / .5); border: 1px solid rgb(236 211 148 / .75); color: #f6f5f0; } .hero .back { border: 0; background: none; padding-left: 0; } .hero .back::before { filter: invert(1); }
+.avatar { background: #103528; color: #fff; } .topbar .avatar { background: #f6f5f0; color: #0b0d0c; }
+.tabbar { background: #fff; border-top: 1px solid #0e100f; } .tabbar a[aria-current] { color: #0e100f; font-weight: 700; } .tabbar a[aria-current] .tabbar__pill { background: none; box-shadow: inset 0 3px 0 #c79a45; } .tabbar__pill { height: 1.875rem; border-radius: 0; margin-top: -8px; padding-top: 6px; }
+.plate:not(.year), .list { padding-inline: 0; border-radius: 0; } .list__link { padding-inline: 0; } .month, .week { border-radius: 0; box-shadow: 0 0 0 1px #0e100f; }
+.switch { padding: 0; gap: 0; background: rgb(9 25 19 / .5); box-shadow: 0 0 0 1px rgb(236 211 148 / .75); } .switch a { color: #f6f5f0; min-height: var(--tap); } .switch a[aria-current] { background: #ecd394; color: #0b0d0c; }
+:is(.day--selected, .year__month--selected), :is(.day--selected, .year__month--selected):hover { background: #103528; color: #fff; outline: 0; } .day--selected .day__dot { background: #ecd394; } .day--selected .day__dots { color: #fff; } .year__month--selected .year__count { color: #d6e2db; }
+.day__dot { background: #a3771d; } .day__dish { background: #0e100f; color: #fff; } .day--selected .day__dish { background: #ecd394; color: #0e100f; }
+.page--narrow { min-height: 100vh; background: #0f3024 url(../stone/verde-12.webp) 50% 0 / 1000px; } .page--narrow .plate { background: #fff; padding: var(--space-xl); border-radius: 2px; border-top: 3px solid #c4a261; } .page--narrow .hero { all: unset; }
+.hero::before { background-position: 40% 24%; }
+@media (min-width: 48rem) {
+  .page--app > main { padding-top: 0; } .hero { padding: var(--space-2xl) 0 var(--space-xl); margin-bottom: var(--space-xl); } .hero::before { background-size: 1400px; }
+}
+@media (min-width: 64rem) { .calendar .section-label { color: #f6f5f0; margin-bottom: calc(var(--space-xl) + var(--space-l)); } .hero .calendar-head { margin-bottom: 0; } }
+.year__month:not(.year__month--selected) { background: #f1f4f2; } .space-menu[open] summary::before { background: #050706; opacity: .55; }

@@ -1,0 +1,19 @@
+/* A. Calacatta: white marble page, black bars, bottle green for where you are. */
+@font-face { font-family: Bodoni; src: url(../f/bodoni-moda-latin-opsz-normal.woff2); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: Hanken; src: url(../f/hanken-grotesk-latin-wght-normal.woff2); font-weight: 100 900; font-display: swap; }
+:root { --font-round: Bodoni, "Bodoni 72", Didot, serif; --font-body: Hanken, system-ui, sans-serif; --bg: #f6f7f6; --surface: #fff; --text: #111312; --muted: #555a58; --border: #111312; --accent-soft: #edf1ee; --accent-text: #17130a;
+  --link: #1b4a38; --success: #15402f; --success-soft: #e2ebe5; --star: #a0741c; --line: #dadedc; --field: #fff; --tray: #e6e9e7; --danger: #9b1c1c; --danger-soft: #fbe9e7; --outside: #f4f6f5; --focus: #1f63c4;
+  --edge: 1px solid #111312; --edge-soft: 1px solid #d3d8d5; --plate-ground: #15402f; }
+body { background: #f6f7f6 url(../stone/calacatta-21.webp) 50% 0 / 900px; }
+.topbar { background: #101211 url(../stone/nero-7.webp) 70% 78% / 700px; color: #f4f1e8; } .topbar__brand, .topbar__account, .topbar__links a { color: #f4f1e8; }
+.topbar__links a:hover { color: #f1dca0; } .topbar__links a[aria-current] { color: #f1dca0; } .topbar__links a[aria-current]::after { background: #f1dca0; height: 2px; bottom: 0; z-index: 1; }
+.avatar, .avatar--2 { background: #15402f; color: #f4f1e8; } .topbar .avatar { background: none; box-shadow: inset 0 0 0 1.5px #d4ad5a; color: #f1dca0; }
+.tabbar { background: #101211; border-top: 0; } .tabbar a { color: #b9bdb9; } .tabbar a[aria-current] { color: #f1dca0; font-weight: 600; } .tabbar a[aria-current] .tabbar__pill { background: none; } .tabbar__pill { height: 1.75rem; }
+.list, .plate, .month, .week { background: rgb(255 255 255 / .86); box-shadow: 0 0 0 1px #d9dddb; }
+.btn--secondary, .back, .page-edit { background: #fff; }
+.back { border: 0; background: none; padding-left: 0; }
+.switch { padding: 0; gap: 0; background: #fff; box-shadow: 0 0 0 1px #111312; } .switch a { min-height: var(--tap); } .switch a[aria-current] { background: #111312; color: #fff; }
+:is(.day--selected, .year__month--selected), :is(.day--selected, .year__month--selected):hover { background: #15402f; color: #fff; outline: 0; } .day--selected .day__dot { background: #f1dca0; } .day--selected .day__dots { color: #fff; } .year__month--selected .year__count { color: #d6e2db; }
+.day__dot { background: #15402f; } .day__dish { background: #15402f; color: #fff; } .day--selected .day__dish { background: #f1dca0; color: #111312; }
+h1, .topbar__brand { font-variation-settings: "opsz" 28; } .list__title, .rows a, .rows__item, .day, .week-day__date, .year__month, .space-menu summary, .section-label, .month th { font-variation-settings: "opsz" 11; }
+@media (min-width: 48rem) { body { background-size: 1400px; } }
