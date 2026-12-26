@@ -27,7 +27,7 @@ Pen lines in ink, over one patch of pale green that sits a little off them. Scre
 
 - The recipe box is the logo. It's small in the top bar, and larger, with more detail, above the title on Log in, Sign up and invite-only.
 - A card and spoon is on Discover, above "Coming soon".
-- A recipe never has one, except a pot in the pale green tile on Recipes, until a photo fills the tile. The pot is lines alone, in a faint grey-green, `--pot`. It's only decoration, so it needn't reach 3:1.
+- A recipe never has one, except a pot in the pale green tile on Recipes, until a photo fills the tile. The pot, `--pot`, is lines alone, in a faint grey-green. It's only decoration, so it needn't reach 3:1.
 
 ## Layout
 

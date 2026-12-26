@@ -1105,10 +1105,8 @@ fieldset.field {
 }
 
 .photo {
-  display: grid;
-  place-items: center;
+  display: block;
   border-radius: var(--radius-small);
-  background: var(--no-photo);
   object-fit: cover;
 }
 
@@ -1117,10 +1115,8 @@ fieldset.field {
   height: 4.5rem;
 }
 
-.pot {
-  width: 50%;
-  height: 50%;
-  color: var(--pot);
+.photo--none {
+  background: var(--pot) center / 50% no-repeat var(--no-photo);
 }
 
 .switch {
@@ -1157,7 +1153,7 @@ fieldset.field {
   margin-top: var(--space-l);
 }
 
-/* Each row has both lines and overlaps the one above, so a column starts and ends with one. */
+/* Both lines on every row, so each column starts and ends with a line. */
 .list > li {
   border-block: var(--hairline);
   break-inside: avoid;
@@ -1169,7 +1165,7 @@ fieldset.field {
 
 .list__link {
   display: grid;
-  grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-s) var(--space-l);
   padding: var(--space-m) 0;

@@ -15,7 +15,7 @@
     {{with .Recipes}}
     <ul class="list">
       {{range .}}<li><a class="list__link" href="{{.Path}}">
-        <span class="photo photo--thumb">{{template "drawing-pot"}}</span>
+        <span class="photo photo--thumb photo--none"></span>
         <span class="list__text">
           <span class="list__title">{{.Title}}</span>
           <span class="list__cooks">{{.CookCountText}}{{with .LastCookedText}} · {{.}}{{end}}</span>
