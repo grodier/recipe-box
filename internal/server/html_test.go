@@ -207,7 +207,7 @@ func (p page) mainText(t *testing.T) string {
 	var text []string
 	for n := range find(p.doc(t), tag("main")).ChildNodes() {
 		if n.Type == xhtml.ElementNode && find(n, func(a *xhtml.Node) bool { return attr(a, "class") == "back" }) == nil {
-			text = append(text, screenReaderText(n))
+			text = append(text, unhiddenText(n))
 		}
 	}
 	return strings.Join(strings.Fields(strings.Join(text, " ")), " ")

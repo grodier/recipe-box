@@ -888,7 +888,6 @@ fieldset.field {
 
   .topbar__brand {
     min-height: 64px;
-    font-size: var(--text-lg);
   }
 
   .topbar__links {
