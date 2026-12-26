@@ -8,7 +8,7 @@ The look is "magazine, refined": white pages, serif titles and one green that me
 - Ink, `--text`: text and the drawings' lines.
 - Grey, `--muted`: small print and the tabs you aren't on.
 - Bottle green, `--accent`: buttons, links, where you are, the selected day, and the calendar's dots, one for each cook. The one main button per screen is the only solid block of it, darker under a pointer: `--accent-hover`.
-- Three very pale greens: `--accent-soft` is behind what's chosen, like the space menu's current space, and "saved" messages. `--hover` is behind what's under a pointer: an outlined button other than Delete, a back link, Edit, a space menu choice, a day in the month or a month in the year. `--no-photo` is behind the drawing on a recipe without a photo.
+- Three very pale greens: `--accent-soft` is behind what's chosen, like the space menu's current space, and "saved" messages. `--hover` is under a pointer, behind an outlined button other than Delete and behind a link that fills a box, like Edit, a day in the month or a menu's choice. A row underlines its name instead. `--no-photo` is behind the drawing on a recipe without a photo.
 - Pale green, `--drawing-fill`: the fill of the logo and the other drawings.
 - Butter, `--today`: today, and this month in the calendar's year.
 - Pale butter, `--avatar`: avatars.
