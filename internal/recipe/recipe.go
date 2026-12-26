@@ -25,8 +25,8 @@ type Recipe struct {
 	CreatedAt  time.Time
 	CookCount  int
 	LastCooked time.Time
-	// StarTotal is the sum of the stars in its RatingCount ratings, not their
-	// average, so ratings of one dish in several spaces can be averaged together.
+	// StarTotal is a sum, not an average, so ratings of one dish in several
+	// spaces can be averaged together.
 	StarTotal   int
 	RatingCount int
 }

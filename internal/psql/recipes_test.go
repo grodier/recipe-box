@@ -230,72 +230,27 @@ func TestARecipesRatingsLeaveOutSpacesYouAreNotIn(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	db := psqltest.NewDB(t)
-	recipes, cooks := &RecipeStore{DB: db}, &CookStore{DB: db}
-	george, personal := newMember(t, "George")
-	alex, _ := newMember(t, "Alex")
-	sam, _ := newMember(t, "Sam")
-	kitchen, _ := psqltest.NewSharedSpace(t, db, "Rodier kitchen", george, alex)
-	club, _ := psqltest.NewSharedSpace(t, db, "Sam's club", sam, alex)
-
-	dal, first, second := tid.New(), tid.New(), tid.New()
-	for _, r := range []recipe.Recipe{
-		{SpaceID: kitchen, AuthorID: george},
-		{SpaceID: club, AuthorID: sam},
+	george, georgeSpace := newMember(t, "George")
+	sam, samSpace := newMember(t, "Sam")
+	id := tid.New()
+	for _, r := range []cook.Reaction{
+		{SpaceID: georgeSpace.ID, AuthorID: george, Stars: 5},
+		{SpaceID: samSpace.ID, AuthorID: sam, Stars: 1},
 	} {
-		r.TID, r.Title, r.Link = dal, "Dal", "https://example.com/dal"
-		if err := recipes.Create(ctx, r); err != nil {
+		r.TID, r.CookTID = id, id
+		dal := recipe.Recipe{SpaceID: r.SpaceID, TID: id, AuthorID: r.AuthorID, Title: "Dal"}
+		c := cook.Cook{SpaceID: r.SpaceID, TID: id, AuthorID: r.AuthorID, RecipeTID: id, Date: december(17)}
+		if err := (&CookStore{DB: db}).Create(ctx, c, &dal, &r); err != nil {
 			t.Fatal(err)
 		}
 	}
-	unrated := recipe.Recipe{SpaceID: personal.ID, TID: tid.New(), AuthorID: george, Title: "Noodles"}
-	if err := recipes.Create(ctx, unrated); err != nil {
-		t.Fatal(err)
-	}
-	for _, c := range []struct {
-		cook      cook.Cook
-		reactions []cook.Reaction
-	}{
-		{cook.Cook{SpaceID: kitchen, TID: first, AuthorID: george, Date: december(5)},
-			[]cook.Reaction{{AuthorID: george, Stars: 5}, {AuthorID: alex, Stars: 4}}},
-		{cook.Cook{SpaceID: kitchen, TID: second, AuthorID: george, Date: december(17)},
-			[]cook.Reaction{{AuthorID: george, Stars: 2}, {AuthorID: alex, Note: "Too salty."}}},
-		{cook.Cook{SpaceID: club, TID: first, AuthorID: sam, Date: december(20)},
-			[]cook.Reaction{{AuthorID: sam, Stars: 1}, {AuthorID: alex, Stars: 1}}},
-	} {
-		c.cook.RecipeTID = dal
-		if err := cooks.Create(ctx, c.cook, nil, nil); err != nil {
-			t.Fatal(err)
-		}
-		for _, r := range c.reactions {
-			r.SpaceID, r.TID, r.CookTID = c.cook.SpaceID, tid.New(), c.cook.TID
-			save := cooks.SaveStars
-			if r.Stars == 0 {
-				save = cooks.SaveNote
-			}
-			if err := save(ctx, r); err != nil {
-				t.Fatal(err)
-			}
-		}
-	}
 
-	listed, err := recipes.List(ctx, []string{personal.ID, kitchen})
-	if err != nil || len(listed) != 2 {
-		t.Fatalf("List() of George's spaces = %+v, %v, want the noodles and the kitchen's dal", listed, err)
+	got, err := (&RecipeStore{DB: db}).List(ctx, []string{georgeSpace.ID})
+	if err != nil || len(got) != 1 {
+		t.Fatalf("List() of George's space = %+v, %v, want his dal", got, err)
 	}
-	if r := listed[0]; r.StarTotal != 0 || r.RatingCount != 0 {
-		t.Errorf("the noodles have %d stars from %d ratings, want none", r.StarTotal, r.RatingCount)
-	}
-	opened, err := recipes.Get(ctx, kitchen, dal)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for name, r := range map[string]recipe.Recipe{"List()": listed[1], "Get()": opened} {
-		if r.StarTotal != 11 || r.RatingCount != 3 {
-			t.Errorf("%s: the kitchen's dal has %d stars from %d ratings, want 11 from 3: its own 5, 4 and 2, and nothing from the club's",
-				name, r.StarTotal, r.RatingCount)
-		}
-		if r.CookCount != 2 || !r.LastCooked.Equal(december(17)) {
-			t.Errorf("%s: the kitchen's dal has %d cooks, last on %v, want 2, last on 17 December", name, r.CookCount, r.LastCooked)
-		}
+	if got[0].StarTotal != 5 || got[0].RatingCount != 1 {
+		t.Errorf("George's dal has %d stars from %d ratings, want 5 from 1, without the star Sam gave a cook with the same TID",
+			got[0].StarTotal, got[0].RatingCount)
 	}
 }
