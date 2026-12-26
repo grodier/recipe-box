@@ -149,19 +149,6 @@ func newKitchen(t *testing.T) kitchen {
 	return k
 }
 
-func filterLinks(t *testing.T, p page) []string {
-	t.Helper()
-	nav := find(p.doc(t), func(n *xhtml.Node) bool { return n.Data == "nav" && attr(n, "aria-label") == "Spaces" })
-	if nav == nil {
-		return nil
-	}
-	var links []string
-	for _, a := range findAll(nav, tag("a")) {
-		links = append(links, screenReaderText(a)+" "+attr(a, "href")+" "+attr(a, "aria-current"))
-	}
-	return links
-}
-
 func TestRecipesShowsEverySpaceWithTheSameLinkAsOneRow(t *testing.T) {
 	k := newKitchen(t)
 
@@ -174,16 +161,16 @@ func TestRecipesShowsEverySpaceWithTheSameLinkAsOneRow(t *testing.T) {
 	if got := listed(t, p); !slices.Equal(got, want) {
 		t.Errorf("recipe rows, with what a screen reader hears:\n%q\nwant the chicken as one row opening Personal's, and the dals apart:\n%q", got, want)
 	}
-	wantFilter := []string{"All /recipes page", "Personal /recipes?space=self ", "Rodier kitchen /recipes?space=" + k.key + " "}
-	if got := filterLinks(t, p); !slices.Equal(got, wantFilter) {
-		t.Errorf("the Spaces filter's links, with aria-current:\n%q\nwant\n%q", got, wantFilter)
+	wantMenu := []string{"All spaces /recipes page", "Personal /recipes?space=self ", "Rodier kitchen /recipes?space=" + k.key + " "}
+	if got := spaceLinks(t, p); !slices.Equal(got, wantMenu) {
+		t.Errorf("the space menu's links, with aria-current:\n%q\nwant\n%q", got, wantMenu)
 	}
 	if strings.Contains(p.body, "Only you can see") {
 		t.Errorf("Recipes says only you can see it while showing a shared space:\n%s", p.body)
 	}
 }
 
-func TestRecipesFilteredToOneSpace(t *testing.T) {
+func TestRecipesNarrowedToOneSpace(t *testing.T) {
 	k := newKitchen(t)
 
 	p := k.b.get("/recipes?space=self")
@@ -194,13 +181,19 @@ func TestRecipesFilteredToOneSpace(t *testing.T) {
 	if got := listed(t, p); !slices.Equal(got, want) {
 		t.Errorf("rows on ?space=self:\n%q\nwant only Personal's, without space labels:\n%q", got, want)
 	}
-	wantFilter := []string{"All /recipes ", "Personal /recipes?space=self page", "Rodier kitchen /recipes?space=" + k.key + " "}
-	if got := filterLinks(t, p); !slices.Equal(got, wantFilter) {
-		t.Errorf("the Spaces filter's links, with aria-current:\n%q\nwant\n%q", got, wantFilter)
+	wantMenu := []string{"All spaces /recipes ", "Personal /recipes?space=self page", "Rodier kitchen /recipes?space=" + k.key + " "}
+	if got := spaceLinks(t, p); !slices.Equal(got, wantMenu) {
+		t.Errorf("the space menu's links, with aria-current:\n%q\nwant\n%q", got, wantMenu)
 	}
 	p.wantText(t, "Only you can see this space.")
 
 	p = k.b.get("/recipes?space=" + k.key)
+	if got, want := textOf(find(p.doc(t), tag("title"))), "Recipes, Rodier kitchen - Recipe box"; got != want {
+		t.Errorf("narrowed to the kitchen, the page's title is %q, want %q", got, want)
+	}
+	if got, want := screenReaderText(find(p.doc(t), tag("summary"))), "Space: Rodier kitchen"; got != want {
+		t.Errorf("narrowed to the kitchen, the closed menu says %q, want %q", got, want)
+	}
 	want = []string{
 		k.kitchenDal + " Grandma's dal No link not cooked yet",
 		k.kitchenChicken + " Lemon chicken bonappetit.com not cooked yet",
@@ -209,17 +202,17 @@ func TestRecipesFilteredToOneSpace(t *testing.T) {
 		t.Errorf("rows on ?space=<kitchen>:\n%q\nwant only the kitchen's:\n%q", got, want)
 	}
 	if strings.Contains(p.body, "Only you can see") {
-		t.Errorf("filtered to a shared space, Recipes says only you can see it:\n%s", p.body)
+		t.Errorf("narrowed to a shared space, Recipes says only you can see it:\n%s", p.body)
 	}
 }
 
-func TestRecipesInOneSpaceHasNoFilterOrLabels(t *testing.T) {
+func TestRecipesInOneSpaceHasNoMenuOrLabels(t *testing.T) {
 	b := signedUp(t, "Ada")
 	dal := b.postRecipe(t, "self", "Grandma's dal", "")
 
 	p := b.get("/recipes")
-	if got := filterLinks(t, p); got != nil {
-		t.Errorf("Recipes offers a filter with only Personal to pick: %q", got)
+	if got := spaceLinks(t, p); got != nil {
+		t.Errorf("Recipes offers a menu with only Personal to pick: %q", got)
 	}
 	if got, want := listed(t, p), []string{dal + " Grandma's dal No link not cooked yet"}; !slices.Equal(got, want) {
 		t.Errorf("rows: %q, want %q, without a space label", got, want)
@@ -462,7 +455,7 @@ func TestRecipesOpensADishInYourDefaultSpace(t *testing.T) {
 	}
 }
 
-func TestAddRecipeSpaceStartsOnTheFilteredSpaceElseYourDefault(t *testing.T) {
+func TestAddRecipeSpaceStartsOnTheNarrowedSpaceElseYourDefault(t *testing.T) {
 	ada := signedUp(t, "Ada")
 	form := ada.openAddRecipe(t, "/recipes")
 	if key, shown := startingSpace(t, form); key != "self" || shown {
@@ -515,10 +508,10 @@ func TestAddRecipeCancelGoesBackWhereItWasOpened(t *testing.T) {
 	for _, tt := range []struct{ name, from, want string }{
 		{"missing", "", "/recipes"},
 		{"Recipes", "/recipes", "/recipes"},
-		{"Recipes filtered to Personal", "/recipes?space=self", "/recipes?space=self"},
-		{"Recipes filtered to a shared space", "/recipes?space=" + kitchen, "/recipes?space=" + kitchen},
+		{"Recipes narrowed to Personal", "/recipes?space=self", "/recipes?space=self"},
+		{"Recipes narrowed to a shared space", "/recipes?space=" + kitchen, "/recipes?space=" + kitchen},
 		{"a space you're not in", "/recipes?space=someone", "/recipes"},
-		{"a filter with more after it", "/recipes?space=self&x=1", "/recipes"},
+		{"a space with more after it", "/recipes?space=self&x=1", "/recipes"},
 		{"another site", "https://example.com/recipes", "/recipes"},
 		{"another site without a scheme", "//example.com/recipes", "/recipes"},
 		{"a script", "javascript:alert(1)", "/recipes"},

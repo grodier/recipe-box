@@ -22,7 +22,28 @@ func spacePath(key string) string {
 	return "/spaces/" + key
 }
 
-func filteredRecipesPath(key string) string {
+type spaceChoice struct {
+	Name, Path string
+	Current    bool
+}
+
+func newSpaceMenu(address *url.URL, spaces []space.Space, current space.Space) []spaceChoice {
+	if len(spaces) == 1 {
+		return nil
+	}
+	query := address.Query()
+	query.Del("space")
+	choice := url.URL{Path: address.Path, RawQuery: query.Encode()}
+	menu := []spaceChoice{{Name: "All spaces", Path: choice.String(), Current: current.Key == ""}}
+	for _, sp := range spaces {
+		query.Set("space", sp.Key)
+		choice.RawQuery = query.Encode()
+		menu = append(menu, spaceChoice{Name: sp.Name, Path: choice.String(), Current: sp.Key == current.Key})
+	}
+	return menu
+}
+
+func narrowedRecipesPath(key string) string {
 	return "/recipes?space=" + key
 }
 

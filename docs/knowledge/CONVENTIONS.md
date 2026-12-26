@@ -6,7 +6,7 @@ A rule earns a place here when a review point recurs and no test or lint could c
 
 ## Templates
 
-1. **Templates choose; Go decides.** A template builds links and labels from fields and picks between values with `if`, `or`, `eq` and `len`. A choice that needs more branching, or encodes a product rule, is a method on the page's type, like `OnlyYouCanSee`, or is worked out in the handler.
+1. **Templates choose; Go decides.** A template builds links and labels from fields and picks between values with `if`, `or`, `eq` and `len`. A choice that needs more branching, or encodes a product rule, is a method on the page's type, like `AriaCurrent`, or is worked out in the handler, like `OnlyYouCanSee`.
    *Why:* a rule written in markup can't be tested alone, and the next template that needs it copies it. *Source:* PR #113, "Is AddTo right?"
 2. **A template function is pure, cheap, presentation only, and used in more than one template**, like `avatarLetter`. Anything that needs the database, can fail, or depends on more than the value in front of it is worked out in the handler. Presentation never goes on a domain type: `account.Account` doesn't know about avatars.
    *Why:* a template function runs inside markup, where an error or a slow call can't be handled. *Source:* PR #81, "why was avatar letter a template function as opposed to being precomputed?"

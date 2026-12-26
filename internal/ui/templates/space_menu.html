@@ -1,0 +1,12 @@
+{{define "space-menu"}}
+  {{- with .}}
+      <details class="space-menu" data-menu>
+        <summary><span class="visually-hidden">Space: </span>{{range .}}{{if .Current}}{{.Name}}{{end}}{{end}}{{template "icon-down"}}</summary>
+        <nav aria-label="Spaces">
+          {{- range .}}
+          <a href="{{.Path}}"{{if .Current}} aria-current="page"{{end}}>{{.Name}}{{if .Current}}{{template "icon-tick"}}{{end}}</a>
+          {{- end}}
+        </nav>
+      </details>
+  {{- end}}
+{{- end}}

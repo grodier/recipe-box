@@ -145,7 +145,7 @@ func (p page) wantAccount(t *testing.T, name string) {
 	if link == nil {
 		t.Fatalf("%s's top bar has no link to /settings:\n%s", p.path, p.body)
 	}
-	if got, want := screenReaderText(link), name+": spaces and settings"; got != want {
+	if got, want := attr(link, "aria-label"), name+": spaces and settings"; got != want {
 		t.Errorf("top bar's settings link says %q, want %q", got, want)
 	}
 }
@@ -211,6 +211,19 @@ func (p page) mainText(t *testing.T) string {
 		}
 	}
 	return strings.Join(text, " ")
+}
+
+func spaceLinks(t *testing.T, p page) []string {
+	t.Helper()
+	nav := find(p.doc(t), func(n *xhtml.Node) bool { return n.Data == "nav" && attr(n, "aria-label") == "Spaces" })
+	if nav == nil {
+		return nil
+	}
+	var links []string
+	for _, a := range findAll(nav, tag("a")) {
+		links = append(links, screenReaderText(a)+" "+attr(a, "href")+" "+attr(a, "aria-current"))
+	}
+	return links
 }
 
 func byline(t *testing.T, p page) string {

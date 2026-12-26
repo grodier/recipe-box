@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-  {{template "head" "Recipes"}}
+  {{if .Space.Key}}{{template "head" (printf "Recipes, %s" .Space.Name)}}{{else}}{{template "head" "Recipes"}}{{end}}
 </head>
 <body class="page--app">
   {{template "topbar" .}}
@@ -9,13 +9,8 @@
     <div class="page-head">
       <h1>Recipes</h1>
       <a class="btn btn--secondary" href="/recipes/new?from={{.Address}}">Add recipe</a>
+      {{- template "space-menu" .SpaceMenu}}
     </div>
-    {{if gt (len .Spaces) 1}}
-    <nav class="filter" aria-label="Spaces">
-      <a href="/recipes"{{if not .Space.Key}} aria-current="page"{{end}}>All</a>
-      {{- range .Spaces}}<a href="/recipes?space={{.Key}}"{{if eq .Key $.Space.Key}} aria-current="page"{{end}}>{{.Name}}</a>{{end}}
-    </nav>
-    {{end}}
     {{if .OnlyYouCanSee}}<p class="alert">Only you can see this space.</p>{{end}}
     {{with .Recipes}}
     <ul class="list">

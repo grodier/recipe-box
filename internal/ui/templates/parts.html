@@ -72,20 +72,13 @@
 
     <section>
       <h2>Page heading and byline</h2>
-      <p class="hint">A page's own button sits beside its heading. A recipe's byline says where it came from and who added it.</p>
+      <p class="hint">A page's own buttons sit beside its heading. On Recipes and Calendar, the space shown is under the heading. It opens a menu of links, which works without JavaScript. Someone only in Personal has no such line. A recipe's byline says where it came from and who added it.</p>
       <div class="page-head">
         <h1>Recipes</h1>
         <a class="btn btn--secondary" href="/dev/parts">Add recipe</a>
+        {{- template "space-menu" .SpaceMenu}}
       </div>
       <p class="byline"><a href="/dev/parts">bonappetit.com</a> · added by Sam, <time datetime="2026-12-17T03:30:00Z">17 December</time></p>
-    </section>
-
-    <section>
-      <h2>Space filter</h2>
-      <p class="hint">On Recipes when you're in more than one space. Each space is a link, so it works without JavaScript; notepaper marks the one shown.</p>
-      <nav class="filter" aria-label="Spaces">
-        <a href="/dev/parts" aria-current="page">All</a><a href="/dev/parts">Personal</a><a href="/dev/parts">Rodier kitchen</a>
-      </nav>
     </section>
 
     <section>
@@ -164,17 +157,17 @@
 
     <section>
       <h2>Calendar</h2>
-      <p class="hint">Deep blue dots count a day's cooks on a phone; a computer names them. An ink circle marks today, and camp green the selected day. Future days and days outside the month are muted.</p>
-      {{template "month-head" .Calendar}}
-      {{template "month" .Calendar.Month}}
+      <p class="hint">Deep blue dots count a day's cooks on a phone; a computer names them. An ink circle marks today, and camp green the selected day. Future days and days outside the month are muted. The arrows step the month, week or year they sit beside.</p>
+      {{template "calendar-head" .MonthPage}}
+      {{template "month" .MonthPage}}
       <p class="hint">On a phone, the selected day's cooks go below the month. A future day has no link to log.</p>
-      {{template "day-cooks" .Calendar.Month.SelectedDay}}
-      {{template "day-cooks" .FutureDay}}
+      {{template "day-cooks" .MonthPage}}
+      {{template "day-cooks" .FutureDayPage}}
       <p class="hint">The week. A phone's switch shows it in place of the month; a computer lists it beside the month.</p>
-      {{template "week-head" .Calendar}}
-      {{template "week" .Calendar}}
-      <p class="hint">The year. The month's or week's name opens it in place of the calendar, and closes it. Each month counts its cooks. Ink marks this month, and camp green the one you came from.</p>
-      {{template "month-head" .YearPage}}
+      {{template "calendar-head" .WeekPage}}
+      {{template "week" .WeekPage}}
+      <p class="hint">The year. The month's or week's name opens it in place of the calendar, and its own closes it. Each month counts its cooks. Ink marks this month, and camp green the one you came from.</p>
+      {{template "calendar-head" .YearPage}}
       {{template "year" .YearPage}}
     </section>
 

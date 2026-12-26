@@ -84,7 +84,7 @@ func (s *Server) findFromPage(ctx context.Context, from string, spaces []space.S
 	address, rawQuery, _ := strings.Cut(from, "?")
 	for _, sp := range spaces {
 		switch from {
-		case filteredRecipesPath(sp.Key):
+		case narrowedRecipesPath(sp.Key):
 			return fromPage{Path: from, Name: "Recipes", nav: navRecipes, space: sp}, nil
 		case spacePath(sp.Key):
 			return fromPage{Path: from, Name: sp.Name, nav: navSettings, space: sp}, nil

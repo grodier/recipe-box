@@ -1,15 +1,15 @@
 {{define "topbar"}}
   <header class="topbar">
-    <a class="topbar__brand" href="/recipes">{{template "logo"}}<span>Recipe box</span></a>
+    <a class="topbar__brand" href="/recipes" aria-label="Recipe box">{{template "logo"}}<span>Recipe box</span></a>
     <nav class="topbar__links" aria-label="Main">
       <a href="/recipes"{{with .AriaCurrent "recipes"}} aria-current="{{.}}"{{end}}>{{template "icon-recipes"}}Recipes</a>
       <a href="/calendar"{{with .AriaCurrent "calendar"}} aria-current="{{.}}"{{end}}>{{template "icon-calendar"}}Calendar</a>
       <a href="/discover"{{with .AriaCurrent "discover"}} aria-current="{{.}}"{{end}}>{{template "icon-discover"}}Discover</a>
     </nav>
-    {{if not .IsForm}}<a class="btn topbar__log" href="/cooks/new?from={{.Address}}">{{template "icon-plus"}}Log a cook</a>{{end}}
-    <a class="topbar__account" href="/settings"{{with .AriaCurrent "settings"}} aria-current="{{.}}"{{end}}>
+    {{if not .IsForm}}<a class="btn topbar__log" href="/cooks/new?from={{.Address}}" aria-label="Log a cook">{{template "icon-plus"}}<span>Log<span class="topbar__log-rest"> a cook</span></span></a>{{end}}
+    <a class="topbar__account" href="/settings" aria-label="{{.Account.Name}}: spaces and settings"{{with .AriaCurrent "settings"}} aria-current="{{.}}"{{end}}>
       <span class="avatar" aria-hidden="true">{{avatarLetter .Account.Name}}</span>
-      <span class="topbar__name">{{.Account.Name}}</span><span class="visually-hidden">: spaces and settings</span>
+      <span class="topbar__name">{{.Account.Name}}</span>
     </a>
   </header>
   {{with .SavedCookPath}}<p class="alert alert--success" role="status">Cook saved. <a href="{{.}}">See the cook</a></p>{{end}}
@@ -46,5 +46,7 @@
 {{define "icon-next"}}<svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>{{end}}
 
 {{define "icon-down"}}<svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg>{{end}}
+
+{{define "icon-tick"}}<svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg>{{end}}
 
 {{define "icon-edit"}}<svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4.5L16 4.5a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19z" /><path d="M14 6.5l3.5 3.5" /></svg>{{end}}
