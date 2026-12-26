@@ -3,7 +3,7 @@
 <head>
   {{if .Space.Key}}{{template "head" (printf "Recipes, %s" .Space.Name)}}{{else}}{{template "head" "Recipes"}}{{end}}
 </head>
-<body class="page--app">
+<body class="page--app page--recipes">
   {{template "topbar" .}}
   <main>
     <div class="page-head">
@@ -15,17 +15,14 @@
     {{with .Recipes}}
     <ul class="list">
       {{range .}}<li><a class="list__link" href="{{.Path}}">
-        <span class="photo photo--thumb photo--none" aria-hidden="true"></span>
-        <span class="list__title">{{.Title}}</span>
-        {{- with .AverageStars}}
-        <span class="list__stars">{{template "stars" .}}</span>
-        {{- end}}
-        <span class="list__meta">
-          <span class="list__source">{{or .Site "No link"}}</span>
-          <span class="list__cooks"><span class="list__count">{{.CookCountText}}</span>{{with .LastCookedText}} · {{.}}{{end}}</span>
-          {{- with .SpaceNames}}
-          <span class="list__spaces">{{.}}</span>
+        <span class="photo photo--thumb">{{template "drawing-pot"}}</span>
+        <span class="list__text">
+          <span class="list__title">{{.Title}}</span>
+          <span class="list__cooks">{{.CookCountText}}{{with .LastCookedText}} · {{.}}{{end}}</span>
+          {{- if or .SpaceNames .Site}}
+          <span class="list__place">{{.SpaceNames}}{{if and .SpaceNames .Site}} · {{end}}{{.Site}}</span>
           {{- end}}
+          {{with .AverageStars}}{{template "stars" .}}{{end}}
         </span>
       </a></li>
       {{end}}

@@ -63,10 +63,10 @@ func TestPartsPage(t *testing.T) {
 			}
 		}
 		want := []string{
-			"Chicken thighs with lemon 4.5 stars bonappetit.com cooked 3 times · last 12 March Personal · Rodier kitchen",
-			"Miso butter noodles 3 stars instagram.com cooked once · 2 March Rodier kitchen",
-			"Sheet-pan gnocchi with peppers and a very long title that wraps 5 stars smittenkitchen.com cooked twice · 24 February Personal",
-			"Crispy tofu tacos No link not cooked yet Personal",
+			"Chicken thighs with lemon cooked 3 times · last 12 March Personal · Rodier kitchen · bonappetit.com 4.5 stars",
+			"Miso butter noodles cooked once · 2 March Rodier kitchen · instagram.com 3 stars",
+			"Sheet-pan gnocchi with peppers and a very long title that wraps cooked twice · last 24 February Personal · smittenkitchen.com 5 stars",
+			"Crispy tofu tacos not cooked yet Personal",
 		}
 		if !slices.Equal(rows, want) {
 			t.Errorf("list rows read as\n%q\nwant\n%q", rows, want)
