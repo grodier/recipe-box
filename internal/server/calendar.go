@@ -184,7 +184,7 @@ func newCalendarYear(start, selected, today time.Time, cooks []cook.Cook) *calen
 
 func weekName(monday, today time.Time) string {
 	sunday := monday.AddDate(0, 0, 6)
-	name := monday.Format("2 Jan") + " – " + sunday.Format("2 Jan")
+	name := monday.Format("2\u00a0Jan") + " – " + sunday.Format("2\u00a0Jan")
 	if monday.Month() == sunday.Month() {
 		name = monday.Format("2") + "–" + sunday.Format("2 January")
 	}
