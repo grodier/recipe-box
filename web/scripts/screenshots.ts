@@ -368,6 +368,10 @@ async function saveSampleCalendar(page: Page) {
   if ((await page.getByRole("link", { name: "Saturday 19 December, 4 cooks" }).count()) > 0) return;
   await page.goto("/settings");
   const kitchen = await page.getByRole("link", { name: /^Rodier kitchen/ }).getAttribute("href");
+  await submit(page, `/recipes/new?from=${kitchen}`, {
+    title: "Miso butter noodles",
+    link: "https://www.instagram.com/p/miso-noodles",
+  });
   const cooks = [
     { date: "2026-11-30", space: kitchen, title: "Miso salmon", stars: 4 },
     { date: "2026-12-04", space: kitchen, title: "French onion soup", stars: 5 },

@@ -185,45 +185,41 @@
 
     <section>
       <h2>List</h2>
-      <p class="hint">The whole row is the link. A recipe with no photo shows an empty plate; one with no link says so. When Recipes shows more than one space, each row names its spaces.</p>
+      <p class="hint">The whole row is the link. A recipe with no photo has a faint pot in its place. When Recipes shows more than one space, each row names its spaces. On a computer, Recipes runs its list in two columns.</p>
       <ul class="list">
         <li><a class="list__link" href="/dev/parts">
           <img class="photo photo--thumb" src="{{index .Photos 0}}" alt="" />
-          <span class="list__title">Chicken thighs with lemon</span>
-          <span class="list__stars">{{template "stars" "4.5"}}</span>
-          <span class="list__meta">
-            <span class="list__source">bonappetit.com</span>
-            <span class="list__cooks"><span class="list__count">cooked 3 times</span> · last 12 March</span>
-            <span class="list__spaces">Personal · Rodier kitchen</span>
+          <span class="list__text">
+            <span class="list__title">Chicken thighs with lemon</span>
+            <span class="list__cooks">cooked 3 times · last 12 March</span>
+            <span class="list__place">Personal · Rodier kitchen · bonappetit.com</span>
+            {{template "stars" "4.5"}}
           </span>
         </a></li>
         <li><a class="list__link" href="/dev/parts">
           <img class="photo photo--thumb" src="{{index .Photos 1}}" alt="" />
-          <span class="list__title">Miso butter noodles</span>
-          <span class="list__stars">{{template "stars" "3"}}</span>
-          <span class="list__meta">
-            <span class="list__source">instagram.com</span>
-            <span class="list__cooks"><span class="list__count">cooked once</span> · 2 March</span>
-            <span class="list__spaces">Rodier kitchen</span>
+          <span class="list__text">
+            <span class="list__title">Miso butter noodles</span>
+            <span class="list__cooks">cooked once · 2 March</span>
+            <span class="list__place">Rodier kitchen · instagram.com</span>
+            {{template "stars" "3"}}
           </span>
         </a></li>
         <li><a class="list__link" href="/dev/parts">
           <img class="photo photo--thumb" src="{{index .Photos 2}}" alt="" />
-          <span class="list__title">Sheet-pan gnocchi with peppers and a very long title that wraps</span>
-          <span class="list__stars">{{template "stars" "5"}}</span>
-          <span class="list__meta">
-            <span class="list__source">smittenkitchen.com</span>
-            <span class="list__cooks"><span class="list__count">cooked twice</span> · 24 February</span>
-            <span class="list__spaces">Personal</span>
+          <span class="list__text">
+            <span class="list__title">Sheet-pan gnocchi with peppers and a very long title that wraps</span>
+            <span class="list__cooks">cooked twice · last 24 February</span>
+            <span class="list__place">Personal · smittenkitchen.com</span>
+            {{template "stars" "5"}}
           </span>
         </a></li>
         <li><a class="list__link" href="/dev/parts">
-          <span class="photo photo--thumb photo--none" aria-hidden="true"></span>
-          <span class="list__title">Crispy tofu tacos</span>
-          <span class="list__meta">
-            <span class="list__source">No link</span>
-            <span class="list__cooks"><span class="list__count">not cooked yet</span></span>
-            <span class="list__spaces">Personal</span>
+          <span class="photo photo--thumb photo--none"></span>
+          <span class="list__text">
+            <span class="list__title">Crispy tofu tacos</span>
+            <span class="list__cooks">not cooked yet</span>
+            <span class="list__place">Personal</span>
           </span>
         </a></li>
       </ul>

@@ -27,11 +27,12 @@ Pen lines in ink, over one patch of pale green that sits a little off them. Scre
 
 - The recipe box is the logo. It's small in the top bar, and larger, with more detail, above the title on Log in, Sign up and invite-only.
 - A card and spoon is on Discover, above "Coming soon".
-- A recipe never has one, except the faint drawing that stands in for a missing photo.
+- A recipe never has one, except a pot in the pale green tile on Recipes, until a photo fills the tile. The pot, `--pot`, is lines alone, in a faint grey-green. It's only decoration, so it needn't reach 3:1.
 
 ## Layout
 
 - Lists, notes and forms sit straight on the page, with nothing drawn around them. Their left edge lines up with the title.
+- On a computer, Recipes is wider than a page you read, and its list runs in two columns, down the first and then the second.
 - Nothing tilts, except lines inside a drawing.
 - Nothing overlaps text or a tap target, except an open menu. It fades the page behind it, and a tap on the faded page closes it.
 
@@ -41,8 +42,8 @@ A green or grey edge marks what you tap or type in. A paler one only separates. 
 
 - `--edge-button`, green: buttons.
 - `--edge-field`, grey: fields, menus, and small controls like checkboxes and "Not yet".
-- `--hairline`, pale grey: the line between rows and notes, under a section label that heads them, above and below Recipes' list, under the top bar and over the tab bar. Also around messages, chips and photos, above and below each week of the calendar's month, and above each month of its year.
-- No edge: the main button, back links, Edit, avatars, and the calendar's arrows.
+- `--hairline`, pale grey: the line between rows and notes, under a section label that heads them, above and below Recipes' list, under the top bar and over the tab bar. Also around messages and chips, above and below each week of the calendar's month, and above each month of its year.
+- No edge: the main button, back links, Edit, photos, avatars, and the calendar's arrows.
 
 `make check` holds text to 4.5:1 contrast, and the edges of buttons, fields and stars to 3:1.
 
