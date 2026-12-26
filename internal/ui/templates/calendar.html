@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en">
 <head>
-  {{$shown := .Month.SelectedDay.Date.Format "January 2006"}}
-  {{if .Year}}{{$shown = .Year.Start.Format "2006"}}{{else if eq .View "week"}}{{$shown = .Month.SelectedWeek.Name}}{{end}}
-  {{template "head" (printf "%s, %s" $shown (or .Space.Name "Calendar"))}}
+  {{$period := .Month.SelectedDay.Date.Format "January 2006"}}
+  {{if .Year}}{{$period = .Year.Start.Format "2006"}}{{else if eq .View "week"}}{{$period = .Month.SelectedWeek.Name}}{{end}}
+  {{template "head" (printf "%s, %s" $period (or .Space.Name "Calendar"))}}
 </head>
 <body class="page--app page--calendar">
   {{template "topbar" .}}

@@ -80,8 +80,7 @@ export function submitOnChange(root: ParentNode): void {
   }
 }
 
-// Taps open and close the menu without this. The keyboard closes it on leaving,
-// because the open menu covers what comes next.
+// Why: the open menu covers the links after it, where Tab would go unseen.
 export function closeMenuFromKeyboard(doc: Document): void {
   const openMenu = () => doc.querySelector<HTMLDetailsElement>("details[data-menu][open]");
   doc.addEventListener("keydown", (event) => {

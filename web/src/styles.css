@@ -1144,9 +1144,8 @@ main > .filter {
   color: var(--success);
 }
 
-/* High contrast drops the background, and draws this. */
 .filter a[aria-current]:not(:focus-visible) {
-  outline: 2px solid transparent;
+  outline: 2px solid transparent; /* High-contrast mode drops the background and shows this instead. */
   outline-offset: -2px;
 }
 
@@ -1448,7 +1447,7 @@ details:not([open]) > summary .when-open {
   text-decoration: none;
 }
 
-/* Adds no width to the line, so it never wraps away from the last word. */
+/* Adds no width, so it never wraps away from the last word. */
 :is(.calendar-head__name, .space-menu summary) .icon {
   display: inline-block;
   margin: -4px -22px -4px 2px;
@@ -1492,7 +1491,7 @@ details:not([open]) > summary .when-open {
   inset: calc(-1 * var(--space-xs)) 0 calc(-1 * var(--space-m));
 }
 
-/* Part of the summary, so a tap on the faded page closes the menu without a script. */
+/* Part of the summary, so a tap on the faded page closes the menu. */
 .space-menu[open] summary::before {
   content: "";
   position: fixed;
