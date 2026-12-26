@@ -157,16 +157,18 @@
 
     <section>
       <h2>Calendar</h2>
-      <p class="hint">Green dots count a day's cooks on a phone; a computer names them. A butter circle marks today, and a green edge the selected day. Future days and days outside the month are muted. The arrows step the month, week or year they sit beside.</p>
+      <p class="hint">A day you cooked has a green number. Green dots count its cooks on a phone; a computer names them. A butter circle marks today, and a green circle the selected day. Future days and days outside the month are muted. The arrows step the month, week or year they sit beside.</p>
       {{template "calendar-head" .MonthPage}}
       {{template "month" .MonthPage}}
+      <p class="hint">When today is selected, it stays butter and gets a green ring.</p>
+      {{template "month" .WeekPage}}
       <p class="hint">On a phone, the selected day's cooks go below the month. A future day has no link to log.</p>
       {{template "day-cooks" .MonthPage}}
       {{template "day-cooks" .FutureDayPage}}
       <p class="hint">The week. A phone's switch shows it in place of the month; a computer lists it beside the month.</p>
       {{template "calendar-head" .WeekPage}}
       {{template "week" .WeekPage}}
-      <p class="hint">The year. The month's or week's name opens it in place of the calendar, and its own closes it. Each month counts its cooks. Butter marks this month, and a green edge the one you came from.</p>
+      <p class="hint">The year. The month's or week's name opens it in place of the calendar, and its own closes it. Each month counts its cooks, and is green if it has any. Butter marks this month, and a green line the one you came from.</p>
       {{template "calendar-head" .YearPage}}
       {{template "year" .YearPage}}
     </section>
