@@ -140,7 +140,7 @@ func TestLogACookFromARecipesPage(t *testing.T) {
 		"date": {"2025-03-12"}, "note": {" Used thighs.\r\nDoubled garlic. "}}))
 	saved.wantAt(t, chicken)
 	rows, links := cooksOnRecipe(t, saved)
-	if want := []string{"12 March 2025 Used thighs. Doubled garlic. You"}; !slices.Equal(rows, want) {
+	if want := []string{"Cooked 12 March 2025 Used thighs. Doubled garlic. You"}; !slices.Equal(rows, want) {
 		t.Fatalf("the recipe lists cooks %q, want %q", rows, want)
 	}
 	if text := saved.mainText(t); !strings.Contains(text, " cooked once · 12 March 2025 Cooks ") {
@@ -199,7 +199,7 @@ func TestLogACookWithANewRecipe(t *testing.T) {
 		t.Fatalf("Recipes lists %q, want the new recipe, cooked once", rows)
 	}
 	dal, _, _ := strings.Cut(rows[0], " ")
-	if got, _ := cooksOnRecipe(t, b.get(dal)); !slices.Equal(got, []string{"12 March 2025"}) {
+	if got, _ := cooksOnRecipe(t, b.get(dal)); !slices.Equal(got, []string{"Cooked 12 March 2025"}) {
 		t.Errorf("the new recipe lists cooks %q", got)
 	}
 }
