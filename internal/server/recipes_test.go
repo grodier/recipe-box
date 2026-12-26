@@ -556,12 +556,12 @@ func TestARecipeShowsEachCooksStarsAndNotesAndItsAverage(t *testing.T) {
 		want   []string
 	}{
 		{"George", george, []string{
-			"2 May 2025 You 5 stars · Alex 1 star Best yet. Really. You",
-			"12 March 2025 Alex 4 stars Smells great. You Too salty. Alex",
+			"Cooked 2 May 2025 You 5 stars · Alex 1 star Best yet. Really. You",
+			"Cooked 12 March 2025 Alex 4 stars Smells great. You Too salty. Alex",
 		}},
 		{"Alex", alex, []string{
-			"2 May 2025 You 1 star · George 5 stars Best yet. Really. George",
-			"12 March 2025 You 4 stars Too salty. You Smells great. George",
+			"Cooked 2 May 2025 You 1 star · George 5 stars Best yet. Really. George",
+			"Cooked 12 March 2025 You 4 stars Too salty. You Smells great. George",
 		}},
 	} {
 		p := tt.reader.get(dal)
@@ -574,6 +574,27 @@ func TestARecipeShowsEachCooksStarsAndNotesAndItsAverage(t *testing.T) {
 	}
 }
 
+func TestACookOnlyOnePersonRatedAndWroteAboutNamesThemOnce(t *testing.T) {
+	george, alex, key := georgeAndAlex(t)
+	dal := george.postRecipe(t, key, "Dal", "")
+	george.logCook(t, dal, url.Values{"date": {"2025-05-02"}, "stars": {"5"}, "note": {"Best yet."}})
+	march := george.logCook(t, dal, url.Values{"date": {"2025-03-12"}, "stars": {"4"}})
+	alex.post(march+"/note", with(alex.get(march+"/note").filled(t), url.Values{"note": {"Too salty."}})).wantAt(t, march)
+
+	for _, tt := range []struct {
+		name   string
+		reader *browser
+		want   []string
+	}{
+		{"George", george, []string{"Cooked 2 May 2025 You 5 stars Best yet.", "Cooked 12 March 2025 You 4 stars Too salty. Alex"}},
+		{"Alex", alex, []string{"Cooked 2 May 2025 George 5 stars Best yet.", "Cooked 12 March 2025 George 4 stars Too salty. You"}},
+	} {
+		if rows, _ := cooksOnRecipe(t, tt.reader.get(dal)); !slices.Equal(rows, tt.want) {
+			t.Errorf("%s sees the cooks\n%q\nwant\n%q", tt.name, rows, tt.want)
+		}
+	}
+}
+
 func TestARecipeWithoutRatingsShowsNoAverage(t *testing.T) {
 	b := signedUp(t, "George")
 	dal := b.postRecipe(t, "self", "Dal", "")
@@ -582,7 +603,7 @@ func TestARecipeWithoutRatingsShowsNoAverage(t *testing.T) {
 	if text := p.mainText(t); strings.Contains(text, "star") || strings.Contains(text, "rating") {
 		t.Errorf("a recipe nobody has rated says %q, want nothing about stars", text)
 	}
-	if rows, _ := cooksOnRecipe(t, p); !slices.Equal(rows, []string{"12 March 2025 Too salty. You"}) {
+	if rows, _ := cooksOnRecipe(t, p); !slices.Equal(rows, []string{"Cooked 12 March 2025 Too salty. You"}) {
 		t.Errorf("the cook nobody has rated says %q, want only its date and note", rows)
 	}
 

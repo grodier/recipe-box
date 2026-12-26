@@ -246,18 +246,23 @@ type recipePage struct {
 	AddedDate                     string
 	AverageStars                  string
 	CookCountText, LastCookedText string
-	Cooks                         []cookRow
+	Cooks                         []recipeCook
 }
 
-type cookRow struct {
+type recipeCook struct {
 	Path, Date string
 	Reactions  cookReactions
 }
 
-func (c cookRow) FirstNotes() []cook.Reaction {
+func (c recipeCook) FirstNotes() []cook.Reaction {
 	c.Reactions.Yours.AuthorName = "You"
 	notes := c.Reactions.Notes()
 	return notes[:min(len(notes), 2)]
+}
+
+func (c recipeCook) OnePersonRatedAndWrote() bool {
+	rated, notes := c.Reactions.EveryonesStars(), c.Reactions.Notes()
+	return len(rated) == 1 && len(notes) == 1 && rated[0].AuthorID == notes[0].AuthorID
 }
 
 func (s *Server) recipeHandler(w http.ResponseWriter, r *http.Request) {
@@ -291,9 +296,9 @@ func (s *Server) recipeHandler(w http.ResponseWriter, r *http.Request) {
 		byCook[reaction.CookTID] = append(byCook[reaction.CookTID], reaction)
 	}
 	now := s.now().UTC()
-	rows := make([]cookRow, len(cooks))
+	rows := make([]recipeCook, len(cooks))
 	for i, c := range cooks {
-		rows[i] = cookRow{
+		rows[i] = recipeCook{
 			Path:      cookPath(page.Space.Key, c.TID),
 			Date:      shownDate(c.Date, now),
 			Reactions: newCookReactions(byCook[c.TID], page.Account.ID),

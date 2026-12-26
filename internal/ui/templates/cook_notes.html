@@ -7,7 +7,7 @@
       {{- end}}
       {{- range $notes.First}}
       <li>
-        <p class="typed">{{.Note}}</p>
+        <p class="notes__text">{{.Note}}</p>
         <p class="notes__by">{{.AuthorName}}{{if eq .AuthorID $.Account.ID}} (you){{end}}</p>
       </li>
       {{- end}}
@@ -18,7 +18,7 @@
       <ul>
         {{- range .}}
         <li>
-          <p class="typed">{{.Note}}</p>
+          <p class="notes__text">{{.Note}}</p>
           <p class="notes__by">{{.AuthorName}}</p>
         </li>
         {{- end}}
