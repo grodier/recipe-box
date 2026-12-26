@@ -417,16 +417,6 @@ input[type="checkbox"]:checked {
   margin: var(--space-l) max(var(--gutter), calc((100% - var(--measure)) / 2 + var(--gutter))) 0;
 }
 
-.typed {
-  margin: 0 0 0.375rem;
-  font-family: var(--font-read);
-  font-size: 1.1875rem;
-  font-weight: 450;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-  white-space: pre-line;
-}
-
 .stack,
 .form {
   display: grid;
@@ -1348,6 +1338,16 @@ details:not([open]) > summary .when-open {
   margin-top: var(--space-m);
   padding-top: var(--space-m);
   border-top: var(--hairline);
+}
+
+.notes__text {
+  margin: 0 0 0.375rem;
+  font-family: var(--font-read);
+  font-size: 1.1875rem;
+  font-weight: 450;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
 }
 
 .notes__by {

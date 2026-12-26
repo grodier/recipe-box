@@ -260,7 +260,7 @@ func (c recipeCook) FirstNotes() []cook.Reaction {
 	return notes[:min(len(notes), 2)]
 }
 
-func (c recipeCook) StarsNameNoteAuthor() bool {
+func (c recipeCook) OnePersonRatedAndWrote() bool {
 	rated, notes := c.Reactions.EveryonesStars(), c.Reactions.Notes()
 	return len(rated) == 1 && len(notes) == 1 && rated[0].AuthorID == notes[0].AuthorID
 }

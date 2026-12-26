@@ -10,7 +10,7 @@
         <span>{{template "named-stars" .}}</span>
         {{- end}}
         {{- range .FirstNotes}}
-        <span class="recipe-cook__note"><span class="recipe-cook__note-text">{{.Note}}</span>{{if not $cook.StarsNameNoteAuthor}} <span class="recipe-cook__by">{{.AuthorName}}</span>{{end}}</span>
+        <span class="recipe-cook__note"><span class="recipe-cook__note-text">{{.Note}}</span>{{if not $cook.OnePersonRatedAndWrote}} <span class="recipe-cook__by">{{.AuthorName}}</span>{{end}}</span>
         {{- end}}
       </span>
     </a></li>
