@@ -141,7 +141,7 @@ const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Pag
     name: "calendar-week-last-year",
     status: 200,
     loggedIn: true,
-    open: (page) => page.goto("/calendar?day=2025-09-16&view=week"),
+    open: (page) => page.goto("/calendar?day=2025-07-01&view=week"),
   },
   { name: "calendar-empty-day", status: 200, loggedIn: true, open: (page) => page.goto("/calendar?day=2026-12-16") },
   { name: "discover", status: 200, loggedIn: true, open: (page) => page.goto("/discover") },

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-  {{if .Year}}{{template "head" (printf "%s, Calendar" (.Year.First.Format "2006"))}}
+  {{if .Year}}{{template "head" (printf "%s, Calendar" (.Year.Start.Format "2006"))}}
   {{else if eq .View "week"}}{{template "head" (printf "%s, Calendar" .Month.SelectedWeek.Name)}}
   {{else}}{{template "head" (printf "%s, Calendar" (.Month.SelectedDay.Date.Format "January 2006"))}}{{end}}
 </head>
@@ -71,13 +71,13 @@
   <section class="plate year">
     <div class="year__head">
       <a class="btn btn--secondary btn--icon" href="{{template "selected-day-path" .}}&amp;year={{.Year.Previous.Format "2006"}}" aria-label="Previous year">{{template "icon-previous"}}</a>
-      <h2>{{.Year.First.Format "2006"}}</h2>
+      <h2>{{.Year.Start.Format "2006"}}</h2>
       <a class="btn btn--secondary btn--icon" href="{{template "selected-day-path" .}}&amp;year={{.Year.Next.Format "2006"}}" aria-label="Next year">{{template "icon-next"}}</a>
     </div>
     <ul class="year__months">
       {{- range .Year.Months}}
       <li><a class="year__month{{if .Selected}} year__month--selected{{end}}" href="/calendar?day={{.DayToOpen.Format "2006-01-02"}}{{if eq $.View "week"}}&amp;view=week{{end}}"
-        aria-label="{{.DayToOpen.Format "January 2006"}}, {{.CookCount}} cook{{if ne .CookCount 1}}s{{end}}{{if .Selected}}, selected{{end}}"{{if .Today}} aria-current="date"{{end}}>
+        aria-label="{{.DayToOpen.Format "January 2006"}}, {{.CookCount}} cook{{if ne .CookCount 1}}s{{end}}{{if .Selected}}, selected{{end}}"{{if .Current}} aria-current="date"{{end}}>
         <span class="year__name">{{.DayToOpen.Format "Jan"}}</span>
         <span class="year__count">{{or .CookCount "–"}}</span>
       </a></li>

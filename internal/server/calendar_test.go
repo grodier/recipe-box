@@ -408,7 +408,16 @@ func labels(links []*xhtml.Node) (labels []string) {
 
 func TestAnyMonthIsThreeTapsAwayThroughItsYear(t *testing.T) {
 	b := signedUpAt(t, "2026-12-23T12:00:00Z")
-	year := b.get(mainLink(t, b.get("/calendar?day=2026-12-14"), "December 2026"))
+	month := b.get("/calendar?day=2026-12-14")
+	year := b.get(mainLink(t, month, "December 2026"))
+	for _, tt := range []struct {
+		page page
+		want string
+	}{{month, "false"}, {year, "true"}} {
+		if got := attr(find(find(tt.page.doc(t), tag("h1")), tag("a")), "aria-expanded"); got != tt.want {
+			t.Errorf("the month's name has aria-expanded=%q, want %s", got, tt.want)
+		}
+	}
 	if got := mainLink(t, year, "December 2026"); got != "/calendar?day=2026-12-14" {
 		t.Errorf("tapping the name again goes to %q, want the day it was opened from", got)
 	}
@@ -446,6 +455,11 @@ func TestTheYearMarksTheCurrentMonthAndTheOneYouCameFrom(t *testing.T) {
 		}
 		if strings.HasSuffix(attr(a, "aria-label"), ", selected") {
 			selected = append(selected, screenReaderText(a))
+		}
+	}
+	for _, a := range yearMonths(t, b.get("/calendar?day=2026-07-14&year=2025"), "2025") {
+		if has(a, "aria-current") || strings.HasSuffix(attr(a, "aria-label"), ", selected") {
+			t.Errorf("another year marks %q", attr(a, "aria-label"))
 		}
 	}
 	if !slices.Equal(current, []string{"Dec –"}) || !slices.Equal(selected, []string{"Jul –"}) {
@@ -516,7 +530,8 @@ func TestCalendarWeekOutsideThisYearShowsItsYear(t *testing.T) {
 		"2025-11-30": "24–30 November 2025",
 		"2025-07-01": "30 Jun – 6 Jul 2025",
 		"2026-01-01": "29 Dec – 4 Jan",
-		"2026-12-31": "28 Dec – 3 Jan 2027",
+		"2026-12-31": "28 Dec – 3 Jan",
+		"2028-01-01": "27 Dec – 2 Jan 2028",
 	} {
 		if got := screenReaderText(find(b.get("/calendar?view=week&day="+day).doc(t), tag("h1"))); got != want {
 			t.Errorf("the week of %s is called %q, want %q", day, got, want)

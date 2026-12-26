@@ -1522,32 +1522,9 @@ details:not([open]) > summary .when-open {
   text-decoration: none;
 }
 
-.year__month:hover {
-  background: var(--accent-soft);
-}
-
-.year__month--selected,
-.year__month--selected:hover {
-  background: var(--success-soft);
-  outline: 2px solid var(--success);
-  outline-offset: -2px;
-}
-
-.year__month:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: -3px;
-}
-
 .year__name {
   padding: 0 var(--space-s);
   border-radius: var(--radius-pill);
-}
-
-.year__month[aria-current="date"] .year__name {
-  background: var(--text);
-  color: var(--surface);
-  outline: 2px solid transparent; /* High-contrast mode drops the ink pill and shows this instead. */
-  outline-offset: -2px;
 }
 
 .year__count {
@@ -1612,18 +1589,18 @@ details:not([open]) > summary .when-open {
   background: color-mix(in srgb, var(--bg) 45%, var(--surface));
 }
 
-.day:hover {
+:is(.day, .year__month):hover {
   background: var(--accent-soft);
 }
 
-.day--selected,
-.day--selected:hover {
+:is(.day--selected, .year__month--selected),
+:is(.day--selected, .year__month--selected):hover {
   background: var(--success-soft);
   outline: 2px solid var(--success);
   outline-offset: -2px;
 }
 
-:is(.day, .week-day__date):focus-visible {
+:is(.day, .week-day__date, .year__month):focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: -3px;
 }
@@ -1641,10 +1618,11 @@ details:not([open]) > summary .when-open {
   font-size: var(--text-sm);
 }
 
-:is(.day, .week-day__date)[aria-current="date"] .day__number {
+:is(.day, .week-day__date)[aria-current="date"] .day__number,
+.year__month[aria-current="date"] .year__name {
   background: var(--text);
   color: var(--surface);
-  outline: 2px solid transparent; /* High-contrast mode drops the ink circle and shows this instead. */
+  outline: 2px solid transparent; /* High-contrast mode drops the ink and shows this instead. */
   outline-offset: -2px;
 }
 
