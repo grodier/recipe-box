@@ -210,7 +210,7 @@ func (p page) mainText(t *testing.T) string {
 			text = append(text, screenReaderText(n))
 		}
 	}
-	return strings.Join(text, " ")
+	return strings.Join(strings.Fields(strings.Join(text, " ")), " ")
 }
 
 func spaceLinks(t *testing.T, p page) []string {

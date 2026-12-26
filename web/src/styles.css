@@ -161,6 +161,17 @@ input[type="checkbox"]:checked {
   flex: none;
 }
 
+.drawing-fill {
+  fill: var(--drawing-fill);
+}
+
+.page-drawing {
+  display: block;
+  width: 6.5rem;
+  height: 6.5rem;
+  margin-bottom: var(--space-xl);
+}
+
 [hidden] {
   display: none !important;
 }
@@ -749,31 +760,6 @@ fieldset.field {
   white-space: nowrap;
 }
 
-.topbar__brand .logo {
-  width: 32px;
-  height: 32px;
-  flex: none;
-}
-
-.logo__card {
-  fill: var(--bg);
-  stroke: var(--text);
-}
-
-.logo__line {
-  stroke: var(--text);
-}
-
-.logo__box {
-  fill: var(--drawing-fill);
-  stroke: var(--text);
-}
-
-.logo__lid {
-  fill: var(--logo-lid);
-  stroke: var(--text);
-}
-
 .topbar__links {
   display: none;
 }
@@ -903,11 +889,6 @@ fieldset.field {
   .topbar__brand {
     min-height: 64px;
     font-size: var(--text-lg);
-  }
-
-  .topbar__brand .logo {
-    width: 36px;
-    height: 36px;
   }
 
   .topbar__links {
