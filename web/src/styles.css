@@ -215,11 +215,13 @@ input[type="checkbox"]:checked {
   outline-offset: 2px;
 }
 
-/* Drawn inside: outside, a neighbour would cut the ring. */
-.space-menu a:focus-visible,
-.day:focus-visible {
-  outline: 3px solid var(--focus);
+.space-menu a:focus-visible {
   outline-offset: -3px;
+}
+
+/* Around the cell, so the ring stays clear of today's and the selected day's circles. */
+.day:focus-visible {
+  outline-offset: 0;
 }
 
 /* Small controls whose tap area reaches past their edge, to at least 44px.
@@ -1434,7 +1436,7 @@ details:not([open]) > summary .when-open {
 }
 
 .year__name {
-  margin-left: -6px; /* Lines the name up with its line, not with the butter around it. */
+  margin-left: -6px; /* Lines the name up with its line, not the butter around it. */
   padding: 0 6px;
   border-radius: var(--radius);
   font-family: var(--font-read);
@@ -1727,11 +1729,6 @@ details:not([open]) > summary .when-open {
     padding: var(--space-xs) 6px 6px;
   }
 
-  /* Around the cell, so the ring stays clear of today's and the selected day's circles. */
-  .day:focus-visible {
-    outline-offset: 0;
-  }
-
   .day__number {
     align-self: flex-start;
   }
@@ -1740,7 +1737,7 @@ details:not([open]) > summary .when-open {
     justify-items: start;
   }
 
-  /* Lines the number up with its dishes, not with the circle around it. */
+  /* Lines the number up with its dishes, not the circle around it. */
   .day:is(.day--selected, [aria-current="date"]) .day__number {
     margin-left: -6px;
   }
