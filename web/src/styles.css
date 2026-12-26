@@ -1438,8 +1438,11 @@ details:not([open]) > summary .when-open {
 
 :is(.calendar-head__name, .space-menu summary) {
   position: relative;
-  display: inline-block;
   padding-right: 22px;
+}
+
+.calendar-head__name {
+  display: inline-block;
   border-radius: var(--radius-tiny);
   color: inherit;
   text-decoration: none;
@@ -1473,7 +1476,7 @@ details:not([open]) > summary .when-open {
 }
 
 .space-menu summary {
-  display: block;
+  z-index: 1;
   padding-block: var(--space-xs);
   color: var(--link);
   font-family: var(--font-round);
@@ -1487,10 +1490,6 @@ details:not([open]) > summary .when-open {
   content: "";
   position: absolute;
   inset: calc(-1 * var(--space-xs)) 0 calc(-1 * var(--space-m));
-}
-
-.space-menu[open] summary {
-  z-index: 1;
 }
 
 /* Part of the summary, so a tap on the faded page closes the menu without a script. */
@@ -1859,15 +1858,15 @@ h1:has(~ .space-menu[open]) .calendar-head__name {
 
   .page--calendar {
     --measure: 76rem;
+    --week-width: 21rem;
   }
 
   .calendar-head {
     margin-bottom: var(--space-l);
   }
 
-  /* Leaves out the week's column and its gap, so the controls end where the month does. */
   .calendar-head:has(+ .calendar) {
-    margin-right: calc(21rem + var(--space-xl));
+    margin-right: calc(var(--week-width) + var(--space-xl));
   }
 
   .calendar-head h1 {
@@ -1886,7 +1885,7 @@ h1:has(~ .space-menu[open]) .calendar-head__name {
   }
 
   .calendar {
-    grid-template-columns: minmax(0, 1fr) 21rem;
+    grid-template-columns: minmax(0, 1fr) var(--week-width);
     align-items: start;
     gap: var(--space-xl);
   }

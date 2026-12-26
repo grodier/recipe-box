@@ -40,14 +40,14 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 		{Key: "3jzfcijpj2z2a", Kind: space.Shared, Name: "Rodier kitchen", Default: true},
 	}
 	s.render(w, r, http.StatusOK, "parts.html", struct {
-		RecipesPage, SettingsPage                   appPage
-		Spaces                                      []space.Space
-		LinkError                                   string
-		CookForm                                    cookForm
-		CookPage, ClubCookPage                      cookPage
-		CookRows                                    []cookRow
-		Calendar, WeekPage, YearPage, FutureDayPage calendarPage
-		Photos                                      []template.URL
+		RecipesPage, SettingsPage                    appPage
+		Spaces                                       []space.Space
+		LinkError                                    string
+		CookForm                                     cookForm
+		CookPage, ClubCookPage                       cookPage
+		CookRows                                     []cookRow
+		MonthPage, WeekPage, YearPage, FutureDayPage calendarPage
+		Photos                                       []template.URL
 	}{
 		RecipesPage:  appPage{Account: sam, nav: pageAt(navRecipes)},
 		SettingsPage: appPage{Account: sam, nav: pageAt(navSettings)},
@@ -67,8 +67,8 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 			{Path: "/dev/parts", Date: "2 March", Reactions: clubReactions},
 			{Path: "/dev/parts", Date: "24 February"},
 		},
-		Calendar: calendarPage{appPage: appPage{Address: "/dev/parts"}, Spaces: spaces, Month: newCalendarMonth(today.AddDate(0, 0, -2), today, cooks)},
-		WeekPage: calendarPage{appPage: appPage{Address: "/dev/parts"}, Spaces: spaces, View: "week", Month: newCalendarMonth(today, today, cooks)},
+		MonthPage: calendarPage{appPage: appPage{Address: "/dev/parts"}, Spaces: spaces, Month: newCalendarMonth(today.AddDate(0, 0, -2), today, cooks)},
+		WeekPage:  calendarPage{appPage: appPage{Address: "/dev/parts"}, Spaces: spaces, View: "week", Month: newCalendarMonth(today, today, cooks)},
 		YearPage: calendarPage{
 			Month: newCalendarMonth(february, today, nil),
 			Year:  newCalendarYear(january, february, today, []cook.Cook{{Date: february}, {Date: today}, {Date: today}}),

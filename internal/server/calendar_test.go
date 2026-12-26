@@ -261,6 +261,7 @@ func TestCalendarWeekListsEachDaysCooksAndTheArrowsKeepTheWeekday(t *testing.T) 
 		"Week":           "/calendar?day=2026-12-16&view=week",
 		"Wednesday 16 December, 0 cooks, selected": "/calendar?day=2026-12-16&view=week",
 		"Sunday 20 December, 1 cook":               "/calendar?day=2026-12-20&view=week",
+		"Tuesday 1 December, 0 cooks":              "/calendar?day=2026-12-01&view=week",
 	} {
 		link := find(find(p.doc(t), tag("main")), func(n *xhtml.Node) bool {
 			return linkTo(want)(n) && (attr(n, "aria-label") == name || screenReaderText(n) == name)
@@ -667,7 +668,7 @@ func TestTheSpaceMenuStaysOnTheSameDayViewAndYear(t *testing.T) {
 				want = append(want, choice.name+" "+choice.address+" "+current)
 			}
 			p := b.get(picked.address)
-			if got := filterLinks(t, p); !slices.Equal(got, want) {
+			if got := spaceLinks(t, p); !slices.Equal(got, want) {
 				t.Errorf("on %s the menu's links, with aria-current:\n%q\nwant\n%q", picked.address, got, want)
 			}
 			if got, want := screenReaderText(find(p.doc(t), tag("summary"))), "Space: "+picked.name; got != want {

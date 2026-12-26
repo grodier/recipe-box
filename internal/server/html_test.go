@@ -213,6 +213,19 @@ func (p page) mainText(t *testing.T) string {
 	return strings.Join(text, " ")
 }
 
+func spaceLinks(t *testing.T, p page) []string {
+	t.Helper()
+	nav := find(p.doc(t), func(n *xhtml.Node) bool { return n.Data == "nav" && attr(n, "aria-label") == "Spaces" })
+	if nav == nil {
+		return nil
+	}
+	var links []string
+	for _, a := range findAll(nav, tag("a")) {
+		links = append(links, screenReaderText(a)+" "+attr(a, "href")+" "+attr(a, "aria-current"))
+	}
+	return links
+}
+
 func byline(t *testing.T, p page) string {
 	t.Helper()
 	added := find(p.doc(t), tag("time"))

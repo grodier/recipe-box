@@ -149,19 +149,6 @@ func newKitchen(t *testing.T) kitchen {
 	return k
 }
 
-func filterLinks(t *testing.T, p page) []string {
-	t.Helper()
-	nav := find(p.doc(t), func(n *xhtml.Node) bool { return n.Data == "nav" && attr(n, "aria-label") == "Spaces" })
-	if nav == nil {
-		return nil
-	}
-	var links []string
-	for _, a := range findAll(nav, tag("a")) {
-		links = append(links, screenReaderText(a)+" "+attr(a, "href")+" "+attr(a, "aria-current"))
-	}
-	return links
-}
-
 func TestRecipesShowsEverySpaceWithTheSameLinkAsOneRow(t *testing.T) {
 	k := newKitchen(t)
 
@@ -175,7 +162,7 @@ func TestRecipesShowsEverySpaceWithTheSameLinkAsOneRow(t *testing.T) {
 		t.Errorf("recipe rows, with what a screen reader hears:\n%q\nwant the chicken as one row opening Personal's, and the dals apart:\n%q", got, want)
 	}
 	wantFilter := []string{"All /recipes page", "Personal /recipes?space=self ", "Rodier kitchen /recipes?space=" + k.key + " "}
-	if got := filterLinks(t, p); !slices.Equal(got, wantFilter) {
+	if got := spaceLinks(t, p); !slices.Equal(got, wantFilter) {
 		t.Errorf("the Spaces filter's links, with aria-current:\n%q\nwant\n%q", got, wantFilter)
 	}
 	if strings.Contains(p.body, "Only you can see") {
@@ -195,7 +182,7 @@ func TestRecipesFilteredToOneSpace(t *testing.T) {
 		t.Errorf("rows on ?space=self:\n%q\nwant only Personal's, without space labels:\n%q", got, want)
 	}
 	wantFilter := []string{"All /recipes ", "Personal /recipes?space=self page", "Rodier kitchen /recipes?space=" + k.key + " "}
-	if got := filterLinks(t, p); !slices.Equal(got, wantFilter) {
+	if got := spaceLinks(t, p); !slices.Equal(got, wantFilter) {
 		t.Errorf("the Spaces filter's links, with aria-current:\n%q\nwant\n%q", got, wantFilter)
 	}
 	p.wantText(t, "Only you can see this space.")
@@ -218,7 +205,7 @@ func TestRecipesInOneSpaceHasNoFilterOrLabels(t *testing.T) {
 	dal := b.postRecipe(t, "self", "Grandma's dal", "")
 
 	p := b.get("/recipes")
-	if got := filterLinks(t, p); got != nil {
+	if got := spaceLinks(t, p); got != nil {
 		t.Errorf("Recipes offers a filter with only Personal to pick: %q", got)
 	}
 	if got, want := listed(t, p), []string{dal + " Grandma's dal No link not cooked yet"}; !slices.Equal(got, want) {
