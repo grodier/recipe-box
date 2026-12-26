@@ -47,7 +47,7 @@ A green or grey edge marks what you tap or type in. A paler one only separates. 
 
 `make check` holds text to 4.5:1 contrast, and the edges of buttons, fields and stars to 3:1.
 
-A field with an error has a 2px red edge. A 2px bottle green line is under the Month or Week you're on, and above the selected month in the calendar's year. A pale green fill marks the selected day in the calendar's week. A pressed button darkens and stays where it is.
+A field with an error has a 2px red edge. A 2px bottle green line is under the Month or Week you're on, and above the selected month in the calendar's year. In the calendar's week, the selected day's date is white on a bottle green circle. If it's also today, the circle is butter with a 2px bottle green edge. A pressed button darkens and stays where it is.
 
 ## Rules
 

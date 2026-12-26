@@ -121,7 +121,7 @@
 {{define "week"}}
   <section>
     <h2 class="section-label computer-only">{{.Month.SelectedWeek.Name}}</h2>
-    <ul class="week">
+    <ul>
       {{- range .Month.SelectedWeek.Days}}
       <li class="week-day{{if .Selected}} week-day--selected{{end}}{{if .Future}} week-day--future{{end}}">
         <a class="week-day__date" href="/calendar?day={{.Date.Format "2006-01-02"}}{{template "view-and-space" $}}"
