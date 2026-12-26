@@ -4,60 +4,51 @@
 
 /* Latin only: the other scripts' files aren't bundled. */
 @font-face {
-  font-family: "Nunito Variable";
+  font-family: "Andada Pro Variable";
   font-style: normal;
   font-display: swap;
-  font-weight: 200 1000;
-  src: url("@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2") format("woff2-variations");
-  unicode-range:
-    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
-    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  font-weight: 400 840;
+  src: url("@fontsource-variable/andada-pro/files/andada-pro-latin-wght-normal.woff2") format("woff2-variations");
 }
 
 @font-face {
-  font-family: "Nunito Sans Variable";
+  font-family: "Hanken Grotesk Variable";
   font-style: normal;
   font-display: swap;
-  font-weight: 200 1000;
-  src: url("@fontsource-variable/nunito-sans/files/nunito-sans-latin-wght-normal.woff2") format("woff2-variations");
-  unicode-range:
-    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
-    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  font-weight: 100 900;
+  src: url("@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2")
+    format("woff2-variations");
 }
 
 :root {
   color-scheme: light;
 
-  --bg: #efe6d2;
-  --surface: #fffcf5; /* Notepaper */
-  --tray: #e2cfaf; /* Kitchen tan */
-  --text: #1f2731;
-  --muted: #5c4f40;
-  --border: #1f2731; /* Ink: --edge-strong, and the lines of drawings: stars, the logo, the empty photo */
-  --accent: #a7cbe6; /* Powder blue: the one main button per screen, cook dates, avatars */
-  --accent-text: #1f2731;
-  --accent-soft: #e2eef8;
-  --link: #2b5a80;
-  --success: #3d6b45; /* Camp green: where you are, what's done; never a button */
-  --success-soft: #dcebd5;
-  --logo-lid: #e8826a; /* Tomato */
-  --avatar-2: #a9cf9f;
-  --star: #c96d0c;
-  --star-empty: #fffcf5;
-  --danger: #9e2f1d; /* Enamel red: errors and delete */
-  --danger-soft: #f6ddd5;
-  --print: #fffefa; /* the white edge of a photo */
-  --line: #e6dccb;
-  --field: #fffefa;
-  --focus: #1f63c4;
-  --fleck-dark: rgb(31 39 49 / 0.3);
-  --fleck-light: rgb(255 255 255 / 0.85);
-  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%231f2731' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  --back-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='12' viewBox='0 0 8 12'%3E%3Cpath d='M6.5 1.5l-5 4.5 5 4.5' fill='none' stroke='%231f2731' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='12' viewBox='0 0 14 12'%3E%3Cpath d='M1.5 6.5l3.5 3.5 7.5-8' fill='none' stroke='%23fbf6ea' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --bg: #ffffff;
+  --text: #2b2c2d;
+  --muted: #63625f;
+  --accent: #2f6350;
+  --accent-hover: #264f40;
+  --accent-text: #ffffff;
+  --hover: #f1f6f3;
+  --accent-soft: #eaf2ee;
+  --today: #f1d27f;
+  --avatar: #f8ebc4;
+  --star: #e0a526;
+  --star-edge: #a87708;
+  --danger: #a3372b;
+  --danger-soft: #fbeceb;
+  --line: #dfe5e1;
+  --line-strong: #84908a;
+  --no-photo: #eff4f1;
+  --drawing-fill: #a8c9b8;
+  --logo-lid: #e8826a;
+  --focus: #1d5fa8;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%232f6350' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --back-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='12' viewBox='0 0 8 12'%3E%3Cpath d='M6.5 1.5l-5 4.5 5 4.5' fill='none' stroke='%232f6350' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='12' viewBox='0 0 14 12'%3E%3Cpath d='M1.5 6.5l3.5 3.5 7.5-8' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 
-  --font-round: "Nunito Variable", ui-rounded, system-ui, sans-serif;
-  --font-body: "Nunito Sans Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-read: "Andada Pro Variable", Georgia, serif;
+  --font-use: "Hanken Grotesk Variable", system-ui, sans-serif;
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-base: 1rem;
@@ -65,8 +56,8 @@
   --text-md: 1.125rem;
   --text-lg: 1.375rem;
   --text-xl: 1.75rem;
-  --text-2xl: 2.125rem;
-  --leading-tight: 1.15;
+  --text-2xl: 2rem;
+  --leading-tight: 1.2;
   --leading: 1.5;
 
   --space-xs: 0.25rem;
@@ -77,11 +68,10 @@
   --space-2xl: 2rem;
   --space-3xl: 3rem;
 
-  --edge: 1px solid var(--muted); /* What you tap or type in */
-  --edge-strong: 1px solid var(--border); /* The blue button and avatars */
-  --edge-soft: 1px solid #d8c9ab; /* Bars, messages, chips and photos */
+  --edge-button: 1px solid #789a8d;
+  --edge-field: 1px solid var(--line-strong);
   --divider: 2px dashed var(--line); /* Between the rows of a plate or list */
-  --hairline: 1px solid var(--line); /* Between the calendar's days, and the cooks in its week */
+  --hairline: 1px solid var(--line);
   --radius-plate: 1.5rem;
   --radius-photo: 1rem;
   --radius-small: 0.625rem;
@@ -93,19 +83,8 @@
   --measure: 40rem;
   --gutter: var(--space-l);
 
-  /* Tilt: the only angles. Photos and stars stamps only, picked by position. */
   --tilt-1: -1.5deg;
   --tilt-2: 0.75deg;
   --tilt-3: -0.75deg;
   --tilt-4: 1.5deg;
-
-  /* Flecks scattered over two odd-sized tiles, so no rows show */
-  --speckle:
-    radial-gradient(circle at 7px 9px, var(--fleck-dark) 0 0.8px, transparent 1.4px) 0 0 / 61px 47px,
-    radial-gradient(circle at 26px 33px, var(--fleck-light) 0 0.9px, transparent 1.5px) 0 0 / 61px 47px,
-    radial-gradient(circle at 44px 15px, var(--fleck-dark) 0 0.6px, transparent 1.2px) 0 0 / 61px 47px,
-    radial-gradient(circle at 55px 40px, var(--fleck-dark) 0 1px, transparent 1.6px) 0 0 / 61px 47px,
-    radial-gradient(circle at 15px 22px, var(--fleck-light) 0 0.8px, transparent 1.4px) 0 0 / 43px 53px,
-    radial-gradient(circle at 34px 46px, var(--fleck-dark) 0 0.7px, transparent 1.3px) 0 0 / 43px 53px,
-    radial-gradient(circle at 37px 6px, var(--fleck-light) 0 0.6px, transparent 1.2px) 0 0 / 43px 53px;
 }

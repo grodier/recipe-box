@@ -134,7 +134,7 @@ func TestStylesheetsKeepTokenRules(t *testing.T) {
 }
 
 func TestTokenViolations(t *testing.T) {
-	const tokens = `:root { --bg: #efe6d2; --tilt-1: -1.5deg; }`
+	const tokens = `:root { --bg: #ffffff; --tilt-1: -1.5deg; }`
 	check := func(css string) []string {
 		return tokenViolations(map[string]string{tokensFile: tokens, "page.css": css})
 	}
@@ -243,18 +243,40 @@ func TestWCAGContrast(t *testing.T) {
 	}
 }
 
-func TestButtonAndFieldEdgesStandOut(t *testing.T) {
+func TestTokensStandOut(t *testing.T) {
 	b, err := os.ReadFile("src/" + tokensFile)
 	if err != nil {
 		t.Fatal(err)
 	}
 	tokensCSS := stripCSS(string(b))
-	for _, edge := range []string{"--edge", "--edge-strong", "--danger"} {
-		for _, around := range []string{"--bg", "--surface"} {
-			got := wcagContrast(t, tokenColour(t, tokensCSS, edge), tokenColour(t, tokensCSS, around))
-			if got < 3 {
-				t.Errorf("%s on %s has %.2f:1 contrast, want at least 3:1", edge, around, got)
-			}
+	tests := []struct {
+		what, token, on string
+		want            float64
+	}{
+		{"text", "--text", "--bg", 4.5},
+		{"small print", "--muted", "--bg", 4.5},
+		{"small print on what's chosen", "--muted", "--accent-soft", 4.5},
+		{"small print under a pointer", "--muted", "--hover", 4.5},
+		{"the main button's text", "--accent-text", "--accent", 4.5},
+		{"the main button's text under a pointer", "--accent-text", "--accent-hover", 4.5},
+		{"links and the main button", "--accent", "--bg", 4.5},
+		{"links on what's chosen", "--accent", "--accent-soft", 4.5},
+		{"an outlined button's text under a pointer", "--accent", "--hover", 4.5},
+		{"error text and the edge of its field", "--danger", "--bg", 4.5},
+		{"error text on its pale red", "--danger", "--danger-soft", 4.5},
+		{"today", "--text", "--today", 4.5},
+		{"an avatar's letter", "--text", "--avatar", 4.5},
+		{"an outlined button's edge", "--edge-button", "--bg", 3},
+		{"a field's edge", "--edge-field", "--bg", 3},
+		{"a star's edge", "--star-edge", "--bg", 3},
+		{"a star's edge on the selected day", "--star-edge", "--accent-soft", 3},
+		{"the edge of a star not given", "--line-strong", "--bg", 3},
+		{"the focus ring", "--focus", "--bg", 3},
+	}
+	for _, tt := range tests {
+		got := wcagContrast(t, tokenColour(t, tokensCSS, tt.token), tokenColour(t, tokensCSS, tt.on))
+		if got < tt.want {
+			t.Errorf("%s: %s on %s has %.2f:1 contrast, want at least %.1f:1", tt.what, tt.token, tt.on, got, tt.want)
 		}
 	}
 }

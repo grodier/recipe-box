@@ -22,7 +22,7 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@fontsource-variable/nunito": "^5.3.1",
-    "@fontsource-variable/nunito-sans": "^5.3.1"
+    "@fontsource-variable/andada-pro": "^6.0.0",
+    "@fontsource-variable/hanken-grotesk": "^6.0.0"
   }
 }

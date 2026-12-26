@@ -9,10 +9,18 @@
     <p class="lede">Every piece a page is built from, in one place. Development only.</p>
 
     <section>
+      <h2>Fonts</h2>
+      <div class="plate">
+        <h3>Chicken thighs with lemon</h3>
+        <p>Titles, dish names, dates and notes are in Andada Pro. Buttons, fields and small print are in Hanken Grotesk.</p>
+      </div>
+    </section>
+
+    <section>
       <h2>Top bar</h2>
-      <p class="hint">On every logged-in page. The logo opens Recipes, the avatar opens Settings, and Log a cook is the page's one blue button. A form's bar leaves it out, as Save is blue there. From 768px it holds the tabs, and camp green marks where you are.</p>
+      <p class="hint">On every logged-in page. The logo opens Recipes, the avatar opens Settings, and Log a cook is the page's one solid green button. A form's bar leaves it out, as Save is solid there. From 768px it holds the tabs, and green marks where you are.</p>
       {{template "topbar" .RecipesPage}}
-      <p class="hint">On Settings, a camp-green ring marks where you are.</p>
+      <p class="hint">On Settings, a green ring marks where you are.</p>
       {{template "topbar" .SettingsPage}}
     </section>
 
@@ -126,7 +134,7 @@
       <p class="hint">A plain heading above its plate.</p>
       <h3 class="section-label">Notes</h3>
       <div class="plate">
-        <p>Always double the garlic. Thighs, never breasts.</p>
+        <p class="typed">Always double the garlic. Thighs, never breasts.</p>
       </div>
     </section>
 
@@ -157,7 +165,7 @@
 
     <section>
       <h2>Calendar</h2>
-      <p class="hint">Deep blue dots count a day's cooks on a phone; a computer names them. An ink circle marks today, and camp green the selected day. Future days and days outside the month are muted. The arrows step the month, week or year they sit beside.</p>
+      <p class="hint">Green dots count a day's cooks on a phone; a computer names them. A butter circle marks today, and a green edge the selected day. Future days and days outside the month are muted. The arrows step the month, week or year they sit beside.</p>
       {{template "calendar-head" .MonthPage}}
       {{template "month" .MonthPage}}
       <p class="hint">On a phone, the selected day's cooks go below the month. A future day has no link to log.</p>
@@ -166,7 +174,7 @@
       <p class="hint">The week. A phone's switch shows it in place of the month; a computer lists it beside the month.</p>
       {{template "calendar-head" .WeekPage}}
       {{template "week" .WeekPage}}
-      <p class="hint">The year. The month's or week's name opens it in place of the calendar, and its own closes it. Each month counts its cooks. Ink marks this month, and camp green the one you came from.</p>
+      <p class="hint">The year. The month's or week's name opens it in place of the calendar, and its own closes it. Each month counts its cooks. Butter marks this month, and a green edge the one you came from.</p>
       {{template "calendar-head" .YearPage}}
       {{template "year" .YearPage}}
     </section>
@@ -175,7 +183,7 @@
       <h2>Avatars and chips</h2>
       <div class="plate specimens">
         <span class="avatar" aria-hidden="true">S</span>
-        <span class="avatar avatar--2" aria-hidden="true">A</span>
+        <span class="avatar" aria-hidden="true">A</span>
         <span class="chip">Personal</span>
         <span class="chip">Home</span>
       </div>
@@ -243,14 +251,14 @@
           <li>
             <span class="avatar" aria-hidden="true">S</span>
             <span class="visually-hidden">Sam:</span>
-            <span class="stars"><span aria-hidden="true">★★★★★</span><span class="visually-hidden">5 stars</span></span>
-            <span>Best version yet.</span>
+            {{template "stars" 5}}
+            <span class="typed">Best version yet.</span>
           </li>
           <li>
-            <span class="avatar avatar--2" aria-hidden="true">A</span>
+            <span class="avatar" aria-hidden="true">A</span>
             <span class="visually-hidden">Alex:</span>
-            <span class="stars"><span aria-hidden="true">★★★★☆</span><span class="visually-hidden">4 stars</span></span>
-            <span>Too salty.</span>
+            {{template "stars" 4}}
+            <span class="typed">Too salty.</span>
           </li>
         </ul>
       </article>
