@@ -592,6 +592,43 @@ func TestARecipeWithoutRatingsShowsNoAverage(t *testing.T) {
 	}
 }
 
+func TestRecipesShowsEachRecipesAverageStars(t *testing.T) {
+	george, alex, key := georgeAndAlex(t)
+	noodles := george.postRecipe(t, "self", "Noodles", "")
+	soup := george.postRecipe(t, key, "Soup", "")
+	george.logCook(t, soup, url.Values{"date": {"2025-03-02"}, "note": {"Thin."}})
+	dal := george.postRecipe(t, key, "Dal", "")
+	alex.tapStar(t, george.logCook(t, dal, url.Values{"date": {"2025-03-12"}, "stars": {"5"}}), 4)
+
+	want := []string{
+		dal + " Dal 4.5 stars No link cooked once · 12 March 2025 Rodier kitchen",
+		soup + " Soup No link cooked once · 2 March 2025 Rodier kitchen",
+		noodles + " Noodles No link not cooked yet Personal",
+	}
+	if got := listed(t, george.get("/recipes")); !slices.Equal(got, want) {
+		t.Errorf("rows:\n%q\nwant stars only on the dal, rated 5 and 4:\n%q", got, want)
+	}
+}
+
+func TestARowInTwoSpacesAveragesEveryRating(t *testing.T) {
+	george, alex, key := georgeAndAlex(t)
+	link := "https://example.com/dal"
+	mine := george.postRecipe(t, "self", "Dal", link)
+	ours := george.postRecipe(t, key, "Dal", link)
+	george.logCook(t, mine, url.Values{"date": {"2025-03-12"}, "stars": {"2"}})
+	alex.tapStar(t, george.logCook(t, ours, url.Values{"date": {"2025-03-12"}, "stars": {"5"}}), 5)
+
+	for _, tt := range []struct{ path, want string }{
+		{"/recipes", mine + " Dal 4 stars example.com cooked twice · last 12 March 2025 Personal · Rodier kitchen"},
+		{"/recipes?space=self", mine + " Dal 2 stars example.com cooked once · 12 March 2025"},
+		{"/recipes?space=" + key, ours + " Dal 5 stars example.com cooked once · 12 March 2025"},
+	} {
+		if got := listed(t, george.get(tt.path)); !slices.Equal(got, []string{tt.want}) {
+			t.Errorf("%s lists %q, want %q: rated 2 in Personal, and 5 and 5 in Rodier kitchen", tt.path, got, tt.want)
+		}
+	}
+}
+
 func TestACookWithManyRatersShowsAnAverageAndTwoNotes(t *testing.T) {
 	given := []int{1, 4, 5, 5, 4}
 	george, path := cookWithOthers(t, 5, func(n int) cook.Reaction {

@@ -57,10 +57,12 @@ func (s *RecipeStore) list(ctx context.Context, where string, args ...any) ([]re
 	// its recipe to the top; the server sets created_at. The TID only breaks a
 	// tie.
 	rows, err := s.DB.QueryContext(ctx, `
-		SELECT r.space_id, r.tid, r.author_id, a.name, r.title, r.link, r.created_at, count(c.tid), max(c.cooked_on)
+		SELECT r.space_id, r.tid, r.author_id, a.name, r.title, r.link, r.created_at,
+			count(DISTINCT c.tid), max(c.cooked_on), COALESCE(sum(re.stars), 0), count(re.stars)
 		FROM recipes r
 		JOIN accounts a ON a.id = r.author_id
 		LEFT JOIN cooks c ON c.space_id = r.space_id AND c.recipe_tid = r.tid
+		LEFT JOIN reactions re ON re.space_id = c.space_id AND re.cook_tid = c.tid
 		WHERE `+where+`
 		GROUP BY r.space_id, r.tid, a.id
 		ORDER BY r.created_at DESC, r.tid DESC, r.space_id`,
@@ -74,7 +76,7 @@ func (s *RecipeStore) list(ctx context.Context, where string, args ...any) ([]re
 		var r recipe.Recipe
 		var link sql.NullString
 		var lastCooked sql.NullTime
-		if err := rows.Scan(&r.SpaceID, &r.TID, &r.AuthorID, &r.AuthorName, &r.Title, &link, &r.CreatedAt, &r.CookCount, &lastCooked); err != nil {
+		if err := rows.Scan(&r.SpaceID, &r.TID, &r.AuthorID, &r.AuthorName, &r.Title, &link, &r.CreatedAt, &r.CookCount, &lastCooked, &r.StarTotal, &r.RatingCount); err != nil {
 			return nil, fmt.Errorf("list recipes: %w", err)
 		}
 		r.Link, r.LastCooked = link.String, lastCooked.Time

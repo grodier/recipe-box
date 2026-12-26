@@ -27,6 +27,7 @@ type recipesPage struct {
 type recipeRow struct {
 	Path, Title, Site, SpaceNames string
 	CookCountText, LastCookedText string
+	AverageStars                  string
 }
 
 func (s *Server) recipesHandler(w http.ResponseWriter, r *http.Request) {
@@ -93,10 +94,13 @@ func recipeRows(recipes []recipe.Recipe, spaces []space.Space, now time.Time) []
 		open := dish[0]
 		names := make([]string, len(dish))
 		cookCount, lastCooked := 0, time.Time{}
+		starTotal, ratingCount := 0, 0
 		for j, rec := range dish {
 			sp := spaces[place[rec.SpaceID]]
 			names[j] = sp.Name
 			cookCount += rec.CookCount
+			starTotal += rec.StarTotal
+			ratingCount += rec.RatingCount
 			if rec.LastCooked.After(lastCooked) {
 				lastCooked = rec.LastCooked
 			}
@@ -106,6 +110,7 @@ func recipeRows(recipes []recipe.Recipe, spaces []space.Space, now time.Time) []
 		}
 		rows[i] = recipeRow{Path: recipePath(spaces[place[open.SpaceID]].Key, open.TID), Title: open.Title, Site: site(open.Link)}
 		rows[i].CookCountText, rows[i].LastCookedText = cookedText(cookCount, shownDate(lastCooked, now))
+		rows[i].AverageStars = formatAverage(starTotal, ratingCount)
 		if len(spaces) > 1 {
 			rows[i].SpaceNames = strings.Join(names, " · ")
 		}
@@ -240,7 +245,6 @@ type recipePage struct {
 	Site                          string
 	AddedDate                     string
 	AverageStars                  string
-	RatingCount                   int
 	CookCountText, LastCookedText string
 	Cooks                         []cookRow
 }
@@ -295,15 +299,13 @@ func (s *Server) recipeHandler(w http.ResponseWriter, r *http.Request) {
 			Reactions: newCookReactions(byCook[c.TID], page.Account.ID),
 		}
 	}
-	average, ratingCount := averageStars(reactions)
 	countText, lastText := cookedText(rec.CookCount, shownDate(rec.LastCooked, now))
 	s.render(w, r, http.StatusOK, "recipe.html", recipePage{
 		appPage:        page,
 		Recipe:         rec,
 		Site:           site(rec.Link),
 		AddedDate:      shownDate(rec.CreatedAt.UTC(), now),
-		AverageStars:   average,
-		RatingCount:    ratingCount,
+		AverageStars:   formatAverage(rec.StarTotal, rec.RatingCount),
 		CookCountText:  countText,
 		LastCookedText: lastText,
 		Cooks:          rows,

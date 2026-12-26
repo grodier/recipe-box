@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/grodier/recipe-box/internal/cook"
 	"github.com/grodier/recipe-box/internal/psql/psqltest"
 	"github.com/grodier/recipe-box/internal/recipe"
 	"github.com/grodier/recipe-box/internal/space"
@@ -222,5 +223,34 @@ func TestRecipeStoreListsSeveralSpacesTogether(t *testing.T) {
 	}
 	if !slices.Equal(rows, want) {
 		t.Errorf("List() of Sam's spaces = %q\nwant both spaces' recipes, newest saved first, without Alex's own:\n%q", rows, want)
+	}
+}
+
+func TestARecipesRatingsLeaveOutSpacesYouAreNotIn(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	db := psqltest.NewDB(t)
+	george, georgeSpace := newMember(t, "George")
+	sam, samSpace := newMember(t, "Sam")
+	id := tid.New()
+	for _, r := range []cook.Reaction{
+		{SpaceID: georgeSpace.ID, AuthorID: george, Stars: 5},
+		{SpaceID: samSpace.ID, AuthorID: sam, Stars: 1},
+	} {
+		r.TID, r.CookTID = id, id
+		dal := recipe.Recipe{SpaceID: r.SpaceID, TID: id, AuthorID: r.AuthorID, Title: "Dal"}
+		c := cook.Cook{SpaceID: r.SpaceID, TID: id, AuthorID: r.AuthorID, RecipeTID: id, Date: december(17)}
+		if err := (&CookStore{DB: db}).Create(ctx, c, &dal, &r); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	got, err := (&RecipeStore{DB: db}).List(ctx, []string{georgeSpace.ID})
+	if err != nil || len(got) != 1 {
+		t.Fatalf("List() of George's space = %+v, %v, want his dal", got, err)
+	}
+	if got[0].StarTotal != 5 || got[0].RatingCount != 1 {
+		t.Errorf("George's dal has %d stars from %d ratings, want 5 from 1, without the star Sam gave a cook with the same TID",
+			got[0].StarTotal, got[0].RatingCount)
 	}
 }
