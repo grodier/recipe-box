@@ -385,7 +385,7 @@ async function saveSampleCalendar(page: Page) {
   ];
   for (const c of cooks) {
     await page.goto(`/cooks/new?from=${c.space}&date=${c.date}`);
-    if (c.recipe) await page.getByLabel("Recipe").selectOption({ label: c.recipe });
+    if (c.recipe) await page.getByLabel("Recipe", { exact: true }).selectOption({ label: c.recipe });
     else await page.getByLabel("Title").fill(c.title!);
     if (c.stars) await page.locator(`input[name=stars][value="${c.stars}"]`).check();
     await page.getByRole("button", { name: "Save" }).click();
