@@ -1,0 +1,224 @@
+/* Kitchen garden.
+   One rule: colour means a recipe. Everything else is ink on white,
+   apart from the one aubergine button. */
+
+@font-face {
+  font-family: "Ysabeau Office Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 1 1000;
+  src: url("f/ysabeau-office-latin-wght-normal.woff2") format("woff2-variations");
+}
+
+:root {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --field: #ffffff;
+  --text: #2b2f2b;
+  --border: #2b2f2b;
+  --muted: #5e635c;
+  --line: #e5e7e2;
+  --edge-line: #888d85;
+  --quiet: #f1f3ef; /* where you are: the chosen day, view and space */
+  --tray: var(--quiet);
+  --success: var(--text);
+  --success-soft: var(--quiet);
+  --accent-soft: #f6f8f5;
+  --accent: #5b4954; /* Aubergine: the one main button, and today */
+  --accent-text: #ffffff;
+  --link: var(--text);
+  --star: var(--muted); /* until a recipe lends its colour */
+  --star-empty: transparent;
+  --danger: #a03a2c;
+  --danger-soft: #fae9e6;
+  --focus: #1f63c4;
+
+  /* The beds. tint: tile and calendar label. mist: the table under the bowl.
+     bed: a recipe page's head. row: calendar bars and swatches.
+     The plain name and its deep are mixed for the stars. */
+  --pea-tint: #d8e1c2; --pea-mist: #ecf1e2; --pea-bed: #e6ecd8; --pea-row: #b0bf89; --pea: #819252; --pea-deep: #475325;
+  --beetroot-tint: #ebd1d5; --beetroot-mist: #f7ebed; --beetroot-bed: #f5e4e6; --beetroot-row: #d7a0ab; --beetroot: #b76d7d; --beetroot-deep: #733746;
+  --sky-tint: #cce0ec; --sky-mist: #e8f1f6; --sky-bed: #dfecf4; --sky-row: #92bad4; --sky: #588dad; --sky-deep: #25526c;
+  --squash-tint: #f5e5ad; --squash-mist: #fcf5db; --squash-bed: #faefc8; --squash-row: #e4c673; --squash: #a99136; --squash-deep: #5e4f10;
+  --fig-tint: #dfd3e3; --fig-mist: #f2ecf3; --fig-bed: #ece4ef; --fig-row: #bba5c2; --fig: #95769e; --fig-deep: #5c4164;
+  --rosemary-tint: #cde0d9; --rosemary-mist: #e8f1ee; --rosemary-bed: #dfebe7; --rosemary-row: #99baae; --rosemary: #668d80; --rosemary-deep: #36544b;
+
+  --font-round: "Ysabeau Office Variable", system-ui, sans-serif;
+  --font-body: "Ysabeau Office Variable", system-ui, sans-serif;
+  --text-xs: 0.875rem;
+  --text-sm: 1rem;
+  --text-base: 1.0625rem;
+  --text-title: 1.25rem;
+  --text-md: 1.1875rem;
+  --text-lg: 1.375rem;
+  --text-xl: 1.9375rem;
+  --text-2xl: 2.375rem;
+  --leading: 1.45;
+
+  --edge: 1px solid var(--edge-line);
+  --edge-strong: 1px solid var(--accent);
+  --edge-soft: 1px solid var(--line);
+  --divider: 1px solid var(--line);
+  --hairline: 1px solid var(--line);
+  --radius-plate: 0;
+  --radius-photo: 0.625rem;
+  --radius-small: 0.5rem;
+  --radius-tiny: 0.25rem;
+  --radius-pill: 0.5rem;
+  --speckle: none;
+  --tilt-1: 0deg;
+  --tilt-2: 0deg;
+  --tilt-3: 0deg;
+  --tilt-4: 0deg;
+  --gutter: 1.125rem;
+
+  --back-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='12' viewBox='0 0 8 12'%3E%3Cpath d='M6.500 1.500l-4.500 4.500 4.500 4.500' fill='none' stroke='%232b2f2b' stroke-width='1.500' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.500l5 5 5-5' fill='none' stroke='%232b2f2b' stroke-width='1.500' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+.bed--pea { --tint: var(--pea-tint); --mist: var(--pea-mist); --bed: var(--pea-bed); --row: var(--pea-row); --mark: var(--pea); --deep: var(--pea-deep); }
+.bed--beetroot { --tint: var(--beetroot-tint); --mist: var(--beetroot-mist); --bed: var(--beetroot-bed); --row: var(--beetroot-row); --mark: var(--beetroot); --deep: var(--beetroot-deep); }
+.bed--sky { --tint: var(--sky-tint); --mist: var(--sky-mist); --bed: var(--sky-bed); --row: var(--sky-row); --mark: var(--sky); --deep: var(--sky-deep); }
+.bed--squash { --tint: var(--squash-tint); --mist: var(--squash-mist); --bed: var(--squash-bed); --row: var(--squash-row); --mark: var(--squash); --deep: var(--squash-deep); }
+.bed--fig { --tint: var(--fig-tint); --mist: var(--fig-mist); --bed: var(--fig-bed); --row: var(--fig-row); --mark: var(--fig); --deep: var(--fig-deep); }
+.bed--rosemary { --tint: var(--rosemary-tint); --mist: var(--rosemary-mist); --bed: var(--rosemary-bed); --row: var(--rosemary-row); --mark: var(--rosemary); --deep: var(--rosemary-deep); }
+[class*="bed--"] { --star: color-mix(in oklab, var(--mark) 75%, var(--deep)); }
+
+/* Type: one family. Weight 600 names things, 400 says the rest. */
+body { font-variant-numeric: lining-nums; }
+h1, h2, h3 { font-weight: 600; letter-spacing: 0; }
+h1 { letter-spacing: -0.01em; }
+.btn, .topbar__brand, .topbar__links a, .year__month, .day, .week-day__date, .brand, .account__name, .stars__value, .avatar,
+.field > label, .field > legend, .field__name, .rows a, .rows__item,
+.space-menu summary, .space-menu a, .space-menu a[aria-current] { font-weight: 600; }
+.section-label { font-size: var(--text-lg); }
+.hint { font-weight: 400; }
+a { text-decoration-thickness: 1px; text-decoration-color: var(--edge-line); text-underline-offset: 0.22em; }
+a:hover { text-decoration-thickness: 1px; text-decoration-color: currentColor; }
+
+html { overflow-x: clip; }
+
+/* Bars */
+.topbar__brand { gap: 0.625rem; font-size: 1.25rem; letter-spacing: 0; }
+.topbar__brand .logo, .brand .logo { width: 30px; height: 30px; }
+.logo__card { stroke: none; }
+.logo__card--1 { fill: #b3d3e7; }
+.logo__card--2 { fill: #f1da8d; }
+.logo__card--3 { fill: #ebbec7; }
+.logo__box { fill: #fff; stroke: var(--text); }
+.avatar, .avatar--2 { border: 0; background: var(--quiet); color: var(--text); }
+.topbar__account .avatar { width: 2.25rem; height: 2.25rem; }
+.topbar__account[aria-current] .avatar { outline-width: 1.5px; }
+.tabbar a { gap: 0; font-size: 0.875rem; font-weight: 500; }
+.tabbar a[aria-current] { font-weight: 700; }
+.tabbar a[aria-current] .tabbar__pill { background: none; }
+.tabbar__pill { height: 1.875rem; }
+
+/* Buttons */
+.btn { padding-inline: 1.125rem; background: var(--accent); }
+.btn:hover:not(:disabled) { background: #4b3b45; }
+.btn--secondary, .btn--delete { background: var(--surface); }
+.btn--secondary:hover:not(:disabled) { background: var(--accent-soft); }
+.back, .page-edit { border-color: transparent; background: none; font-size: var(--text-base); font-weight: 500; }
+.back:hover, .page-edit:hover { background: none; text-decoration: underline; }
+.back { padding-left: 0; }
+.page-edit { padding-right: 0; }
+main > p:first-child { margin: 0 0 0.25rem; }
+/* Drawn 38px tall, tapped at 44px. */
+.topbar__log { position: relative; min-height: 2.375rem; padding: 0 0.875rem 0 0.625rem; }
+.topbar__log::after { content: ""; position: absolute; inset: -4px 0; }
+
+/* A recipe's row: its name, and one line of small print. */
+.list > li:first-child { border-top: var(--divider); }
+.list__link {
+  grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  align-content: center;
+  gap: 0.125rem 0.875rem;
+  padding: 0.75rem 0;
+}
+.list__title { align-self: end; font-weight: 600; }
+.list__link:hover .list__title { text-decoration-thickness: 1px; }
+.list__meta { overflow: hidden; font-size: 0.9375rem; line-height: 1.35; }
+/* Each fact wraps whole, and the dot before the first on a line is clipped. */
+.list__line { display: flex; flex-wrap: wrap; margin-left: -0.75rem; }
+.list__line > * { position: relative; overflow: visible; padding-left: 0.75rem; font-size: inherit; font-weight: 400; white-space: nowrap; }
+.list__line > *::before { content: "·"; position: absolute; left: 0.25rem; }
+.list__count { color: inherit; font-weight: 400; }
+
+/* No photo yet: a bowl on a table, in two flat tones of the recipe's colour. */
+.photo { padding: 0; border: 0; border-radius: var(--radius-small); }
+.photo--thumb { width: 3.5rem; height: 3.5rem; }
+.photo--none { position: relative; overflow: hidden; background: var(--tint, var(--quiet)); }
+.photo--none::before {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  border-radius: 0;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 56'%3E%3Cpath d='M11.500 24h33c0 9.500-4.500 16-11 18v2h-11v-2c-6.500-2-11-8.500-11-18z' fill='%23fff'/%3E%3C/svg%3E") center / 100% no-repeat,
+    linear-gradient(var(--mist, var(--accent-soft)) 0 0) bottom / 100% 32% no-repeat;
+}
+
+/* A recipe's own page, and its cooks', open on its colour. */
+.bed { margin: calc(-1 * var(--space-xl)) calc(50% - 50vw) var(--space-xl); padding: 0.5rem 0 1.25rem; background: var(--bed); }
+.bed__in { box-sizing: border-box; max-width: var(--measure); margin: 0 auto; padding: 0 var(--gutter); }
+.bed__in > p:first-child { margin: 0 0 0.5rem; }
+.bed h1 { margin-bottom: 0.375rem; }
+.bed .byline { margin: 0 0 0.375rem; }
+.bed__in > :last-child { margin-bottom: 0; }
+.bed :is(.byline, .hint) { color: color-mix(in oklab, var(--text) 80%, var(--bed)); }
+.bed a { text-decoration-color: color-mix(in oklab, var(--text) 45%, var(--bed)); }
+.bed + .section-label { margin-top: 0; }
+
+/* Stars */
+.star-picker__star, .rate__star { font-size: 1.75rem; -webkit-text-stroke: 1.2px var(--star); }
+.rate__stars { margin-left: -0.5625rem; }
+
+/* Lists and plates sit straight on the page. */
+.plate { padding-inline: 0; }
+.plate.form { padding-top: 0; }
+.plate:has(> .notes) { padding-block: var(--space-m); border-top: var(--divider); }
+.rows { padding: 0; }
+.rows > li:first-child { border-top: var(--divider); }
+.rows__chev { font-weight: 400; }
+
+/* Calendar */
+.month, .week { border-radius: 0; }
+.month th { font-size: var(--text-xs); font-weight: 500; }
+.day { padding-top: 0.25rem; }
+.day__number, .day--outside .day__number { font-size: 1.125rem; }
+.day--future, .day--outside { font-weight: 400; }
+.day--outside { background: none; }
+/* One planted row per cook: the computer calendar's label, without its words. */
+.day__dots { box-sizing: border-box; width: 100%; height: 0.5rem; padding: 0 0.375rem; gap: 2px; }
+.day__dot { flex: 1; width: auto; height: 100%; border-radius: 0.1875rem; background: var(--row, var(--edge-line)); }
+:is(.day--selected, .year__month--selected), :is(.day--selected, .year__month--selected):hover { border-radius: var(--radius-small); background: var(--quiet); outline: 0; }
+:is(.day, .week-day__date)[aria-current="date"] .day__number, .year__month[aria-current="date"] .year__name { background: var(--accent); }
+.switch { gap: 0; padding: 0; border: var(--edge); background: none; }
+.switch a { min-height: calc(var(--tap) - 2px); color: var(--muted); font-weight: 500; }
+.switch a[aria-current] { border-radius: 0.4375rem; background: var(--quiet); color: var(--text); font-weight: 600; }
+
+/* The swatch beside a dish is the row in its day. */
+.cook-row--dish, .week-day__cooks .cook-row--dish { position: relative; padding-left: 1.25rem; }
+.cook-row--dish::before { content: ""; position: absolute; top: calc(var(--space-m) + 0.5lh); left: 0; width: 0.625rem; height: 0.625rem; border-radius: 0.1875rem; background: var(--row); translate: 0 calc(-50% + 1px); }
+.week-day__cooks .cook-row--dish::before { top: calc(var(--space-xs) + 0.5lh); }
+.week-day--selected { background: var(--accent-soft); }
+.week-day__cooks > li:first-child { border-top: 0; }
+.year__month { background: none; }
+
+/* Log in */
+.brand { display: flex; align-items: center; gap: 0.625rem; margin-bottom: var(--space-xl); }
+
+@media (min-width: 48rem) {
+  .bed { margin-top: calc(-1 * var(--space-2xl)); padding: 1rem 0 1.75rem; }
+  .topbar__links a[aria-current]::after { height: 2px; border-radius: 0; }
+}
+
+@media (min-width: 64rem) {
+  .month { border-bottom: var(--hairline); }
+  .day { padding-inline: 4px; }
+  .day--selected, .day--selected:hover { border-radius: 0; }
+  .day__dishes { font-size: 0.859375rem; }
+  .day__dish { background: var(--tint, var(--quiet)); font-weight: 500; }
+}

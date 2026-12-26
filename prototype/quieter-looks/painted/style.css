@@ -1,0 +1,205 @@
+@font-face { font-family: "Vollkorn"; font-weight: 400 900; font-display: swap; src: url("f/vollkorn-latin-wght-normal.woff2") format("woff2"); }
+@font-face { font-family: "Cabin"; font-weight: 400 700; font-display: swap; src: url("f/cabin-latin-wght-normal.woff2") format("woff2"); }
+
+:root {
+  /* The wall */
+  --bg: #ebf2ed;
+  --bg-deep: #dae6de;   /* the same paint, a shade down: switch, chips, hairlines on the wall */
+  --bg-wash: #f4f8f5;   /* thinned, on white: selected, hover, days outside the month */
+  --surface: #ffffff;
+  --text: #26302f;
+  --muted: #5a6664;
+  --line: #e3eae5;
+
+  /* The paint card */
+  --green: #44695a;
+  --blue: #35546c;
+  --pink: #ecc8c0;
+  --mustard: #b9821a;
+
+  --border: #bccac5;
+  --field-edge: #7d8b87;
+  --accent: var(--green);
+  --accent-text: #fff;
+  --accent-soft: var(--bg-wash);
+  --link: var(--blue);
+  --success: var(--green);
+  --success-soft: var(--bg-wash);
+  --avatar-2: #c3d6e3;
+  --star: var(--mustard);
+  --star-empty: #fff;
+  --danger: #a03d34;
+  --danger-soft: #f8e9e6;
+  --print: #fff;
+  --field: #fff;
+  --focus: #2a6592;
+  --tray: var(--bg-deep);
+  --speckle: linear-gradient(transparent, transparent);
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2326302f' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --back-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='12' viewBox='0 0 8 12'%3E%3Cpath d='M6.5 1.5l-5 4.5 5 4.5' fill='none' stroke='%2335546c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='12' viewBox='0 0 14 12'%3E%3Cpath d='M1.5 6.5l3.5 3.5 7.5-8' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+
+  /* Thinned with white: each recipe keeps one, in the list, on its page and on the calendar */
+  --paint-1: #bcd3c4;
+  --paint-2: var(--pink);
+  --paint-3: #b4cbdc;
+  --paint-4: #f2e0a2;
+  --paint-5: #8fb0a0;
+
+  /* The same paints at full strength, for marks a few pixels wide */
+  --mark-1: #7fa48e;
+  --mark-2: #cc8a7c;
+  --mark-3: #7399b8;
+  --mark-4: #cfa63c;
+  --mark-5: #4f7f6a;
+
+  --serif: "Vollkorn", Georgia, serif;
+  --sans: "Cabin", "Gill Sans", system-ui, sans-serif;
+  --font-round: var(--sans);
+  --font-body: var(--sans);
+  --text-xl: 1.625rem;
+  --text-2xl: 1.875rem;
+  --text-lg: 1.25rem;
+  --text-title: 1.125rem;
+
+  --edge: 1px solid var(--field-edge);
+  --edge-strong: 1px solid transparent;
+  --edge-soft: 1px solid var(--border);
+  --divider: 1px solid var(--line);
+  --hairline: 1px solid var(--line);
+  --radius-plate: 0.75rem;
+  --radius-photo: 0.75rem;
+  --radius-small: 0.5rem;
+  --radius-tiny: 0.25rem;
+  --radius-pill: 0.5rem;
+  --tilt-1: 0deg; --tilt-2: 0deg; --tilt-3: 0deg; --tilt-4: 0deg;
+}
+
+/* ---- Type ---- */
+h1, h2, h3, .topbar__brand, .brand, .list__title, .account__name, .card__date {
+  font-family: var(--serif);
+  font-weight: var(--serif-weight, 500);
+  letter-spacing: 0;
+  font-variant-numeric: lining-nums;
+}
+.section-label { font-size: var(--text-lg); }
+.btn, .switch a, .back, .page-edit, .topbar__links a, .tabbar a, .space-menu summary, .space-menu a,
+.field > label, .field > legend, .field__name, .avatar, .month th, .rows a, .rows__item, .stars__value, .week-day__log { font-weight: 600; }
+.day, .week-day__date, .year__month { font-weight: 500; }
+h1 a { text-decoration: none; }
+h1 a:hover { text-decoration: underline; text-decoration-thickness: 1px; }
+
+textarea, .alert { border-radius: var(--radius-small); }
+.star-picker__none, .checks > .check { font-weight: 600; }
+.card__date { background: var(--bg-deep); color: var(--text); font-size: var(--text-base); }
+
+/* ---- Bars ---- */
+.topbar { background: var(--bg); border-bottom-color: var(--bg-deep); }
+.topbar__brand { font-size: 1.25rem; gap: 0.625rem; }
+.topbar__brand .logo { width: 28px; height: 28px; }
+.topbar__brand span { translate: 0 2px; } /* Vollkorn sits high in its line. */
+.page-head > h1 { padding-top: calc((var(--tap) - 1lh) / 2 + 3px); }
+.logo__back { fill: var(--pink); }
+.logo__card { fill: #fff; stroke: none; }
+.logo__box { fill: var(--green); stroke: none; }
+.logo__label { fill: #fff; }
+.tabbar { background: var(--surface); border-top-color: var(--bg-deep); }
+.tabbar__pill { height: 1.75rem; }
+.tabbar a { min-height: 3rem; }
+.tabbar a[aria-current] { color: var(--green); font-weight: 700; }
+.tabbar a[aria-current] .tabbar__pill { background: none; }
+.avatar { background: var(--pink); color: var(--text); }
+.avatar--2 { background: var(--avatar-2); }
+.topbar__account .avatar { width: 2.125rem; height: 2.125rem; font-size: 0.9375rem; }
+.topbar__account[aria-current] .avatar { outline-width: 1.5px; }
+
+/* Cabin's lines are shorter than Nunito's, so links in text need a little more to reach 44px. */
+.byline a { --tap-area: -0.8125rem 0; }
+.page--app > .alert a { --tap-area: -0.8125rem 0; }
+h1 a:not(.page-head__name), .page--narrow .center a { padding-block: 0.8125rem; }
+
+/* ---- Buttons ---- */
+.btn { padding-inline: 1.125rem; }
+.topbar__log { padding: 0 0.875rem 0 0.625rem; }
+.btn:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, #000); }
+.btn--secondary, .btn--delete { border: 1px solid var(--border); background: var(--surface); }
+.btn--secondary:hover:not(:disabled) { background: var(--bg-wash); }
+.back, .page-edit { border: 0; background: none; color: var(--link); padding: 0; font-size: 1rem; }
+.back:hover, .page-edit:hover { background: none; text-decoration: underline; }
+.page-edit { gap: 0.375rem; }
+
+main > p:first-child { margin-top: 0; }
+.paint-head { display: grid; grid-template-columns: 1.625rem minmax(0, 1fr); column-gap: 0.875rem; align-items: center; min-height: 3.625rem; }
+.paint-head::before { content: ""; align-self: stretch; background: var(--paint); border-radius: 3px; }
+.space-menu nav { border-color: var(--border); }
+
+/* ---- Recipe rows ---- */
+.photo { padding: 0; border: 0; border-radius: var(--radius-tiny); }
+.photo--none { background: var(--paint, var(--paint-1)); }
+.photo--none::before { content: none; }
+.paint-1 { --paint: var(--paint-1); --mark: var(--mark-1); }
+.paint-2 { --paint: var(--paint-2); --mark: var(--mark-2); }
+.paint-3 { --paint: var(--paint-3); --mark: var(--mark-3); }
+.paint-4 { --paint: var(--paint-4); --mark: var(--mark-4); }
+main > .paint-top.paint-4 { background: #fbf4d0; } /* Thinned with white this yellow would go cream. */
+.paint-5 { --paint: var(--paint-5); --mark: var(--mark-5); }
+
+/* No rules between rows: the paint card down the side does that. */
+.list { padding: 0.5rem 0; }
+.list > li + li { border-top: 0; }
+.list { --chip: 1.625rem; }
+.list:has(img.photo) { --chip: 3.625rem; } /* Once one recipe has a photo, every chip widens to match, so titles stay in line. */
+.list__link { grid-template-columns: var(--chip) minmax(0, 1fr) auto; grid-template-rows: auto auto; align-content: center; gap: 0.0625rem 0.875rem; padding: 0.1875rem 1rem 0.1875rem 0.75rem; }
+.photo--thumb { width: var(--chip, 3.625rem); height: 3.625rem; border-radius: 3px; }
+.photo--none { height: auto; min-height: 3.625rem; align-self: stretch; }
+.list:has(img.photo) .list__link { padding-block: 0.4375rem; align-content: start; }
+.list__title { align-self: end; padding-top: 0.1875rem; }
+/* One line of small print: what you did on the left, whose kitchen on the right. */
+.list__meta { display: flex; flex-wrap: wrap; justify-content: space-between; align-content: start; column-gap: 0.75rem; padding-bottom: 0.1875rem; line-height: 1.4; }
+.list__source, .list__cooks, .list__spaces { white-space: normal; font-size: inherit; font-weight: 400; }
+.list__cooks::first-letter { text-transform: uppercase; }
+.list__count { color: inherit; font-weight: 400; }
+.list__source { order: 1; flex: 1 0 100%; }
+@media (max-width: 23.25rem) {
+  .list { --chip: 1.25rem; }
+  .list__link { column-gap: 0.75rem; padding-inline: 0.75rem; }
+  .list__meta { column-gap: 0.5rem; }
+}
+
+/* ---- Month, week, year ---- */
+.switch { background: var(--bg-deep); }
+.switch a { border-radius: 0.375rem; }
+.switch a[aria-current] { color: var(--text); }
+.month th { font-weight: 500; }
+.day--outside { background: none; }
+.day--selected, .day--selected:hover, .year__month--selected, .year__month--selected:hover { background: var(--bg-wash); outline: 1.5px solid var(--green); outline-offset: -1.5px; }
+.day--selected { border-radius: 0.5rem; }
+:is(.day, .week-day__date)[aria-current="date"] .day__number, .year__month[aria-current="date"] .year__name { background: var(--pink); color: var(--text); }
+.day__number { border-radius: 50%; }
+.day__dots { gap: 3px; height: 0.5rem; }
+.day__dot { width: 7px; height: 7px; border-radius: 1.5px; background: var(--mark); }
+.week-day--selected { background: var(--bg-wash); }
+.year__month { background: var(--bg-wash); }
+
+.day__dish { background: color-mix(in srgb, var(--paint) 45%, #fff); }
+
+/* ---- Rows ---- */
+.cook-row--recipe { grid-template-columns: 1.25rem minmax(0, 1fr); column-gap: 0.875rem; row-gap: 0.125rem; }
+.cook-row--recipe > * { grid-column: 2; }
+.cook-row--recipe::before { content: ""; grid-column: 1; grid-row: 1 / span 2; background: var(--paint); border-radius: 2px; }
+.week-day__cooks .cook-row--recipe { padding-block: 0.5rem; grid-template-columns: 0.875rem minmax(0, 1fr); column-gap: 0.75rem; }
+.cook-row__name { font-family: var(--serif); font-size: 1.0625rem; font-weight: 500; line-height: 1.3; }
+.chip { border: 0; min-height: 1.5rem; padding: 0 0.5rem; border-radius: 0.25rem; background: var(--bg-wash); color: var(--muted); font-family: var(--sans); font-weight: 500; }
+.rows__chev { font-weight: 400; }
+.rate__star, .star-picker__star { -webkit-text-stroke: 1px var(--mustard); }
+
+/* A recipe's own page: its paint runs behind the heading. */
+.page--app > main:has(.paint-head) { padding-top: 0; }
+main > .paint-top { margin: 0 calc(50% - 50vw) var(--space-xl); padding: var(--space-m) calc(50vw - 50%) var(--space-l); background: color-mix(in srgb, var(--paint) 50%, #fff); }
+.paint-top .paint-head { display: block; min-height: 0; margin: 0; }
+.paint-top .paint-head::before { content: none; }
+.paint-top .byline { color: #4a5654; }
+.paint-top > p:first-child { margin: 0 0 0.25rem; }
+.paint-top > :last-child { margin-bottom: 0; }
+html { overflow-x: clip; }
+.year__count { color: #525e5c; }

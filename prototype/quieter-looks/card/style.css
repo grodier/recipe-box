@@ -1,0 +1,194 @@
+/* Washed and pressed: the same kitchen, ruled like a recipe card.
+   One tomato line under each page's heading, powder-blue lines after it. */
+:root {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --tray: #eaf2f7;
+  --text: #28333b;          /* Ink */
+  --muted: #5d6970;
+  --border: #28333b;
+  --accent: #aacde3;        /* Powder blue */
+  --accent-text: #17374d;
+  --accent-soft: #eff5f9;
+  --link: #2d6289;          /* Enamel blue */
+  --success: #36694a;       /* Camp green */
+  --success-soft: #e2efe5;
+  --avatar-2: #d5e8d9;
+  --star: #c77720;          /* Marmalade */
+  --star-empty: #ffffff;
+  --danger: #a8321f;
+  --danger-soft: #fbebe7;
+  --line: #cfe0eb;          /* The blue lines of a recipe card */
+  --field: #ffffff;
+  --focus: #1f63c4;
+  --tomato: #c44a34;          /* The one line, and today */
+  --butter: #f8e9b6;
+  --butter-text: #5c4710;
+  --edge-colour: #7d919e;
+  --cloth-1: #b3cfe0; --cloth-2: #b6d0bd; --cloth-3: #f0da98; --cloth-4: #e8bbae;   /* What an unphotographed plate sits on */
+
+  --edge: 1px solid var(--edge-colour);
+  --edge-strong: 1px solid transparent;
+  --edge-soft: 1px solid var(--line);
+  --divider: 1px solid var(--line);
+  --hairline: 1px solid var(--line);
+  --rule: 1.5px solid var(--tomato);
+  --radius-plate: 0;
+  --radius-photo: 0.75rem;
+  --radius-small: 0.5rem;
+  --radius-tiny: 0.375rem;
+  --radius-pill: 0.5rem;
+  --tilt-1: 0deg; --tilt-2: 0deg; --tilt-3: 0deg; --tilt-4: 0deg;
+  --speckle: linear-gradient(transparent, transparent);
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%235d6970' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --back-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='12' viewBox='0 0 8 12'%3E%3Cpath d='M6.5 1.5l-5 4.5 5 4.5' fill='none' stroke='%232d6289' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+
+  --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='12' viewBox='0 0 14 12'%3E%3Cpath d='M1.5 6.5l3.5 3.5 7.5-8' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --row-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='12' viewBox='0 0 8 12'%3E%3Cpath d='M1.5 1.5l5 4.5-5 4.5' fill='none' stroke='%237d919e' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+
+  /* How far a line runs past the text: to the screen's edge on a phone */
+  --bleed: var(--space-l);
+}
+@media (min-width: 40rem) { :root { --bleed: 0px; } }
+
+/* Type: the same Nunito, two weights lighter */
+h1, h2, h3 { font-weight: 600; letter-spacing: -0.012em; }
+h1 { line-height: 1.2; }
+.btn, .back, .page-edit, .topbar__brand, .topbar__links a, .switch a, .year__month, .day, .week-day__date,
+.field > label, .field > legend, .field__name, .brand, .account__name, .stars__value, .month th, .space-menu summary, .list__title, .avatar,
+.rows a, .rows__item, .space-menu a, .space-menu a[aria-current], .tabbar a, .tabbar a[aria-current], .week-day__log, .checks > .check, .star-picker__none, .chip { font-weight: 600; }
+.icon { stroke-width: 1.6; }
+
+/* Bars */
+.topbar, .tabbar { border-color: var(--line); }
+.tabbar__pill { height: 1.75rem; }
+.tabbar a[aria-current] .tabbar__pill { background: none; }
+.tabbar a[aria-current] .icon { fill: var(--success-soft); }
+.topbar__links a[aria-current]::after { height: 2px; border-radius: 0; }
+a { text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+
+/* Logo: a card in its box */
+.logo .logo__card { fill: #fff; stroke: #8db4cd; stroke-width: 1.3; }
+.logo .logo__rule { stroke: var(--tomato); stroke-width: 1.5; }
+.logo .logo__box { fill: var(--accent); stroke: none; }
+.logo .logo__label { fill: #fff; }
+
+/* Buttons */
+.btn { border-radius: var(--radius-small); }
+.btn--secondary { border-color: #b7c6cf; }
+.topbar__log { border: 2px solid transparent; border-radius: 0.625rem; background-clip: padding-box; }
+.btn--icon, .back, .page-edit { border-color: transparent; background: none; }
+.btn--icon { color: var(--link); }
+/* Beside a heading a button is a blue word, like Edit, so the one blue block is Log a cook */
+:is(.page-head, .calendar-head__tools) > .btn--secondary { padding-inline: var(--space-s); border-color: transparent; background: none; color: var(--link); margin-right: calc(-1 * var(--space-s)); }
+:is(.page-head, .calendar-head__tools) > .btn--secondary:hover { background: var(--accent-soft); }
+.back, .page-edit { padding: 0; color: var(--link); font-size: 0.9375rem; }
+main > p:has(> .back) { margin: -0.5rem 0 0.375rem; }
+.avatar { background: var(--butter); color: var(--butter-text); }
+.avatar--2 { background: var(--avatar-2); color: var(--success); }
+.calendar-head__arrows { gap: 0; margin-right: -0.625rem; }
+
+/* The one tomato line, under the page's heading */
+.page--app > main > h1, .page--narrow h1, .page-head { padding-bottom: 0.75rem; border-bottom: var(--rule); }
+.page--app > main > h1, .page-head { margin: 0 calc(-1 * var(--bleed)) 1rem; padding-inline: var(--bleed); }
+.calendar-head .page-head { margin: 0 0 0.75rem; padding: 0; border: 0; }
+h1 a { color: var(--link); text-decoration: none; }
+h1 a.page-head__name { color: inherit; }
+
+/* Lists: ruled in powder blue */
+:is(.list, .rows, .week, .month) { margin-inline: calc(-1 * var(--bleed)); border-radius: 0; }
+.page-head + .list, .page-head + .rows { margin-top: -1rem; }
+.section-label + .plate { margin-inline: calc(-1 * var(--bleed)); border-top: var(--hairline); }
+.section-label + .plate:not(.rows) { padding: var(--space-l) var(--bleed); }
+.section-label + .plate.rows { border-bottom: var(--hairline); }
+.plate { padding-inline: 0; }
+.rows { padding: 0; }
+.rows > li { padding-inline: var(--bleed); }
+.rows.week-day__cooks { margin-inline: 0; }
+.week-day__cooks.rows > li { padding-inline: 0; }
+.list__link { grid-template-columns: 3.25rem minmax(0, 1fr) auto; column-gap: 0.875rem; align-items: center; grid-template-rows: auto auto; padding: 0.75rem var(--bleed); row-gap: 1px; }
+.list__title { align-self: end; }
+.list__stars { align-self: end; }
+.list__meta { display: block; align-self: start; }
+.list__meta > span { display: inline; }
+.list__meta > span:not(:last-child)::after { content: " ·"; }
+.list__meta > .list__cooks { white-space: nowrap; }
+.list__meta > .list__source { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 24rem) { .list__meta { font-size: 0.8125rem; } }
+.list__spaces { font-size: inherit; font-weight: 400; white-space: nowrap; }
+.list__count { color: inherit; font-weight: 400; }
+.list > li:last-child { border-bottom: var(--hairline); }
+.rows__chev { flex: none; width: 0.5rem; height: 0.75rem; overflow: hidden; background: var(--row-arrow) center / contain no-repeat; color: transparent; font-size: 0; }
+
+/* A cook on two lines: its stars sit level with its name */
+.cook-row, .week-day__cooks .cook-row { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-m); row-gap: 1px; }
+.cook-row__meta { grid-area: 1 / 2; align-self: center; }
+.cook-row__note { grid-column: 1 / -1; }
+.cook-row__meta:has(.cook-row__space) { display: contents; }
+.cook-row__space { grid-area: 2 / 1; color: var(--muted); font-size: var(--text-sm); }
+.cook-row__meta:has(.cook-row__space) .stars { grid-area: 1 / 2 / span 2; align-self: center; }
+
+/* No photo: a folded tea towel, white with a woven stripe */
+.photo { padding: 0; border: 0; }
+.photo--thumb { width: 3.25rem; height: 3.25rem; border-radius: 0.375rem; }
+.photo--none { background: none; --a: #9cc0d6; --b: #eff5f9; --weave: transparent 56%, var(--a) 56% 72%, transparent 72% 78%, var(--a) 78% 81%, transparent 81%; }
+.photo--none::before { border-radius: inherit; background: linear-gradient(var(--weave)), var(--b); }
+/* Four cloths, and an order that doesn't read as one */
+li:is(:nth-child(7n + 2), :nth-child(7n + 6)) .photo--none { --a: #9fbea7; --b: #f0f6f1; --weave: transparent 58%, var(--a) 58% 61%, transparent 61% 67%, var(--a) 67% 70%, transparent 70% 76%, var(--a) 76% 79%, transparent 79%; }
+li:is(:nth-child(7n + 3), :nth-child(7n + 7)) .photo--none { --a: #e6ca74; --b: #fdf8e6; --weave: transparent 60%, var(--a) 60% 78%, transparent 78%; }
+li:nth-child(7n + 5) .photo--none { --a: #dc9a8b; --b: #fcf2ef; --weave: transparent 56%, var(--a) 56% 59%, transparent 59% 64%, var(--a) 64% 74%, transparent 74% 79%, var(--a) 79% 82%, transparent 82%; }
+
+/* Calendar */
+.month thead th { border-bottom: var(--rule); }
+.month tbody tr:first-child td { border-top: 0; }
+.month tbody tr:last-child td { border-bottom: var(--hairline); }
+.day--outside { background: none; }
+.day--outside .day__number { color: #64727b; }
+.day--selected, .day--selected:hover { outline: 0; }
+.day__number { border-radius: 50%; }
+:is(.day, .week-day__date)[aria-current="date"] .day__number { background: var(--tomato); color: #fff; }
+.day__dot { width: 0.375rem; height: 0.375rem; background: #4d82a8; }
+.switch { border-radius: 0.625rem; }
+.switch a { border-radius: 0.5rem; }
+
+.week, .year { border-top: var(--rule); }
+.week { border-bottom: var(--hairline); }
+.week-day { padding: 0.375rem var(--space-l) 0.375rem var(--space-s); }
+.week-day--selected { background: none; }
+.week-day--selected .week-day__date { color: var(--success); }
+.week-day--selected .day__number { background: var(--success-soft); }
+.year { gap: 0; margin-inline: calc(-1 * var(--bleed)); padding: 0; }
+.year > li { border-bottom: var(--hairline); }
+.year__month { gap: 3px; min-height: 4.5rem; border-radius: 0; background: none; }
+.year__month--selected, .year__month--selected:hover { outline: 0; }
+.year__month[aria-current="date"] .year__name { background: var(--tomato); color: #fff; }
+.day__dish { background: #e6f0f7; font-weight: 500; }
+.day--selected .day__dish { background: #fff; }
+
+@media (min-width: 48rem) {
+  .calendar-head .page-head { margin: 0; }
+}
+/* On a computer the week's heading sits level with the day names, and only the month's line is tomato */
+@media (min-width: 64rem) {
+  .calendar-head:has(+ .calendar) { margin-bottom: 0.5rem; }
+  .calendar-head:has(.space-menu) + .calendar .section-label, .calendar .section-label { position: static; margin: 0; line-height: 2.3125rem; }
+  .week { border-top: var(--hairline); }
+  .month td + td { border-left: 0; }
+  .month tbody td { padding-right: 0; }
+}
+
+/* Small things */
+main > .form, main > .account { padding-top: 0.25rem; }
+.page-head + .account { padding-bottom: 0.5rem; }
+.byline + .byline { margin-top: -0.375rem; }
+.brand { display: flex; align-items: center; gap: var(--space-s); margin-bottom: var(--space-xl); }
+.brand .logo { width: 32px; height: 32px; }
+.btn { padding-top: 1px; }
+.chip { min-height: 1.5rem; padding: 0 var(--space-s); border: 0; border-radius: var(--radius-tiny); background: var(--tray); color: var(--muted); font-size: 0.8125rem; }
+.space-menu nav { border-color: #b7c6cf; }
+
+/* Stars */
+.rate__star, .star-picker__star { color: var(--star-empty); -webkit-text-stroke: 1px var(--edge-colour); }
+.rate__star--on, .star-picker__star:has(:checked), .star-picker__star:has(~ .star-picker__star :checked) { color: var(--star); -webkit-text-stroke-color: var(--star); }
+.notes__add::before { border-style: solid; border-color: #b7c6cf; color: var(--link); }

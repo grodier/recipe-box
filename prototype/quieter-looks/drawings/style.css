@@ -1,0 +1,175 @@
+@font-face { font-family: "Ysabeau Office"; font-weight: 1 1000; font-display: swap; src: url("f/ysabeau.woff2") format("woff2"); }
+
+:root {
+  /* Ground: plain white, so there is nothing in it to look muddy. */
+  --bg: #fff; --surface: #fff; --field: #fff; --print: #fff; --star-empty: #fff;
+  --text: #2c353c; --muted: #58636a; --border: #2c353c;
+  --line: #e2e6e7;
+
+  /* The five flat colours in the drawings */
+  --butter: #ead28c; --leaf: #b6c6a4; --enamel: #b3cad6; --tomato: #e2a592; --plum: #cbb6c7;
+
+  /* The same colours at work, one job each */
+  --accent: var(--enamel); --accent-text: #2c353c;    /* Enamel: the one main button */
+  --link: #47674b; --success: #47674b;                /* Bay leaf: what you tap, and where you are */
+  --success-soft: #e9efe4; --accent-soft: #f4f7f2;
+  --cooked: #8d6a86;                                  /* Plum: a day something was cooked */
+  --danger: #a4412c; --danger-soft: #f8e9e4;          /* Tomato: errors and delete */
+  --focus: #1f63c4;
+  --edge: 1px solid #7f8b92;
+
+  --font-round: "Ysabeau Office", "Gill Sans", system-ui, sans-serif;
+  --font-body: var(--font-round);
+  --text-xs: 0.8125rem; --text-sm: 0.9375rem; --text-base: 1.0625rem; --text-title: 1.25rem;
+  --text-md: 1.25rem; --text-lg: 1.375rem; --text-xl: 2rem; --text-2xl: 2.5rem;
+
+  --edge-strong: 1px solid transparent; --edge-soft: 1px solid var(--line);
+  --divider: 1px solid var(--line); --hairline: 1px solid var(--line);
+  --radius-plate: 0; --radius-photo: 0.375rem; --radius-small: 0.25rem; --radius-tiny: 0.1875rem; --radius-pill: 0.375rem;
+  --gutter: 1.25rem;
+  --speckle: linear-gradient(transparent, transparent);
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%232c353c' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --back-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='12' viewBox='0 0 8 12'%3E%3Cpath d='M6.5 1l-5 5 5 5' fill='none' stroke='%2347674b' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  /* Today, circled the way you'd circle a date on the kitchen wall */
+  --ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M12.3 6.4C15.4 5.6 18.7 3.7 21.7 4C24.7 4.2 27.9 5.9 30.2 7.8C32.6 9.8 34.7 12.9 35.5 15.8C36.4 18.7 36.3 22.4 35.3 25.2C34.3 28 31.8 30.7 29.4 32.4C26.9 34.1 23.5 35.3 20.5 35.4C17.6 35.5 14.3 34.7 11.9 33.2C9.4 31.8 6.9 29.2 5.6 26.7C4.3 24.1 3.5 20.8 4 17.9C4.5 14.9 6.6 11.6 9 9.2C11.7 6.5 16.2 4.9 19.8 2.8' fill='none' stroke='%2339424a' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+/* Type: one family. Headings are larger and lighter, dish names a little firmer. */
+h1, h2, h3 { font-weight: 480; letter-spacing: 0; line-height: 1.15; }
+h2, .section-label { font-size: var(--text-lg); font-weight: 520; }
+.section-label:not(:first-child) { margin-top: var(--space-2xl); }
+.list__title, .week-day__cooks .cook-row > span:first-child, .rows a, .rows__item, .account__name, .topbar__brand, .brand { font-weight: 580; }
+.btn, .back, .page-edit, .switch a, .field > label, .field > legend, .field__name, .space-menu a, .space-menu summary, .week-day__log, .tabbar a, .topbar__links a, .topbar__account, .stars__value, .notes__add, .quiet-link, .checks > .check, .star-picker__none, select { font-weight: 540; }
+a, a:hover { text-decoration-thickness: 1px; }
+h1 a { text-decoration-color: #97a2a8; text-underline-offset: 0.16em; }
+
+/* The drawings: one fine line, one flat patch a little out of register */
+.drawing { display: block; overflow: visible; }
+.drawing__line { stroke: #39424a; stroke-width: 0.95px; stroke-linecap: round; stroke-linejoin: round; }
+.drawing__patch--butter { fill: var(--butter); } .drawing__patch--leaf { fill: var(--leaf); } .drawing__patch--sky { fill: var(--enamel); }
+.drawing__patch--tomato { fill: var(--tomato); } .drawing__patch--plum { fill: var(--plum); }
+.drawing--row { grid-area: photo; width: 4.75rem; height: 4.75rem; }
+.drawing--page { width: auto; height: 8.25rem; max-width: 100%; margin: 0 0 1.25rem; }
+.lede + .drawing--page { margin-top: 2.5rem; }
+.drawing--page .drawing__line { stroke-width: 1.15px; }
+
+/* Stars, drawn the same way */
+.star { display: inline-block; width: 0.95em; height: 0.95em; vertical-align: -0.1em; overflow: visible; }
+.star__patch { fill: var(--butter); }
+.star__line { stroke: #39424a; stroke-width: 0.9px; stroke-linejoin: round; }
+.rate__star, .star-picker__star { -webkit-text-stroke: 0; line-height: 1; }
+.rate { align-items: center; }
+.rate__stars { margin-left: -0.5625rem; }
+:is(.rate__star, .star-picker__star) .star { display: block; width: 1.875rem; height: 1.875rem; margin: auto; }
+:is(.rate__star, .star-picker__star) .star__patch { fill: none; }
+:is(.rate__star--on, .star-picker__star:has(:checked), .star-picker__star:has(~ .star-picker__star :checked)) .star__patch { fill: var(--butter); }
+
+/* Bars */
+.topbar { padding-block: calc(env(safe-area-inset-top) + 0.375rem) 0.375rem; border-bottom-color: var(--line); }
+@media (max-width: 47.9375rem) { .topbar { padding-inline: var(--gutter) 1.125rem; } }
+.topbar__brand { font-size: 1.375rem; }
+.topbar__brand span { translate: 0 -1px; }
+.topbar__brand span { display: inline !important; }
+.topbar__log { position: relative; min-height: 2.5rem; padding: 0 0.875rem 0 0.625rem; font-size: 1rem; }
+.topbar__log::after { content: ""; position: absolute; inset: -3px 0; }
+.topbar__account .avatar { width: 2.25rem; height: 2.25rem; }
+.avatar { background: var(--success-soft); color: var(--text); font-weight: 540; }
+.avatar--2 { background: #f1e9ef; }
+.topbar__account[aria-current] .avatar { outline-width: 1px; }
+.icon { stroke-width: 1.4; }
+:is(.page-head__name, .space-menu summary) .icon { translate: 0 -1px; }
+.tabbar { border-top-color: var(--line); }
+.tabbar__pill { height: 1.625rem; }
+.tabbar a[aria-current] { font-weight: 640; }
+.tabbar a[aria-current] .tabbar__pill { background: none; }
+.topbar__links a[aria-current]::after { height: 1.5px; border-radius: 0; }
+
+/* Quiet buttons: only fields and Cancel keep a box */
+.btn { font-size: var(--text-base); }
+.btn:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, var(--text)); }
+.btn--secondary:hover:not(:disabled) { background: var(--accent-soft); }
+.btn--delete:hover:not(:disabled) { background: var(--danger-soft); }
+.back, .page-edit { border: 0; padding: 0; color: var(--link); font-size: 1rem; }
+.back:hover, .page-edit:hover { background: none; text-decoration: underline; }
+.btn--icon { border-color: transparent; }
+:is(.page-head, .calendar-head__tools) > .btn--secondary { padding: 0; border-color: transparent; color: var(--link); font-size: 1rem; }
+:is(.page-head, .calendar-head__tools) > .btn--secondary:hover { background: none; text-decoration: underline; }
+.page-head > .btn--secondary { min-width: var(--tap); }
+@media (max-width: 47.9375rem) { .calendar-head__arrows { margin-right: -0.75rem; } main > p:first-child { margin-top: -0.5rem; } }
+.plate, .rows { padding: 0; }
+.space-menu nav { border-color: #b9c1c5; padding: 0; overflow: hidden; }
+.space-menu a { border-radius: 0; }
+.space-menu a[aria-current] { font-weight: 640; }
+.space-menu[open] summary::before { opacity: 0.8; }
+
+/* Recipes */
+.list { border-top: var(--divider); overflow: visible; }
+.list__link { grid-template-columns: 4.75rem minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: 0.125rem 1.125rem; padding: 0.75rem 0; align-items: center; }
+.list__title { align-self: end; }
+.list__meta { align-self: start; line-height: 1.4; }
+.list__link:hover, .list__link:active { background: none; }
+.list__link:hover .list__title { text-decoration-thickness: 1px; }
+.list__count { color: inherit; font-weight: 400; }
+.list__cooks, .list__spaces { white-space: normal; }
+.list__cooks::first-letter { text-transform: uppercase; }
+.list__spaces { font-size: inherit; font-weight: 400; }
+
+/* With room, the list becomes a page of spot drawings */
+@media (min-width: 48rem) {
+  .page--recipes { --measure: 70rem; --gutter: var(--space-2xl); }
+  .page--recipes .list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 2.25rem; border-top: 0; }
+  .page--recipes .list > li { border-top: var(--divider); }
+  .page--recipes .list__link { grid-template-columns: 6.5rem minmax(0, 1fr); grid-template-areas: "photo title" "photo meta"; padding: 1.125rem 0; }
+  .page--recipes .drawing--row { width: 6.5rem; height: 6.5rem; }
+  .drawing--page { height: 10rem; }
+}
+
+/* Forms */
+.form { margin-top: var(--space-xl); }
+.field { gap: 0.375rem; }
+input:where(:not([type="checkbox"], [type="radio"])), select, textarea { padding-inline: 0.875rem; }
+.page--narrow .brand { font-size: 1.375rem; margin-bottom: 0.25rem; }
+
+/* Calendar */
+.switch { gap: var(--space-xl); padding: 0; background: none; }
+.switch a { min-height: var(--tap); padding: 0; color: var(--muted); --tap-area: 0 -0.5rem; }
+.switch a[aria-current] { color: var(--success); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.45em; }
+.calendar-head__tools { align-items: center; }
+.month, .week { border-radius: 0; }
+.month, .week { overflow: visible; }
+.month th { font-weight: 480; }
+.day, .day--future, .day--outside, .year__month, .week-day__date { font-weight: 440; }
+.day--outside { background: none; }
+.day--outside .day__number { font-size: inherit; }
+.day--outside .day__number, .day--future .day__number { color: #6c777e; }
+.day__dot { width: 0.375rem; height: 0.375rem; background: var(--cooked); }
+.week-day--selected { background: none; }
+.week-day--selected .week-day__date { color: var(--success); font-weight: 640; }
+:is(.day--selected, .year__month--selected), :is(.day--selected, .year__month--selected):hover { outline-width: 1px; }
+:is(.day, .week-day__date)[aria-current="date"] .day__number { position: relative; background: none; color: inherit; font-weight: 580; }
+:is(.day, .week-day__date)[aria-current="date"] .day__number::before { content: ""; position: absolute; inset: -1px -3px -3px; background: var(--ring) center / 100% 100% no-repeat; }
+.year__month[aria-current="date"] .year__name { background: none; color: inherit; font-weight: 640; }
+.year__month { background: none; border-radius: 0; }
+.year__month--selected { background: var(--success-soft); }
+.rows__chev { font-weight: 300; }
+.week-day { padding-inline: 0; }
+.week-day__date { justify-items: start; }
+.week-day__date .day__number { min-width: 0; }
+.week-day__date[aria-current="date"] .day__number::before { inset: 0 -6px -2px; }
+.week-day__log .icon, .rows__new .icon { translate: 0 1px; }
+.back::before { translate: 0 1px; }
+.chip { min-height: 0; padding: 0; border: 0; color: var(--muted); font-weight: 400; }
+
+@media (min-width: 48rem) { .calendar-head__tools { align-items: start; } }
+@media (min-width: 64rem) {
+  .page--recipes .list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .day { padding: var(--space-xs) 1px 6px 0.5rem; }
+  .day .day__number { min-width: 0; }
+  .day[aria-current="date"] .day__number::before { inset: -1px -6px -3px; }
+  .day__dishes { font-size: 0.875rem; font-weight: 480; line-height: 1.3; gap: 1px; }
+  .day__dish { padding: 0 0 1px 0.6875rem; background: radial-gradient(circle, var(--cooked) 0 2.5px, transparent 2.9px) 0 0.3125rem / 0.4375rem 0.4375rem no-repeat; border-radius: 0; }
+  .day__more { padding: 0 0 0 0.6875rem; }
+}
+/* Small stars are flat: an outline at this size looks like a sticker. */
+.stars .star__line { display: none; }
+.stars .star__patch { fill: #b5841c; transform: none; }

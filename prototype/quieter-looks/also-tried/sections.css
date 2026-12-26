@@ -1,0 +1,164 @@
+/* Sections: a modern food magazine where each part of the app has its own colour,
+   the way a recipe box has coloured dividers. Everything outside those colours stays the same on every page. */
+@font-face{font-family:"Ysabeau Office";font-weight:100 1000;font-display:swap;src:url(f/ysabeau-office.woff2) format("woff2-variations")}
+
+:root{
+  /* Ground and ink: true white and greys with a trace of green, so nothing yellows */
+  --bg:#fff;--surface:#fff;--tray:#fff;--field:#fff;--print:#fff;--star-empty:#fff;
+  --text:#222828;--muted:#565c5c;--border:#222828;--line:#e0e4e4;
+
+  /* The dividers. Soft fills, mid is the logo, deep is for words and marks */
+  --pea:#e5edd6;--pea-mid:#afc18a;--pea-deep:#49612f;                   /* Recipes */
+  --apricot:#fce3d4;--apricot-mid:#e8ab84;--apricot-deep:#8a452a;       /* Discover */
+  --blueberry:#dfebf5;--blueberry-mid:#9dbdd8;--blueberry-deep:#385b7e; /* Calendar */
+  --fig:#ede6f0;--fig-deep:#674c6e;                                     /* You: settings, spaces, avatars */
+  --soft:var(--fig);--deep:var(--fig-deep);
+
+  /* The same everywhere */
+  --damson:#6a374d;--damson-hover:#582b3f;
+  --accent:var(--damson);--accent-text:#fff;
+  --star:#cb6a0e;--danger:#a3352a;--danger-soft:#fae3df;--focus:#2f6fb5;
+
+  --font-round:"Ysabeau Office",sans-serif;--font-body:"Ysabeau Office",sans-serif;
+  --text-xs:.875rem;--text-sm:1rem;--text-base:1.0625rem;--text-title:1.3125rem;--text-md:1.25rem;--text-lg:1.5rem;--text-xl:1.9375rem;--text-2xl:2.625rem;
+  --edge:1px solid #7b8282;--edge-strong:1px solid transparent;--edge-soft:1px solid var(--line);--divider:1px solid var(--line);
+  --radius-plate:0;--radius-photo:6px;--radius-small:6px;--radius-tiny:4px;--radius-pill:6px;
+  --tilt-1:0deg;--tilt-2:0deg;--tilt-3:0deg;--tilt-4:0deg;--speckle:linear-gradient(transparent,transparent);
+  --gutter:1.25rem;
+}
+body:has(:is(.tabbar,.topbar__links) a[href="/recipes"][aria-current]){--soft:var(--pea);--deep:var(--pea-deep)}
+body:has(:is(.tabbar,.topbar__links) a[href="/calendar"][aria-current]){--soft:var(--blueberry);--deep:var(--blueberry-deep)}
+body:has(:is(.tabbar,.topbar__links) a[href="/discover"][aria-current]){--soft:var(--apricot);--deep:var(--apricot-deep)}
+body{--accent-soft:color-mix(in srgb,var(--soft) 45%,#fff);--page-field:color-mix(in srgb,var(--soft) 78%,#fff);--link:var(--deep);--success:var(--deep);--success-soft:var(--soft);font-weight:450}
+
+/* Type */
+h1,h2,h3{font-weight:650;letter-spacing:-.005em}
+h1{line-height:1.08}
+.btn,.back,.page-edit,.topbar__links a,.year__month,.week-day__date,.space-menu summary,.week-day__log,select{font-weight:600}
+.stars__value,.account__name{font-weight:650}
+.icon{stroke-width:1.75}
+.byline,.cook-row__meta,.cook-row__note,.list__meta,.hint{font-weight:450}
+
+/* Only the calendar's title has to share its line with two arrows */
+@media (max-width:24rem){h1{font-size:min(1.625rem,14vw)}:is(.opener,.page-head:not(:has(.calendar-head__arrows))) h1{font-size:min(1.8125rem,14vw)}}
+
+/* The section's field: full width, behind the title only.
+   border-image paints past the column without making the page scroll sideways. */
+.page--app>main{padding-top:0}
+.page-head,.opener{border-image:conic-gradient(var(--page-field) 0 0) fill 0//0 100vw;padding-block:1rem .625rem;margin-bottom:.625rem}
+.opener{padding-bottom:1rem;margin-bottom:1.25rem}
+.opener>:first-child{margin:0 0 .625rem}
+.opener h1{margin-bottom:0}
+.opener h1 a{text-decoration-thickness:1px;text-underline-offset:.16em}
+.facts .byline{margin:0 0 .25rem}
+.facts+.rate{margin-top:.75rem}
+.page-head:not(:has(.space-menu)){padding-bottom:1rem;margin-bottom:1.5rem}
+
+/* Bars */
+.topbar{border-bottom:0;padding-inline:max(var(--gutter),env(safe-area-inset-left),calc((100% - var(--measure))/2 + var(--gutter)))}
+.topbar__brand{font-weight:650;font-size:1.3125rem;gap:.625rem}
+.topbar__brand .logo{width:34px;height:34px;margin-left:-4px}
+.logo__t1{fill:var(--pea-mid)}.logo__t2{fill:var(--blueberry-mid)}.logo__t3{fill:var(--apricot-mid)}
+.logo__box{fill:var(--damson);stroke:none}
+.logo__line{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round}
+.avatar{background:var(--fig);color:var(--fig-deep);border:0;font-weight:650}
+.avatar--2{background:var(--blueberry);color:var(--blueberry-deep)}
+.topbar__account[aria-current] .avatar{outline-width:1.5px}
+.tabbar{padding-block:0 env(safe-area-inset-bottom)}
+.tabbar a{padding:.4375rem 0 .5rem;gap:0;font-weight:550}
+.tabbar__pill{height:1.75rem}
+.tabbar a[aria-current]{background:var(--page-field);font-weight:650}
+.tabbar a[aria-current] .tabbar__pill{background:none}
+
+/* Buttons */
+.btn{background:var(--accent)}
+.btn:hover:not(:disabled){background:var(--damson-hover)}
+.btn--secondary,.btn--delete,.page-edit{background:#fff;border-color:color-mix(in srgb,var(--deep) 40%,#fff)}
+.btn--secondary:hover:not(:disabled),.page-edit:hover{background:var(--accent-soft)}
+.back{border:0;background:none;padding:0;color:var(--deep);min-height:1.75rem;font-size:var(--text-base);--tap-area:-8px -8px}
+.back::before{width:.5rem;height:.5rem;box-sizing:border-box;border:solid currentColor;border-width:0 0 1.75px 1.75px;rotate:45deg;margin:0 .25rem 0 .1875rem;background:none}
+.back:hover{background:none;text-decoration:underline}
+.back-row .back,.back-row .page-edit{min-height:2.5rem}
+
+/* Recipe rows: name, when, where */
+.list__link{grid-template-columns:4.75rem minmax(0,1fr) auto;gap:0 1rem;padding:.875rem 0;grid-template-rows:1fr auto auto 1fr;grid-template-areas:"photo . ." "photo title stars" "photo meta meta" "photo . ."}
+.photo{padding:0;border:0;border-radius:var(--radius-small);background:var(--soft)}
+.photo--thumb{width:4.75rem;height:4.75rem}
+.photo--none{overflow:hidden;position:relative}
+/* A plate seen from above, cropped the way a photo would be */
+.photo--none::before{position:absolute;width:4.5rem;height:4.5rem;left:1.25rem;top:1.25rem;border-radius:50%;
+  background:color-mix(in srgb,var(--soft) 20%,#fff);outline:1px solid color-mix(in srgb,var(--soft) 86%,var(--deep));outline-offset:-.8125rem}
+:nth-child(4n+2)>a>.photo--none::before{left:-1rem;top:1rem}
+:nth-child(4n+3)>a>.photo--none::before{left:.75rem;top:-.875rem}
+:nth-child(4n)>a>.photo--none::before{left:-.875rem;top:-1.125rem}
+.list__link:hover{background:none}
+.list__title{font-weight:650;text-wrap:balance;letter-spacing:-.002em}
+.list__meta{display:block;line-height:1.4}
+.list__meta>span{display:inline;white-space:normal;font-size:inherit;font-weight:inherit}
+.list__meta>.list__cooks{display:block}
+.list__meta>.list__source+.list__spaces::before{content:"· "}
+.list__count{font-weight:inherit;color:inherit}
+
+/* Plain lists on the page, no boxes */
+.plate{padding:0}
+.rows{padding:0;border-block:var(--hairline)}
+.rows a,.rows__item{font-weight:600;min-height:3.5rem}
+.rows__chev{color:var(--deep);font-weight:400}
+.section-label{font-size:var(--text-lg)}
+.chip{font-weight:550;border:0;background:var(--soft);color:var(--deep);min-height:1.625rem;padding:0 .5rem}
+
+/* Calendar */
+.switch{padding:0;background:none;gap:1.25rem}
+.switch a{min-height:var(--tap);min-width:var(--tap);box-sizing:border-box;padding:0;--tap-area:0 -.5rem;border-radius:0;color:var(--muted);font-weight:550}
+.switch a[aria-current]{background:none;color:var(--text);font-weight:650;text-decoration:underline 2px var(--deep);text-underline-offset:.45em}
+.month,.week{border-radius:0;overflow:visible}
+.year{padding:0;gap:0 1rem}
+.year__month{background:none;border-top:var(--hairline);border-radius:0;min-height:4.25rem}
+.week-day{padding-inline:0}
+.week-day__cooks{border:0}
+.week-day--selected{--hairline:1px solid color-mix(in srgb,var(--deep) 16%,var(--soft));background:none;border-image:conic-gradient(var(--soft) 0 0) fill 0//0 .625rem}
+.month th{font-weight:550}
+.day{font-weight:550;font-size:1.125rem}
+.day--outside{background:none}
+.day--selected,.day--selected:hover,.year__month--selected,.year__month--selected:hover{outline:0;background:var(--soft);border-radius:var(--radius-small)}
+.day__dot{background:var(--deep);width:.375rem;height:.375rem}
+:is(.day,.week-day__date)[aria-current="date"] .day__number,.year__month[aria-current="date"] .year__name{background:var(--deep);color:#fff}
+
+.space-menu nav{border-color:color-mix(in srgb,var(--deep) 45%,#fff)}
+.space-menu a{font-weight:550}
+.space-menu a[aria-current]{font-weight:650}
+
+/* Forms */
+.brand{display:flex;align-items:center;gap:.5rem;margin-bottom:1.25rem;font-weight:650;font-size:1.3125rem}
+.brand .logo{width:34px;height:34px;margin-left:-3px}
+input:where(:not([type="checkbox"],[type="radio"])),select,textarea{padding-inline:.875rem}
+.star-picker__none,.checks>.check{font-weight:600}
+.field>label,.field>legend,.field__name{font-weight:650}
+.star-picker__star,.rate__star{font-size:1.9375rem;-webkit-text-stroke:1.25px var(--star)}
+
+@media (min-width:48rem){
+  .page-head,.opener{padding-top:2rem}
+  .topbar__links a[aria-current]{background:var(--page-field)}
+  .topbar__links a[aria-current]::after{display:none}
+  /* On a computer the calendar's title and tools share the field */
+  .calendar-head{border-image:conic-gradient(var(--page-field) 0 0) fill 0//0 100vw;padding-block:2rem .625rem;margin-bottom:.75rem}
+  .calendar-head .page-head{border-image:none;padding:0;margin:0}
+}
+
+/* Everything hangs from the logo's left edge */
+@media (min-width:64rem){
+  /* The week's name reads on from the space, on one baseline */
+  .calendar .section-label,.calendar-head:has(.space-menu)+.calendar .section-label{margin-bottom:1.5rem;line-height:1.5rem}
+  .page--app{--measure:76rem;--gutter:2rem}
+  .list{display:grid;grid-template-columns:1fr 1fr;column-gap:3rem}
+  .list>li+li{border-top:0}
+  .list>li{border-bottom:var(--divider)}
+  main>:is(.plate,.form,.alert){max-width:40rem;box-sizing:border-box}
+  main:has(>.facts){display:grid;grid-template-columns:20rem minmax(0,1fr);column-gap:4rem;align-content:start}
+  main:has(>.facts)>*{grid-column:2}
+  main:has(>.facts)>.facts+.rate{margin-top:-.5rem}
+  main>.year{max-width:none;margin-top:2rem}
+  main:has(>.facts)>.opener{grid-column:1/-1}
+  main:has(>.facts)>.facts{grid-column:1;grid-row:2/span 12}
+  main:has(>.facts)>.facts+*{margin-top:0}
+}

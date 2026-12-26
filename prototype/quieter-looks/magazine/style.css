@@ -1,0 +1,220 @@
+@font-face { font-family: "Andada Pro"; font-weight: 400 840; font-display: swap; src: url("f/andada-pro-latin-wght-normal.woff2") format("woff2"); }
+@font-face { font-family: "Hanken Grotesk"; font-weight: 100 900; font-display: swap; src: url("f/hanken-grotesk-latin-wght-normal.woff2") format("woff2"); }
+
+:root {
+  /* Paper and ink */
+  --bg: #fff;
+  --surface: #fff;
+  --tray: #fff;
+  --field: #fff;
+  --print: #fff;
+  --text: #2b2c2d;
+  --muted: #63625f;
+  --line: #dbe4e9; /* the pale blue rule of an index card */
+  --rule: #84908f; /* field edges, 3.2:1 */
+
+  /* Four colours, one job each */
+  --blue: #38637f; /* what you tap */
+  --blue-soft: #c9dbe7; /* the one main button */
+  --leaf: #4c744d; /* where you are */
+  --leaf-soft: #e8f0e5;
+  --rhubarb: #a8485f; /* a day you cooked */
+  --butter: #f1d27f; /* stars, and today */
+  --butter-ink: #a37a1f;
+  --butter-soft: #f8ebc4; /* you */
+
+  --border: var(--rule);
+  --accent: var(--blue-soft);
+  --accent-text: #22313a;
+  --accent-soft: #f1f5f8;
+  --link: var(--blue);
+  --success: var(--leaf);
+  --success-soft: var(--leaf-soft);
+  --star: var(--butter);
+  --star-empty: #fff;
+  --danger: #a3372b;
+  --danger-soft: #fbeceb;
+  --focus: #2c6fae;
+  --more: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='12' viewBox='0 0 8 12'%3E%3Cpath d='M1.5 1.5l5 4.5-5 4.5' fill='none' stroke='%238b9aa3' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2338637f' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --back-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='12' viewBox='0 0 8 12'%3E%3Cpath d='M6.5 1.5l-5 4.5 5 4.5' fill='none' stroke='%2338637f' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='12' viewBox='0 0 14 12'%3E%3Cpath d='M1.5 6.5l3.5 3.5 7.5-8' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+
+  --font-round: "Hanken Grotesk", system-ui, sans-serif;
+  --font-body: "Hanken Grotesk", system-ui, sans-serif;
+  --font-read: "Andada Pro", Georgia, serif;
+  --text-xl: 1.75rem;
+  --text-2xl: 2rem;
+
+  --edge: 1px solid var(--rule);
+  --edge-strong: 1px solid transparent;
+  --edge-soft: 1px solid var(--line);
+  --divider: 1px solid var(--line);
+  --radius-plate: 0;
+  --radius-photo: 6px;
+  --radius-small: 4px;
+  --radius-tiny: 3px;
+  --radius-pill: 6px;
+  --speckle: linear-gradient(transparent, transparent);
+  --tilt-1: 0deg; --tilt-2: 0deg; --tilt-3: 0deg; --tilt-4: 0deg;
+
+  --folio: 2.75rem;
+  --folio-gap: 0.75rem;
+}
+
+/* The serif is for what you read: titles, dishes, dates. The sans is for what you use. */
+h1, h2, h3, .topbar__brand, .brand, .account__name { font-family: var(--font-read); font-weight: 550; letter-spacing: 0; }
+.list__title, .cook-row:not(.cook-row--dated) > :first-child, .folio__day, .week-day__date .day__number, .year__name { font-family: var(--font-read); font-weight: 500; }
+.btn, .back, .page-edit, .topbar__links a, .switch a, .day, .year__month, .week-day__date, .tabbar a, .space-menu summary, .space-menu a, .rows a, .rows__item, .week-day__log, .field > label, .field > legend, .field__name, .checks > .check, .star-picker__none, .stars__value, .chip, select { font-weight: 500; }
+h1 { line-height: 1.2; letter-spacing: -0.01em; }
+h1 a { text-decoration-thickness: 1px; text-decoration-color: var(--rule); text-underline-offset: 0.22em; }
+.section-label { margin-bottom: 0.625rem; font-size: 1.25rem; }
+.icon { stroke-width: 1.6; }
+a { text-decoration-thickness: 1px; text-underline-offset: 0.22em; }
+
+/* The margin date, in rhubarb because something was cooked on it */
+.folio { display: block; line-height: 1; }
+.folio__day { display: block; color: var(--rhubarb); font-size: 1.375rem; }
+.folio__month { display: block; margin-top: 0.25rem; color: var(--muted); font-size: var(--text-xs); }
+.folio--again { visibility: hidden; }
+.folio--none { color: var(--muted); font-size: 1.375rem; }
+
+/* Bars */
+.topbar { padding-inline: var(--gutter); }
+.topbar__brand { font-size: 1.1875rem; }
+.topbar__brand .logo { width: 28px; height: 28px; }
+.logo__edge { stroke: var(--text); }
+.logo__red { stroke: var(--rhubarb); }
+.logo__blue { stroke: #7ea0b7; }
+.avatar { border: 0; background: var(--butter-soft); color: var(--text); font-weight: 600; }
+.avatar--2 { background: var(--leaf-soft); }
+.topbar__account { font-weight: 500; }
+.tabbar a[aria-current] { font-weight: 600; }
+.tabbar__pill { height: 1.75rem; }
+.tabbar a[aria-current] .tabbar__pill { background: none; }
+
+.week-day__log .icon, .rows__new .icon { margin-left: -0.25rem; }
+
+/* Buttons */
+.btn { font-weight: 600; }
+.btn:hover:not(:disabled) { background: #bfd3e0; }
+.btn--secondary, .btn--delete { border-color: #c5d0d7; background: #fff; color: var(--blue); font-weight: 500; }
+.btn--secondary:hover:not(:disabled), .back:hover, .page-edit:hover { background: var(--accent-soft); }
+.btn--icon { border-color: transparent; }
+.btn--delete { color: var(--danger); }
+.back, .page-edit { min-height: var(--tap); padding: 0 var(--space-s); margin-left: calc(-1 * var(--space-s)); border: 0; background: none; color: var(--blue); font-size: var(--text-base); --tap-area: 0; }
+.page-edit { margin: 0 calc(-1 * var(--space-s)) 0 auto; }
+main > p:first-child:has(.back) { margin: -0.625rem 0 0.375rem; }
+
+/* Lists: an index card's rules, no cards */
+.plate, .rows { padding: 0; }
+.list__link { position: relative; grid-template-columns: var(--folio) minmax(0, 1fr) auto 0.5rem; grid-template-areas: "date title photo more" "date meta photo more"; column-gap: var(--folio-gap); padding: 0.875rem 0; }
+.list__link > .folio { grid-area: date; margin-top: -1px; }
+.list { overflow: visible; border-block: var(--divider); }
+.list > li + li { border-top: 0; }
+.list > li + li .list__link::before { content: ""; position: absolute; top: 0; right: 0; left: 0; border-top: var(--divider); }
+.list > li + li .list__link--again::before { left: calc(var(--folio) + var(--folio-gap)); }
+.list__link::after, .rows__chev { content: ""; grid-area: more; align-self: center; width: 0.5rem; height: 0.75rem; background: var(--more) center / contain no-repeat; }
+.rows__chev { flex: none; font-size: 0; }
+.list__title { font-size: 1.1875rem; line-height: 1.25; }
+.list__meta { display: block; line-height: 1.5; }
+.list__link:is(:hover, :active) { background: none; }
+.list__link:hover .list__title { text-decoration-thickness: 1px; }
+.list__link:active .list__title { color: var(--blue); }
+
+.section-label + .rows, .section-label + .plate > .notes { border-top: 1px solid var(--line); }
+.cook-row:not(.cook-row--dated) > :first-child { font-size: 1.125rem; line-height: 1.3; }
+.rows a:hover { color: inherit; }
+.rows a:hover .cook-row > :first-child { text-decoration: underline; text-decoration-thickness: 1px; }
+.rows a > .folio { flex: none; align-self: flex-start; width: var(--folio); padding-top: 0.625rem; }
+/* What someone wrote is for reading too */
+.cook-row--dated .cook-row__note { order: -1; font-size: 1.0625rem; line-height: 1.4; }
+.cook-row__note-text, .notes .typed { font-family: var(--font-read); font-weight: 450; }
+.notes .typed { margin-bottom: 0.375rem; font-size: 1.1875rem; line-height: 1.45; }
+.cook-row--dated .cook-row__note-text { display: -webkit-box; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.stars { letter-spacing: 0; }
+.stars > [aria-hidden] { -webkit-text-stroke: 1px var(--butter-ink); paint-order: stroke fill; }
+.rate__star, .star-picker__star { font-size: 1.875rem; -webkit-text-stroke: 1px var(--butter-ink); }
+.notes__add { color: var(--blue); }
+.notes__add::before { border: 1px solid var(--rule); font-weight: 400; }
+.quiet-link { color: var(--blue); font-weight: 500; text-decoration-thickness: 1px; text-underline-offset: 0.22em; }
+.notes { padding-top: var(--space-m); }
+
+/* A dish's own photo, when it has one, sits at the end of its row */
+.photo { padding: 0; border: 0; border-radius: var(--radius-small); }
+.photo--thumb { width: 3rem; height: 3rem; }
+.photo--none { background: var(--leaf-soft); }
+.photo--none::before { display: none; }
+
+/* Forms */
+h1 + .form, .page-head + .account { margin-top: var(--space-xl); }
+input:where(:not([type="checkbox"], [type="radio"])), select, textarea { padding-inline: var(--space-m); }
+
+/* Calendar */
+@media (max-width: 47.9375rem) {
+  .calendar-head__arrows { margin-right: -0.75rem; } /* Lines the arrow up with the rows' */
+  .topbar__account { margin-right: -3px; }
+}
+.month, .week { overflow: visible; border-radius: 0; }
+.month th { font-weight: 400; }
+.month table { border-bottom: 1px solid var(--line); }
+.day { font-variant-numeric: tabular-nums; }
+.day--outside { background: none; }
+.day:has(.day__dot) { color: var(--rhubarb); font-weight: 600; }
+.day.day--future, .day.day--outside { font-weight: 400; }
+.day__number { border-radius: 50%; min-width: 1.875rem; height: 1.875rem; }
+.day__dots { gap: 2px; }
+.day__dot { width: 0.5rem; height: 2px; border-radius: 1px; background: var(--rhubarb); }
+:is(.day--selected, .year__month--selected), :is(.day--selected, .year__month--selected):hover { outline: 0; background: none; }
+.day--selected .day__number, .week-day--selected .week-day__date .day__number { background: var(--leaf); color: #fff; }
+:is(.day, .week-day__date)[aria-current="date"] .day__number, .year__month[aria-current="date"] .year__name { background: var(--butter); color: var(--text); }
+.day--selected[aria-current="date"] .day__number, .week-day--selected .week-day__date[aria-current="date"] .day__number { background: var(--butter); color: var(--text); outline: 0; box-shadow: inset 0 0 0 2px var(--leaf); }
+
+.week-day { grid-template-columns: var(--folio) minmax(0, 1fr) auto; column-gap: var(--folio-gap); padding: 0.375rem 0; border-top: 1px solid var(--line); }
+.week-day--selected { background: none; }
+.week-day__date { align-content: start; justify-items: start; min-height: 3.125rem; padding-top: 0.375rem; translate: none; color: var(--muted); font-weight: 400; }
+.week-day__date .day__number { order: -1; min-width: 0; color: var(--text); font-size: 1.375rem; }
+.week-day:has(.cook-row):not(.week-day--selected) .week-day__date:not([aria-current]) .day__number { color: var(--rhubarb); }
+.week-day--selected .week-day__date .day__number, .week-day__date[aria-current="date"] .day__number { width: 2rem; height: 2rem; margin: -0.0625rem 0 0.1875rem -0.25rem; }
+.week-day:has(.cook-row) .week-day__date { padding-top: 0; margin-top: -1px; }
+.week-day__none { padding-bottom: 0.125rem; }
+
+.switch { padding: 0; gap: var(--space-l); }
+.switch a { min-height: var(--tap); padding: 0; border-radius: 0; color: var(--blue); }
+.switch a[aria-current] { color: var(--text); box-shadow: inset 0 -2px 0 var(--leaf); background: none; }
+
+.year { gap: 0 var(--space-l); padding: 0; }
+.year__month { place-content: center start; justify-items: start; min-height: 5rem; border-top: 1px solid var(--line); border-radius: 0; background: none; text-align: left; }
+.year__name { padding: 0; font-size: 1.1875rem; }
+.year__month--cooked .year__name { color: var(--rhubarb); }
+.year__month--selected, .year__month--selected:hover { box-shadow: inset 0 2px 0 var(--leaf); }
+.year__month[aria-current="date"] .year__name { padding: 0 0.375rem; margin-left: -0.375rem; }
+.year__count { font-weight: 400; font-size: var(--text-sm); }
+
+@media (min-width: 64rem) {
+  /* The index runs in two columns on a computer. */
+  .page--app > main:has(> .list) { max-width: 64rem; }
+  .list { columns: 2; column-gap: 4rem; border-block: 0; }
+  .list > li { break-inside: avoid; }
+  .list > li:first-child .list__link::before { content: ""; position: absolute; top: 0; right: 0; left: 0; border-top: var(--divider); }
+  .day__dishes { gap: 0.375rem; font-weight: 500; }
+  .day__dish, .day__more { padding: 0; background: none; }
+  .month th { padding-left: 0.375rem; text-align: left; }
+  .month td + td { border-left: 0; }
+  .day__number { min-width: 0; }
+  .day--selected .day__number, .day[aria-current="date"] .day__number { width: 1.875rem; margin-left: -0.375rem; }
+}
+
+/* Round two: quieter marks, plain stars, one drawing on a recipe's page */
+.day__dots { gap: 3px; }
+.day__dot { width: 4px; height: 4px; border-radius: 50%; opacity: 0.75; }
+.day { font-family: var(--font-read); font-weight: 450; font-size: 1.0625rem; font-variant-numeric: lining-nums; }
+.day:has(.day__dot) { font-weight: 550; }
+.day__dish { font-family: var(--font-body); }
+:root { --star: #b5841c; }
+.stars > [aria-hidden] { -webkit-text-stroke: 0; }
+.rate__star, .star-picker__star { color: transparent; -webkit-text-stroke: 1px #a9b3b8; }
+.rate__star--on, .star-picker__star:has(:checked), .star-picker__star:has(~ .star-picker__star :checked) { color: var(--star); -webkit-text-stroke-color: var(--star); }
+.spot { display: block; width: auto; height: 7.5rem; margin: 0.25rem 0 1.25rem; overflow: visible; }
+.spot__line { stroke: #3a4347; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.spot__patch--yellow, .spot__patch--butter { fill: #f3dd95; }

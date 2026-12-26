@@ -1,0 +1,167 @@
+/* White enamelware. Flat white, one thin coloured rim, and nothing else drawn.
+   Four rims, as on a shelf of enamel: each recipe keeps its own one everywhere it appears. */
+
+@font-face { font-family: "Proza Libre"; font-weight: 500; font-display: swap; src: url("f/proza-libre-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Proza Libre"; font-weight: 600 800; font-display: swap; src: url("f/proza-libre-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Cabin Variable"; font-weight: 400 700; font-display: swap; src: url("f/cabin-latin-wght-normal.woff2") format("woff2"); }
+
+:root {
+  --cornflower: #5072a6; /* The app itself: the main button, links, where you are */
+  --bottle: #47755f;
+  --mustard: #b08328; /* and stars */
+  --tomato: #bd5c4b;
+  --shade: #eff2f3; /* White enamel in shadow: a clean grey, neither blue nor tan */
+
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --tray: var(--shade);
+  --text: #28323b;
+  --muted: #5b6670;
+  --border: var(--cornflower);
+  --accent: #e4ecf7; /* The main button: cornflower, much thinned */
+  --accent-text: var(--text);
+  --accent-soft: #f2f5f9;
+  --link: #41639a;
+  --success: #41639a;
+  --success-soft: #f2f5f9;
+  --star: var(--mustard);
+  --star-empty: #ffffff;
+  --danger: #a33d2e;
+  --danger-soft: #fbf0ee;
+  --print: #ffffff;
+  --line: #e3e7e9;
+  --field: #ffffff;
+  --focus: #2f6bc0;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2328323b' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --back-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='12' viewBox='0 0 8 12'%3E%3Cpath d='M6.5 1.5l-5 4.5 5 4.5' fill='none' stroke='%2341639a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --row-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='12' viewBox='0 0 7 12'%3E%3Cpath d='M1 1.5l4.5 4.500-4.500 4.500' fill='none' stroke='%238e9aa5' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='12' viewBox='0 0 14 12'%3E%3Cpath d='M1.5 6.5l3.500 3.500 7.500-8' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --speckle: none;
+
+  --font-round: "Proza Libre", system-ui, sans-serif;
+  --font-body: "Cabin Variable", system-ui, sans-serif;
+  --text-xs: 0.8125rem;
+  --text-sm: 0.90625rem;
+  --text-base: 1.03125rem;
+  --text-title: 1.0625rem;
+  --text-xl: 1.6875rem;
+  --text-md: 1.125rem;
+
+  --edge: 1px solid #83909c;
+  --edge-quiet: 1px solid #cbd4dc;
+  --edge-strong: 2px solid var(--cornflower);
+  --edge-soft: var(--edge-quiet);
+  --divider: 1px solid var(--line);
+  --hairline: 1px solid var(--line);
+  --radius-plate: 16px;
+  --radius-photo: 14px;
+  --radius-small: 10px;
+  --radius-tiny: 6px;
+  --radius-pill: 10px;
+  --tilt-1: 0deg; --tilt-2: 0deg; --tilt-3: 0deg; --tilt-4: 0deg;
+}
+
+/* The one ornament */
+* { --rim: 2px solid var(--rim-color, var(--cornflower)); }
+[data-rim="green"] { --rim-color: var(--bottle); --rim-tint: #e9f1ec; }
+[data-rim="mustard"] { --rim-color: var(--mustard); --rim-tint: #faf3e0; }
+[data-rim="tomato"] { --rim-color: var(--tomato); --rim-tint: #f9edea; }
+
+/* Type: two weights, no more */
+h1, h2, h3 { font-weight: 600; letter-spacing: -0.012em; }
+.btn, .back, .page-edit, .topbar__brand, .topbar__links a, .switch a, .field > label, .field > legend, .field__name, .brand, .account__name,
+.space-menu summary, .space-menu a[aria-current], .list__title, .stars__value, .tabbar a[aria-current], .week-day__log, .avatar, .rows a, .rows__item { font-weight: 600; }
+.btn--secondary, .back, .page-edit, .day, .year__month, .week-day__date, .month th, .tabbar a, .space-menu a, .chip, .star-picker__none, .checks > .check, select { font-weight: 500; }
+.tabbar a, .month th, .year__count, .week-day__date { font-family: var(--font-body); }
+.week-day__date .day__number { font-family: var(--font-round); }
+
+/* Bars */
+.topbar, .tabbar { border-color: var(--line); }
+.tabbar__pill { height: 1.75rem; }
+.tabbar a[aria-current] .tabbar__pill { background: none; }
+.topbar__links a[aria-current]::after { height: 2px; border-radius: 0; }
+.logo__card, .logo__line { fill: none; stroke: var(--text); }
+.logo__box { fill: #fff; stroke: var(--cornflower); }
+.avatar, .avatar--2 { border: 0; background: var(--shade); color: var(--text); }
+.avatar--large, .topbar__account[aria-current] .avatar { border: var(--rim); outline: 0; background: #fff; }
+
+/* Buttons that aren't the main one step back */
+.btn--secondary, .btn--delete { border: var(--edge-quiet); }
+.back, .page-edit { border-color: transparent; padding-inline: 0; background: none; color: var(--link); }
+.back:hover, .page-edit:hover { background: none; text-decoration: underline; }
+.back::before { margin-right: 0.25rem; }
+
+/* Lists sit on the page, not on cards */
+.plate, .list, .card, .photo-tray { border-radius: 0; background: none; }
+.plate { padding-inline: 0; }
+.list, .rows { border-top: var(--hairline); }
+.rows { padding: 0; }
+.week-day__cooks { border-top: 0; }
+.list__link { grid-template-columns: 3.5rem minmax(0, 1fr) auto; grid-template-rows: auto auto; align-content: center; gap: 0.1875rem 1rem; padding: 0.875rem 0; }
+.list__link > .photo { grid-row: 1 / 3; align-self: center; }
+.list__link:hover, .list__link:active { background: none; }
+.list__title { align-self: end; }
+/* Dots sit before each part and are clipped at the start of a line, so none is left hanging */
+.list__meta { display: flex; flex-wrap: wrap; overflow: hidden; line-height: 1.4; }
+.list__meta span { position: relative; margin-right: 0.72em; white-space: nowrap; }
+.list__meta span + span::before { content: "·"; position: absolute; left: -0.49em; }
+.list__meta span:first-child::first-letter { text-transform: uppercase; }
+.rows__chev { flex: none; width: 7px; height: 12px; overflow: hidden; background: var(--row-arrow) center / contain no-repeat; color: transparent; }
+
+/* The empty photo: a white plate running out of the frame, so what you see is its rim.
+   Real photos fill the same frame. */
+.photo { border: 0; border-radius: var(--radius-small); background: var(--shade); }
+.photo--thumb { width: 3.5rem; height: 3.5rem; }
+.photo--none { position: relative; overflow: hidden; padding: 0; border: 1px solid var(--line); background: var(--rim-tint, #e9f0f8); }
+.photo--none::before, .photo--none::after { content: ""; position: absolute; box-sizing: border-box; border-radius: 50%; }
+.photo--none::before { width: 116%; height: 116%; left: 17%; top: 17%; border: var(--rim); background: #fff; }
+.photo--none::after { width: 74%; height: 74%; left: 38%; top: 38%; border: 1px solid var(--line); }
+
+/* A cook is a small ring: the same one under its day and beside its name */
+.day__dot, .cook-row__name::before { box-sizing: border-box; border: var(--rim); border-radius: 50%; background: #fff; }
+.day__dot { width: 0.5rem; height: 0.5rem; }
+.cook-row:has(> .cook-row__name) { padding-left: 1.375rem; }
+.cook-row__name { position: relative; }
+.cook-row__name::before { content: ""; position: absolute; left: -1.375rem; top: 0.45em; width: 0.6875rem; height: 0.6875rem; }
+
+/* The tray: at most one closed rim to a screen */
+.month, .week, .year, .space-menu nav, .page--narrow main { border: var(--rim); border-radius: var(--radius-plate); }
+.day--outside { background: none; }
+:is(.day--selected, .year__month--selected), :is(.day--selected, .year__month--selected):hover { border-radius: 8px; background: var(--accent-soft); }
+.year__month { background: none; }
+:is(.day, .week-day__date)[aria-current="date"] .day__number, .year__month[aria-current="date"] .year__name { border-radius: 999px; background: var(--link); color: #fff; }
+.page--narrow main { padding-inline: 1.25rem; }
+.year { padding: 0.5rem; }
+.week { padding-block: 0.25rem; }
+
+/* A recipe's page opens with its rim */
+main[data-rim] .section-label + :is(.rows, .plate) { border-top: var(--rim); }
+main[data-rim] .section-label + .plate:not(.rows) { padding-top: 1rem; }
+
+/* Picked, in a form, is a rim too */
+.star-picker__none:has(:checked), .checks > .check:has(input:checked) { border-color: var(--cornflower); box-shadow: inset 0 0 0 1px var(--cornflower); background: #fff; }
+
+/* Small things */
+.alert--success { background: #ecf3ef; }
+.notes__add::before { border: var(--edge-quiet); }
+.byline + .byline { margin-top: -0.625rem; }
+.calendar { row-gap: 1.375rem; }
+.icon { stroke-width: 1.75; }
+main > p:first-child { margin-top: -0.375rem; }
+h1 a:not(.page-head__name) { text-decoration-color: #b4c0cc; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
+.byline a { text-decoration-thickness: 1px; }
+.field .hint, legend .hint { font-family: var(--font-body); font-weight: 400; }
+.rate__star, .star-picker__star { font-size: 1.875rem; -webkit-text-stroke: 1.25px var(--mustard); }
+:is(.day--selected, .year__month--selected), :is(.day--selected, .year__month--selected):hover { outline-color: var(--cornflower); }
+
+/* On a computer the days name their dishes; each keeps its ring */
+@media (min-width: 64rem) {
+  .day__dishes { gap: 4px; font-weight: 500; }
+  .day__dish, .day__more { padding: 0; background: none; }
+  .day__dish, .day__dishes--one-line .day__dish { position: relative; padding-left: 13px; -webkit-line-clamp: 2; }
+  .day__dish::before { content: ""; position: absolute; box-sizing: border-box; left: 0; top: 0.3em; width: 8px; height: 8px; border: var(--rim); border-radius: 50%; }
+  .calendar .week { border: 0; border-top: var(--hairline); border-radius: 0; }
+}
+
+/* So a week's name shares a line with the arrows on a small phone */
+@media (max-width: 24rem) { h1 { font-size: min(1.5rem, 14vw); } }
