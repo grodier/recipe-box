@@ -76,7 +76,7 @@
   --radius-round: 999px;
   --tap: 44px;
   --chevron-room: 22px; /* A 20px chevron and the 2px before it */
-  --tabbar-room: calc(5.5rem + env(safe-area-inset-bottom));
+  --tabbar-room: calc(5rem + env(safe-area-inset-bottom));
   --measure: 40rem;
   --gutter: var(--space-l);
 }

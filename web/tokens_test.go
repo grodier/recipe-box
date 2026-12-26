@@ -121,6 +121,9 @@ func TestTokenViolations(t *testing.T) {
 		{"names the file and the token rule for a raw hex colour", "body { color: #fff; }", []string{
 			`page.css: "color: #fff" writes a raw colour; use a colour token from tokens.css`,
 		}},
+		{"rejects a dark-mode rule", "@media (prefers-color-scheme: dark) { body { color: var(--bg); } }", []string{
+			"page.css: has a prefers-color-scheme: dark rule; the look is light only for now",
+		}},
 		{"rejects a shadow", ".card { box-shadow: 2px 2px 0 var(--bg); }", []string{
 			`page.css: "box-shadow: 2px 2px 0 var(--bg)" adds a shadow; nothing has one`,
 		}},
@@ -143,12 +146,12 @@ func TestTokenViolations(t *testing.T) {
 		})
 	}
 
-	t.Run("rejects a dark-mode rule in any stylesheet, the tokens file included", func(t *testing.T) {
-		const dark = "@media (prefers-color-scheme: dark) { body { color: var(--bg); } }"
-		got := tokenViolations(map[string]string{tokensFile: tokens + dark, "page.css": dark})
+	t.Run("holds the tokens file to every rule but the raw-colour one", func(t *testing.T) {
+		got := tokenViolations(map[string]string{tokensFile: tokens + "@media (prefers-color-scheme: dark) { body { box-shadow: 0 0 1px; rotate: 2deg; } }"})
 		want := []string{
-			"page.css: has a prefers-color-scheme: dark rule; the look is light only for now",
 			"tokens.css: has a prefers-color-scheme: dark rule; the look is light only for now",
+			`tokens.css: "box-shadow: 0 0 1px" adds a shadow; nothing has one`,
+			`tokens.css: "rotate: 2deg" tilts; only a drawing's own lines may`,
 		}
 		if !slices.Equal(got, want) {
 			t.Errorf("got\n%q\nwant\n%q", got, want)

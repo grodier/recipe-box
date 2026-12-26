@@ -48,6 +48,7 @@ h1 {
 h1 a {
   color: inherit;
   text-decoration-color: var(--line-strong);
+  --tap-area: 0 0 -0.875rem; /* Down only: just above it is the back link. */
 }
 
 /* So "September 2026" and the arrows share a line at 360px. In vw too, so "September" fits
@@ -158,6 +159,7 @@ input[type="checkbox"]:checked {
 .icon {
   display: block;
   flex: none;
+  stroke-width: 1.6;
 }
 
 .drawing-fill {
@@ -204,15 +206,15 @@ input[type="checkbox"]:checked {
   outline-offset: 2px;
 }
 
-/* Drawn inside: outside, a neighbour or a rounded corner would cut the ring. */
-:is(.switch a, .space-menu a, .day, .week-day__date, .year__month):focus-visible {
+/* Drawn inside: outside, a neighbour would cut the ring. */
+:is(.switch a, .space-menu a, .day, .year__month):focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: -3px;
 }
 
 /* Small controls whose tap area reaches past their edge, to at least 44px.
    --tap-area is an inset, so negative grows it. */
-:is(h1 a, .byline a, .page--app > .alert a, .switch a, .page-head__name, .space-menu summary) {
+:is(h1 a, .byline a, .page--app > .alert a, .page--narrow a, .switch a, .space-menu summary) {
   position: relative;
 
   &::after {
@@ -222,12 +224,15 @@ input[type="checkbox"]:checked {
   }
 }
 
-h1 a {
-  --tap-area: 0 0 -0.875rem; /* Down only: just above it is the back link. */
+.byline a,
+.page--app > .alert a,
+.page--narrow a {
+  --tap-area: -0.75rem -0.25rem;
 }
 
-:is(.byline, .page--app > .alert) a {
-  --tap-area: -0.75rem 0;
+/* Mostly down: just above it is the field. */
+.error a {
+  --tap-area: -0.5rem -0.25rem -1.125rem;
 }
 
 .parts > section {
@@ -580,6 +585,10 @@ fieldset.field {
   padding-top: calc(2 * var(--space-2xl));
 }
 
+.page--narrow a {
+  white-space: nowrap;
+}
+
 .page--narrow .center {
   margin: var(--space-xl) 0 0;
 }
@@ -733,8 +742,8 @@ fieldset.field {
   gap: var(--space-s);
   margin: 0 calc(-1 * env(safe-area-inset-right)) 0 calc(-1 * env(safe-area-inset-left));
   padding: calc(env(safe-area-inset-top) + var(--space-s))
-    max(var(--space-m), env(safe-area-inset-right), calc((100% - var(--measure)) / 2 + var(--gutter))) var(--space-s)
-    max(var(--space-m), env(safe-area-inset-left), calc((100% - var(--measure)) / 2 + var(--gutter)));
+    max(var(--gutter), env(safe-area-inset-right), calc((100% - var(--measure)) / 2 + var(--gutter))) var(--space-s)
+    max(var(--gutter), env(safe-area-inset-left), calc((100% - var(--measure)) / 2 + var(--gutter)));
   background: var(--bg);
   border-bottom: var(--hairline);
 }
@@ -802,6 +811,11 @@ fieldset.field {
   .topbar__name {
     display: none;
   }
+
+  /* Lines the avatar up with the page, not its wider tap area. */
+  .topbar__account {
+    margin-right: min(0px, (2.375rem - var(--tap)) / 2);
+  }
 }
 
 @media (max-width: 15rem) {
@@ -839,7 +853,7 @@ fieldset.field {
 }
 
 .tabbar .icon {
-  margin-block: 0.375rem;
+  margin-block: 0.125rem;
 }
 
 .tabbar a[aria-current] {
@@ -963,11 +977,8 @@ fieldset.field {
   text-decoration: none;
 }
 
-.rows a:hover {
-  color: var(--accent);
-}
-
-.rows__chev {
+.rows a:not(.rows__new)::after {
+  content: "";
   flex: none;
   width: 0.5rem;
   height: 0.75rem;
@@ -1020,6 +1031,11 @@ fieldset.field {
 
 .rows__new .icon {
   margin-left: -0.25rem; /* Lines the plus up with the names above. */
+}
+
+a:hover :is(.rows__name, .cook-row__title, .list__title) {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
 }
 
 .rows__none {
@@ -1130,24 +1146,6 @@ fieldset.field {
     var(--no-photo);
 }
 
-.photo-tray {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(4.25rem, 1fr));
-  gap: var(--space-m);
-}
-
-.photo-tray .photo {
-  width: 100%;
-  aspect-ratio: 1;
-}
-
-@media (min-width: 40rem) {
-  .photo-tray {
-    grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
-    gap: var(--space-l);
-  }
-}
-
 .switch {
   display: flex;
   gap: var(--space-xs);
@@ -1220,15 +1218,6 @@ fieldset.field {
   font-weight: 500;
   line-height: 1.2;
   overflow-wrap: break-word;
-}
-
-.list__link:hover .list__title {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-}
-
-.list__link:active .list__title {
-  color: var(--accent);
 }
 
 .list__stars {
@@ -1326,7 +1315,7 @@ details:not([open]) > summary .when-open {
   margin: 0;
 }
 
-.section-label + .notes {
+.notes {
   padding-top: var(--space-m);
 }
 
@@ -1369,7 +1358,7 @@ details:not([open]) > summary .when-open {
   border-radius: 50%;
 }
 
-.notes__add:hover {
+:is(.rows__new, .notes__add, .week-day__log):hover {
   text-decoration: underline;
 }
 
@@ -1585,12 +1574,11 @@ details:not([open]) > summary .when-open {
 }
 
 .week-day__cooks a {
-  padding-block: var(--space-xs);
+  padding-block: 0;
 }
 
 .week-day__cooks .cook-row {
   gap: 0;
-  padding: 0;
 }
 
 .week-day__none {
@@ -1622,10 +1610,6 @@ details:not([open]) > summary .when-open {
   .week-day__cooks + .week-day__log {
     grid-column: 1 / -1;
   }
-}
-
-.week-day__log:hover {
-  text-decoration: underline;
 }
 
 @media (max-width: 63.9375rem) {
