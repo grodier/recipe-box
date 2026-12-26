@@ -284,7 +284,7 @@ input:where(:not([type="checkbox"], [type="radio"])), select, textarea { padding
 [data-buttons="pale"] { --accent: #c9dfd3; --accent-text: #1e3b30; --press: #bbd5c7; }
 [data-buttons="blue"] { --press: #bfd3e0; }
 .btn:not(.btn--secondary, .btn--delete):hover:not(:disabled) { background: var(--press); }
-.btn--secondary:not(.btn--icon) { border-color: color-mix(in srgb, var(--blue) 32%, #fff); }
+.btn--secondary:not(.btn--icon) { border-color: color-mix(in srgb, var(--blue) 65%, #fff); }
 
 /* Stars in clear gold. The number beside a star carries the value; a rating's empty stars are outlines. */
 :root { --star: #e0a526; --star-edge: #a87708; }

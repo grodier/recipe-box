@@ -20,6 +20,7 @@ Four looks to compare with the current one, after the marble and brass in `../el
 - Recipe rows show average stars, as #19 already plans. The mock-up reads them from saved recipe pages in `raw/`, which aren't here.
 - A cook opens with its photo, like a recipe. On a computer the photo sits beside the notes.
 - Stars are clear gold with a darker edge, because gold alone is too faint on white.
+- `screenshots/` shows it as it would launch, before the app has photos. `recipes-tile-390.png` is the row with its photo tile.
 - `photos/` isn't here. The prototype used stand-ins that can't go in a public repository; without them every recipe shows its no-photo tile.
 
 ## The four looks
