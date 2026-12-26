@@ -40,15 +40,14 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 		{Key: "3jzfcijpj2z2a", Kind: space.Shared, Name: "Rodier kitchen", Default: true},
 	}
 	s.render(w, r, http.StatusOK, "parts.html", struct {
-		RecipesPage, SettingsPage appPage
-		Spaces                    []space.Space
-		LinkError                 string
-		CookForm                  cookForm
-		CookPage, ClubCookPage    cookPage
-		CookRows                  []cookRow
-		Calendar, YearPage        calendarPage
-		FutureDay                 calendarPage
-		Photos                    []template.URL
+		RecipesPage, SettingsPage         appPage
+		Spaces                            []space.Space
+		LinkError                         string
+		CookForm                          cookForm
+		CookPage, ClubCookPage            cookPage
+		CookRows                          []cookRow
+		Calendar, YearPage, FutureDayPage calendarPage
+		Photos                            []template.URL
 	}{
 		RecipesPage:  appPage{Account: sam, nav: pageAt(navRecipes)},
 		SettingsPage: appPage{Account: sam, nav: pageAt(navSettings)},
@@ -73,7 +72,7 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 			Month: newCalendarMonth(february, today, nil),
 			Year:  newCalendarYear(january, february, today, []cook.Cook{{Date: february}, {Date: today}, {Date: today}}),
 		},
-		FutureDay: calendarPage{Month: newCalendarMonth(today.AddDate(0, 0, 1), today, nil)},
+		FutureDayPage: calendarPage{Month: newCalendarMonth(today.AddDate(0, 0, 1), today, nil)},
 		// Why: drawn inline, so no sample image ships with the app.
 		Photos: []template.URL{
 			"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Crect width='400' height='300' fill='%23c8553d'/%3E%3Ccircle cx='200' cy='150' r='110' fill='%23f2d0a4'/%3E%3Ccircle cx='200' cy='150' r='85' fill='none' stroke='%23c8553d' stroke-opacity='.25' stroke-width='3'/%3E%3Ccircle cx='167' cy='182' r='20' fill='%23588b8b' opacity='.85'/%3E%3Ccircle cx='182' cy='125' r='33' fill='%23588b8b' opacity='.85'/%3E%3Ccircle cx='247' cy='167' r='33' fill='%23588b8b' opacity='.85'/%3E%3Ccircle cx='233' cy='158' r='24' fill='%23588b8b' opacity='.85'/%3E%3Ccircle cx='162' cy='172' r='18' fill='%23588b8b' opacity='.85'/%3E%3C/svg%3E",
