@@ -3,7 +3,7 @@
     {{- range .}}
     <li><a href="{{.Path}}">
       <span class="cook-row">
-        <span>{{.Date}}</span>
+        <span class="cook-row__name">{{.Date}}</span>
         {{- with .Reactions.StarSummary}}
         <span class="cook-row__meta">{{template "stars" .Average}} from {{.People}} people</span>
         {{- else with .Reactions.EveryonesStars}}
