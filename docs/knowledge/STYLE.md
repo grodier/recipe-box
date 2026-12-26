@@ -8,18 +8,18 @@ The look is "magazine, refined": white pages, serif titles and one green that me
 - Ink, `--text`: text and the logo's lines.
 - Grey, `--muted`: small print and the tabs you aren't on.
 - Bottle green, `--accent`: buttons, links, where you are, the selected day, and the calendar's dots, one for each cook. The one main button per screen is the only solid block of it, darker under a pointer: `--accent-hover`.
-- Three very pale greens: `--accent-soft` is behind what's chosen, like the space menu's current space, and "saved" messages. `--hover` is behind an outlined button, row or day under a pointer. `--no-photo` is behind the drawing on a recipe without a photo.
+- Three very pale greens: `--accent-soft` is behind what's chosen, like the space menu's current space, and "saved" messages. `--hover` is behind an outlined button other than Delete, a row or a day under a pointer. `--no-photo` is behind the drawing on a recipe without a photo.
 - Pale green, `--drawing-fill`: the logo's fill. Tomato, `--logo-lid`: its lid.
 - Butter, `--today`: today, and this month in the calendar's year.
 - Pale butter, `--avatar`: avatars.
 - Gold, `--star`, edged in `--star-edge`: stars. A star not given is a grey outline, `--line-strong`.
-- Red, `--danger`: errors and delete. `--danger-soft` is behind an error.
+- Red, `--danger`: errors and delete. `--danger-soft` is behind an error, and behind Delete under a pointer.
 - Soft greys: `--line` between rows, `--line-strong` around fields.
 
 ## Fonts
 
 - Andada Pro, `--font-read`, is for what you read: titles, dish names, dates and notes.
-- Hanken Grotesk, `--font-use`, is for what you use: buttons, fields and small print. It's the default, so only what you read names a font. Dish names in the computer's month grid use it too: they're 13px, where the serif is harder to read.
+- Hanken Grotesk, `--font-use`, is for what you use: buttons, fields and small print. It's the default, so only what you read names a font. Dish names use it too in bylines and back links, which are small print and buttons, and in the computer's month grid, where they're 13px and the serif is harder to read.
 
 ## What bends the grid
 
