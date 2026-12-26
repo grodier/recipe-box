@@ -1,5 +1,6 @@
-import { expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
+  closeMenuFromKeyboard,
   dayInWords,
   enableTouchActive,
   localDate,
@@ -114,16 +115,47 @@ test("submitOnChange submits the form when the marked menu changes", () => {
   expect(submit).toHaveBeenCalledOnce();
 });
 
-test("a menu that filters the page shows the page's own choice again after Back", () => {
+describe("the open space menu", () => {
   const root = document.createElement("div");
-  root.innerHTML =
-    '<form method="get"><select data-submit-on-change><option>All spaces</option><option>Personal</option></select></form>' +
-    '<form method="post"><select data-submit-on-change><option>Personal</option><option>Kitchen</option></select></form>';
-  submitOnChange(root);
-  const [filter, field] = root.querySelectorAll("select");
-  filter.value = "Personal";
-  field.value = "Kitchen";
-  dispatchEvent(new Event("pageshow"));
-  expect(filter.value).toBe("All spaces");
-  expect(field.value).toBe("Kitchen");
+  const at = (name: string) => [...root.querySelectorAll("a")].find((a) => a.textContent === name)!;
+  const press = (key: string) =>
+    document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+  let menu: HTMLDetailsElement;
+
+  beforeEach(() => {
+    root.innerHTML =
+      '<a href="/calendar?year=2026">December 2026</a>' +
+      '<details data-menu open><summary tabindex="0">All spaces</summary><a href="/calendar?space=self">Personal</a></details>' +
+      '<a href="/calendar">Today</a>';
+    document.body.append(root);
+    menu = root.querySelector("details")!;
+    closeMenuFromKeyboard(document);
+    at("Personal").focus();
+  });
+  afterEach(() => root.remove());
+
+  test("closes on Escape, with the keyboard back on what opened it", () => {
+    press("ArrowDown");
+    expect(menu.open).toBe(true);
+    press("Escape");
+    expect(menu.open).toBe(false);
+    expect(document.activeElement).toBe(menu.querySelector("summary"));
+  });
+
+  test("stays open while the keyboard is in it", () => {
+    menu.querySelector("summary")!.focus();
+    expect(menu.open).toBe(true);
+  });
+
+  test.each(["December 2026", "Today"])("closes when the keyboard moves on to %s, and leaves it there", (name) => {
+    at(name).focus();
+    expect(menu.open).toBe(false);
+    expect(document.activeElement).toBe(at(name));
+  });
+
+  test("leaves the keyboard alone on Escape once it's closed", () => {
+    at("Today").focus();
+    press("Escape");
+    expect(document.activeElement).toBe(at("Today"));
+  });
 });

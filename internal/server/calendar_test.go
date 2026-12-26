@@ -159,6 +159,29 @@ func TestCalendarOpensOnToday(t *testing.T) {
 	newBrowser(t, "").get("/calendar").wantAt(t, "/login")
 }
 
+func TestTheCalendarsControlsMarkTheViewAndTodayWhenTheyAreOnScreen(t *testing.T) {
+	b := signedUpAt(t, "2026-12-23T12:00:00Z")
+	for address, want := range map[string][]string{
+		"/calendar":                          {"Month page", "Today date"},
+		"/calendar?view=week":                {"Week page", "Today date"},
+		"/calendar?day=2026-12-22":           {"Month page"},
+		"/calendar?day=2026-12-22&view=week": {"Week page"},
+		"/calendar?year=2026":                nil,
+		"/calendar?view=week&year=2026":      nil,
+	} {
+		var marked []string
+		for _, a := range findAll(find(b.get(address).doc(t), tag("main")), tag("a")) {
+			name := screenReaderText(a)
+			if slices.Contains([]string{"Month", "Week", "Today"}, name) && has(a, "aria-current") {
+				marked = append(marked, name+" "+attr(a, "aria-current"))
+			}
+		}
+		if got := slices.Compact(marked); !slices.Equal(got, want) {
+			t.Errorf("%s marks %q, want %q", address, got, want)
+		}
+	}
+}
+
 func TestCalendarFutureDaysCannotBeLogged(t *testing.T) {
 	b := signedUpAt(t, "2026-12-23T12:00:00Z")
 	if rows, links := listedOn(t, b.get("/calendar?day=2026-12-25"), "Friday 25 December"); !slices.Equal(rows, []string{"You can log this day once it's cooked."}) || links != nil {
@@ -229,11 +252,13 @@ func TestCalendarWeekListsEachDaysCooksAndTheArrowsKeepTheWeekday(t *testing.T) 
 		t.Errorf("the week's heading is %q, want 14–20 December", got)
 	}
 	for name, want := range map[string]string{
-		"Previous week": "/calendar?day=2026-12-09&view=week",
-		"Next week":     "/calendar?day=2026-12-23&view=week",
-		"Today":         "/calendar?view=week",
-		"Month":         "/calendar?day=2026-12-16",
-		"Week":          "/calendar?day=2026-12-16&view=week",
+		"Previous week":  "/calendar?day=2026-12-09&view=week",
+		"Next week":      "/calendar?day=2026-12-23&view=week",
+		"Previous month": "/calendar?day=2026-11-01&view=week",
+		"Next month":     "/calendar?day=2027-01-01&view=week",
+		"Today":          "/calendar?view=week",
+		"Month":          "/calendar?day=2026-12-16",
+		"Week":           "/calendar?day=2026-12-16&view=week",
 		"Wednesday 16 December, 0 cooks, selected": "/calendar?day=2026-12-16&view=week",
 		"Sunday 20 December, 1 cook":               "/calendar?day=2026-12-20&view=week",
 	} {
@@ -393,7 +418,7 @@ func TestSeeTheCookOnTheCalendarGoesBackToItsDay(t *testing.T) {
 func yearMonths(t *testing.T, p page, year string) []*xhtml.Node {
 	t.Helper()
 	main := find(p.doc(t), tag("main"))
-	if heading := screenReaderText(find(main, tag("h2"))); heading != year {
+	if heading := screenReaderText(find(main, tag("h1"))); heading != year {
 		t.Fatalf("%s shows %q, want the year %s:\n%s", p.path, heading, year, p.body)
 	}
 	return findAll(find(main, tag("ul")), tag("a"))
@@ -415,11 +440,11 @@ func TestAnyMonthIsThreeTapsAwayThroughItsYear(t *testing.T) {
 		want string
 	}{{month, "false"}, {year, "true"}} {
 		if got := attr(find(find(tt.page.doc(t), tag("h1")), tag("a")), "aria-expanded"); got != tt.want {
-			t.Errorf("the month's name has aria-expanded=%q, want %s", got, tt.want)
+			t.Errorf("the title of %s has aria-expanded=%q, want %s", tt.page.path, got, tt.want)
 		}
 	}
-	if got := mainLink(t, year, "December 2026"); got != "/calendar?day=2026-12-14" {
-		t.Errorf("tapping the name again goes to %q, want the day it was opened from", got)
+	if got := mainLink(t, year, "2026"); got != "/calendar?day=2026-12-14" {
+		t.Errorf("tapping the year's name goes to %q, want the day it was opened from", got)
 	}
 	if got := mainLink(t, year, "December 2026, 0 cooks, selected"); got != "/calendar?day=2026-12-23" {
 		t.Errorf("the current month opens %q, want today", got)
@@ -497,8 +522,10 @@ func TestTheYearKeepsTheWeekView(t *testing.T) {
 	b := signedUpAt(t, "2026-12-23T12:00:00Z")
 	year := b.get(mainLink(t, b.get("/calendar?day=2026-12-16&view=week"), "14–20 December"))
 	for name, want := range map[string]string{
-		"14–20 December":     "/calendar?day=2026-12-16&view=week",
+		"2026":               "/calendar?day=2026-12-16&view=week",
 		"Previous year":      "/calendar?day=2026-12-16&view=week&year=2025",
+		"Next year":          "/calendar?day=2026-12-16&view=week&year=2027",
+		"Today":              "/calendar?view=week",
 		"July 2026, 0 cooks": "/calendar?day=2026-07-01&view=week",
 	} {
 		if got := mainLink(t, year, name); got != want {
@@ -568,12 +595,15 @@ func calendarWithTwoSpaces(t *testing.T) (b *browser, kitchen string) {
 
 func TestCalendarNarrowedToOneSpaceShowsOnlyItsCooks(t *testing.T) {
 	b, kitchen := calendarWithTwoSpaces(t)
-	for _, tt := range []struct{ space, dish, monday, tuesday, december string }{
-		{"self", "Dal", "1 cook", "0 cooks", "1 cook"},
-		{kitchen, "Soup", "1 cook", "1 cook", "2 cooks"},
+	for _, tt := range []struct{ space, name, dish, monday, tuesday, december string }{
+		{"self", "Personal", "Dal", "1 cook", "0 cooks", "1 cook"},
+		{kitchen, "Rodier kitchen", "Soup", "1 cook", "1 cook", "2 cooks"},
 	} {
 		address := "/calendar?day=2026-12-14&space=" + tt.space
 		p := b.get(address)
+		if title, want := textOf(find(p.doc(t), tag("title"))), "December 2026, "+tt.name+" - Recipe box"; title != want {
+			t.Errorf("%s has the title %q, want %q", address, title, want)
+		}
 		rows, _ := listedOn(t, p, "Monday 14 December")
 		if len(rows) != 2 || !strings.HasPrefix(rows[0], tt.dish) {
 			t.Errorf("%s lists %q, want only %s and the link to log", address, rows, tt.dish)
@@ -594,7 +624,9 @@ func TestEveryLinkOnANarrowedCalendarKeepsItsSpace(t *testing.T) {
 		"/calendar?day=2026-12-14&space=self&view=week&year=2025",
 	} {
 		p := b.get(address)
-		links := findAll(find(p.doc(t), tag("main")), tag("a"))
+		links := findAll(find(p.doc(t), tag("main")), func(n *xhtml.Node) bool {
+			return n.Data == "a" && attr(n.Parent, "aria-label") != "Spaces"
+		})
 		for _, a := range append(links, find(topBar(t, p), func(n *xhtml.Node) bool { return screenReaderText(n) == "Log a cook" })) {
 			link, err := url.Parse(attr(a, "href"))
 			if err != nil {
@@ -613,43 +645,42 @@ func TestEveryLinkOnANarrowedCalendarKeepsItsSpace(t *testing.T) {
 	}
 }
 
-func TestTheSpaceMenuStaysOnTheSameDayAndView(t *testing.T) {
+func TestTheSpaceMenuStaysOnTheSameDayViewAndYear(t *testing.T) {
 	b, kitchen := calendarWithTwoSpaces(t)
 	for _, address := range []string{
 		"/calendar?day=2026-12-14",
 		"/calendar?day=2026-12-14&view=week",
 		"/calendar?day=2026-12-14&view=week&year=2025",
 	} {
-		for _, tt := range []struct{ from, pick string }{{"", kitchen}, {"&space=self", kitchen}, {"&space=" + kitchen, ""}} {
-			p := b.get(address + tt.from)
-			if got, want := menu(t, p, "space"), []string{"All spaces", "Personal", "Rodier kitchen"}; !slices.Equal(got, want) {
-				t.Fatalf("%s offers the spaces %q, want %q", p.path, got, want)
+		choices := []struct{ name, address string }{
+			{"All spaces", address},
+			{"Personal", address + "&space=self"},
+			{"Rodier kitchen", address + "&space=" + kitchen},
+		}
+		for _, picked := range choices {
+			var want []string
+			for _, choice := range choices {
+				current := ""
+				if choice == picked {
+					current = "page"
+				}
+				want = append(want, choice.name+" "+choice.address+" "+current)
 			}
-			picked := with(p.filled(t), url.Values{"space": {tt.pick}})
-			want, _ := url.ParseQuery(strings.TrimPrefix(address, "/calendar?"))
-			want.Set("space", tt.pick)
-			if picked.Encode() != want.Encode() {
-				t.Errorf("on %s%s, picking %q asks for %q, want %q", address, tt.from, tt.pick, picked.Encode(), want.Encode())
+			p := b.get(picked.address)
+			if got := filterLinks(t, p); !slices.Equal(got, want) {
+				t.Errorf("on %s the menu's links, with aria-current:\n%q\nwant\n%q", picked.address, got, want)
 			}
-			if got := b.get("/calendar?" + picked.Encode()).filled(t).Get("space"); got != tt.pick {
-				t.Errorf("after picking %q the menu shows %q", tt.pick, got)
+			if got, want := screenReaderText(find(p.doc(t), tag("summary"))), "Space: "+picked.name; got != want {
+				t.Errorf("on %s the closed menu says %q, want %q", picked.address, got, want)
 			}
 		}
-	}
-
-	all := b.get("/calendar?day=2026-12-14&space=")
-	if rows, _ := listedOn(t, all, "Monday 14 December"); len(rows) != 3 {
-		t.Errorf("All spaces lists %q, want both spaces' cooks", rows)
-	}
-	if got := b.get(mainLink(t, all, "Log a cook on this day")).filled(t); got.Get("space") != "self" || got.Get("from") == "/recipes" {
-		t.Errorf("from All spaces, Log a cook starts on %q and goes back to %q, want the default space and the calendar", got.Get("space"), got.Get("from"))
 	}
 }
 
 func TestTheCalendarHasNoSpaceMenuWhenYouAreOnlyInPersonal(t *testing.T) {
 	b := signedUpAt(t, "2026-12-23T12:00:00Z")
-	if got := menu(t, b.get("/calendar"), "space"); got != nil {
-		t.Errorf("the calendar offers %q with only Personal to pick", got)
+	if got := find(find(b.get("/calendar").doc(t), tag("main")), tag("details")); got != nil {
+		t.Errorf("the calendar offers %q with only Personal to pick", screenReaderText(got))
 	}
 }
 

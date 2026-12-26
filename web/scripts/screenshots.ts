@@ -137,9 +137,20 @@ const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Pag
     loggedIn: true,
     open: async (page) => {
       await page.goto("/calendar?day=2026-12-14");
-      await page.getByRole("combobox", { name: "Space" }).selectOption("Rodier kitchen");
+      await page.locator("summary").click();
+      await page.getByRole("navigation", { name: "Spaces" }).getByRole("link", { name: "Rodier kitchen" }).click();
       await page.waitForURL("**/calendar?*space=*");
       await page.waitForLoadState("load");
+    },
+  },
+  {
+    name: "calendar-space-menu",
+    status: 200,
+    loggedIn: true,
+    open: async (page) => {
+      const opened = await page.goto("/calendar?day=2026-12-14");
+      await page.locator("summary").click();
+      return opened;
     },
   },
   {

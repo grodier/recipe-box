@@ -193,18 +193,12 @@ a:hover {
   background: var(--danger-soft);
 }
 
-:is(.btn, .back, .page-edit):active:not(:disabled) {
+:is(.btn, .back, .page-edit, .stepper a):active:not(:disabled) {
   filter: brightness(0.9);
 }
 
 .btn--block {
   width: 100%;
-}
-
-.btn--icon {
-  flex: none;
-  width: var(--tap);
-  padding: 0;
 }
 
 .btn:disabled {
@@ -1425,90 +1419,161 @@ details:not([open]) > summary .when-open {
   border-bottom: 2px dashed var(--line);
 }
 
-/* However long the heading, the arrows stay put, so you can tap one again and again. */
 .calendar-head {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  gap: var(--space-s) var(--space-xs);
+  gap: var(--space-m);
   margin-bottom: var(--space-m);
 }
 
 .calendar-head h1 {
-  margin: 0.375rem 0;
+  margin: 0;
   font-size: var(--text-xl);
 }
 
-.calendar-head__name {
+:is(.calendar-head__name, .space-menu summary) {
   position: relative;
   display: inline-block;
+  padding-right: 22px;
+  border-radius: var(--radius-tiny);
   color: inherit;
   text-decoration: none;
 }
 
-/* Grows the tap area to 44px. */
-.calendar-head__name::after {
-  content: "";
-  position: absolute;
-  inset: -0.375rem 0;
-}
-
-.calendar-head__name:hover {
-  text-decoration: underline;
-}
-
-.calendar-head__name .icon {
+/* Sits in the padding and adds no width to the line, so it never wraps away from the last word. */
+:is(.calendar-head__name, .space-menu summary) .icon {
   display: inline-block;
-  margin-left: var(--space-xs);
+  margin: -4px -22px -4px 2px;
   vertical-align: middle;
 }
 
-.calendar-head__name[aria-expanded="true"] .icon {
+/* Grows the tap area to 44px, upwards, clear of the space below it. */
+.calendar-head__name::after {
+  content: "";
+  position: absolute;
+  inset: -1.25rem 0 0;
+}
+
+:is(.calendar-head__name, .space-menu:not([open]) summary):hover {
+  text-decoration: underline;
+}
+
+:is(.calendar-head__name[aria-expanded="true"], .space-menu[open] summary) .icon {
   scale: 1 -1;
 }
 
-.calendar-head__arrows {
+.space-menu {
+  position: relative;
+}
+
+.space-menu summary {
+  display: block;
+  padding-block: var(--space-xs);
+  color: var(--link);
+  font-family: var(--font-round);
+  font-weight: 800;
+  line-height: 1.25;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Grows the tap area to 44px, clear of the name above it. */
+.space-menu summary::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--space-xs)) 0 calc(-1 * var(--space-m));
+}
+
+/* The open menu keeps the month's name and fades the page. The fade is part of its button, so a tap anywhere else closes it. */
+.space-menu[open] summary {
+  z-index: 1;
+}
+
+.space-menu[open] summary::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--bg);
+  opacity: 0.7;
+  cursor: default;
+}
+
+h1:has(~ .space-menu[open]) {
+  position: relative;
+  z-index: 2;
+}
+
+.space-menu nav {
+  position: absolute;
+  z-index: 2;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: var(--space-m);
+  padding: var(--space-xs);
+  border: var(--edge);
+  border-radius: var(--radius-photo);
+  background: var(--surface);
+}
+
+.space-menu a {
   display: flex;
-  gap: var(--space-xs);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-m);
+  padding: var(--space-m);
+  border-radius: var(--radius-small);
+  color: var(--text);
+  font-family: var(--font-round);
+  font-weight: 700;
+  line-height: 1.25;
+  text-decoration: none;
+}
+
+:is(.space-menu, .stepper) a:hover {
+  background: var(--accent-soft);
+}
+
+.space-menu a[aria-current] {
+  background: var(--success-soft);
+  color: var(--success);
+  font-weight: 800;
 }
 
 .calendar-head__tools {
   display: flex;
-  grid-column: 1 / -1;
   flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--space-xs);
+  justify-content: space-between;
+  gap: var(--space-s);
 }
 
-.calendar-head__tools .btn,
 .calendar-head__tools .filter a {
   padding: 0 var(--space-s);
 }
 
-.calendar-head__tools .filter {
-  margin-right: auto;
-}
-
-.space-menu {
+/* An outline, not a border, so the links inside keep all 44px. */
+.stepper {
   display: flex;
-  flex: 1 1 6rem;
-  gap: var(--space-s);
-  max-width: 10rem;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  outline: var(--edge);
+  outline-offset: -1px;
 }
 
-.space-menu select {
-  padding: 0 1.75rem 0 var(--space-m);
-  background-position: right 0.625rem center;
+.stepper a {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 0 var(--space-xs);
+  border-radius: var(--radius-pill);
+  color: var(--text);
   font-family: var(--font-round);
   font-weight: 800;
-  text-overflow: ellipsis;
+  text-decoration: none;
 }
 
-@media (scripting: none) {
-  .space-menu {
-    flex-basis: 14rem;
-    max-width: 14rem;
-  }
+.stepper a[aria-current] {
+  color: var(--success);
 }
 
 .calendar {
@@ -1518,26 +1583,11 @@ details:not([open]) > summary .when-open {
 }
 
 .year {
-  padding: var(--space-m);
-}
-
-.year__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: var(--space-s);
-}
-
-.year__head h2 {
-  margin: 0;
-}
-
-.year__months {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-xs);
   margin: 0;
-  padding: 0;
+  padding: var(--space-m);
   list-style: none;
 }
 
@@ -1633,7 +1683,7 @@ details:not([open]) > summary .when-open {
   outline-offset: -2px;
 }
 
-:is(.day, .week-day__date, .year__month):focus-visible {
+:is(.stepper a, .space-menu a, .day, .week-day__date, .year__month):focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: -3px;
 }
@@ -1769,6 +1819,28 @@ details:not([open]) > summary .when-open {
   }
 }
 
+@media (min-width: 48rem) {
+  .page--calendar {
+    --measure: 48rem;
+    --gutter: var(--space-2xl);
+  }
+
+  .calendar-head {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .calendar-head__tools {
+    align-self: end;
+  }
+
+  .space-menu nav {
+    width: max-content;
+    min-width: 18rem;
+    max-width: 100%;
+  }
+}
+
 @media (min-width: 64rem) {
   .phone-only {
     display: none;
@@ -1776,26 +1848,30 @@ details:not([open]) > summary .when-open {
 
   .page--calendar {
     --measure: 76rem;
-    --gutter: var(--space-2xl);
   }
 
   .calendar-head {
-    grid-template-columns: 19rem auto 1fr;
-    align-items: center;
     margin-bottom: var(--space-l);
   }
 
+  /* The month's controls end where the month does, and the week's name lines up with them, over the week. */
+  .calendar-head:has(+ .calendar) {
+    margin-right: calc(21rem + var(--space-xl));
+  }
+
   .calendar-head h1 {
-    margin: 0;
     font-size: var(--text-2xl);
   }
 
-  .calendar-head__tools {
-    grid-column: 3;
+  .calendar section {
+    position: relative;
   }
 
-  .calendar-head__tools .btn {
-    padding: 0 var(--space-l);
+  .calendar .section-label {
+    position: absolute;
+    bottom: 100%;
+    margin-bottom: var(--space-l);
+    line-height: var(--tap);
   }
 
   .calendar {
@@ -1804,7 +1880,7 @@ details:not([open]) > summary .when-open {
     gap: var(--space-xl);
   }
 
-  .year__months {
+  .year {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 

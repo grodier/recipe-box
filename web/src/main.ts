@@ -77,9 +77,23 @@ export function showDayInWords(root: ParentNode, now: () => Date): void {
 export function submitOnChange(root: ParentNode): void {
   for (const el of root.querySelectorAll<HTMLSelectElement>("select[data-submit-on-change]")) {
     el.addEventListener("change", () => el.form?.requestSubmit());
-    // Why: after Back, a menu that filters the page still shows the choice that left it.
-    if (el.form?.method === "get") addEventListener("pageshow", () => el.form?.reset());
   }
+}
+
+// The space menu opens, and closes on a tap outside, without this. It adds
+// Escape, and closes the menu when the keyboard leaves it for what it covers.
+export function closeMenuFromKeyboard(doc: Document): void {
+  const openMenu = () => doc.querySelector<HTMLDetailsElement>("details[data-menu][open]");
+  doc.addEventListener("keydown", (event) => {
+    const menu = openMenu();
+    if (event.key !== "Escape" || !menu) return;
+    menu.open = false;
+    menu.querySelector("summary")!.focus();
+  });
+  doc.addEventListener("focusin", (event) => {
+    const menu = openMenu();
+    if (menu && !menu.contains(event.target as Node)) menu.open = false;
+  });
 }
 
 markScripted(document.documentElement);
@@ -88,3 +102,4 @@ showLocalDates(document, new Date());
 saveTimeZone(document, Intl.DateTimeFormat().resolvedOptions().timeZone);
 showDayInWords(document, () => new Date());
 submitOnChange(document);
+closeMenuFromKeyboard(document);

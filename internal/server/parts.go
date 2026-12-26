@@ -29,25 +29,25 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 	today := time.Date(2026, time.March, 14, 0, 0, 0, 0, time.UTC)
 	chicken := calendarCook{Path: "/dev/parts", Title: "Chicken thighs with lemon", SpaceName: "Rodier kitchen", AverageStars: "4.5"}
 	noodles := calendarCook{Path: "/dev/parts", Title: "Miso butter noodles", SpaceName: "Personal"}
-	month := newCalendarMonth(today.AddDate(0, 0, -2), today, map[string][]calendarCook{
+	cooks := map[string][]calendarCook{
 		"2026-03-02": {noodles},
 		"2026-03-12": {chicken, noodles},
 		"2026-03-14": {noodles, chicken, noodles, chicken},
-	})
+	}
 	january, february := time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC), time.Date(2026, time.February, 14, 0, 0, 0, 0, time.UTC)
 	spaces := []space.Space{
 		{Key: space.PersonalKey, Kind: space.Personal, Name: space.PersonalName},
 		{Key: "3jzfcijpj2z2a", Kind: space.Shared, Name: "Rodier kitchen", Default: true},
 	}
 	s.render(w, r, http.StatusOK, "parts.html", struct {
-		RecipesPage, SettingsPage         appPage
-		Spaces                            []space.Space
-		LinkError                         string
-		CookForm                          cookForm
-		CookPage, ClubCookPage            cookPage
-		CookRows                          []cookRow
-		Calendar, YearPage, FutureDayPage calendarPage
-		Photos                            []template.URL
+		RecipesPage, SettingsPage                   appPage
+		Spaces                                      []space.Space
+		LinkError                                   string
+		CookForm                                    cookForm
+		CookPage, ClubCookPage                      cookPage
+		CookRows                                    []cookRow
+		Calendar, WeekPage, YearPage, FutureDayPage calendarPage
+		Photos                                      []template.URL
 	}{
 		RecipesPage:  appPage{Account: sam, nav: pageAt(navRecipes)},
 		SettingsPage: appPage{Account: sam, nav: pageAt(navSettings)},
@@ -67,7 +67,8 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 			{Path: "/dev/parts", Date: "2 March", Reactions: clubReactions},
 			{Path: "/dev/parts", Date: "24 February"},
 		},
-		Calendar: calendarPage{appPage: appPage{Address: "/dev/parts"}, Spaces: spaces, View: "week", Month: month},
+		Calendar: calendarPage{appPage: appPage{Address: "/dev/parts"}, Spaces: spaces, Month: newCalendarMonth(today.AddDate(0, 0, -2), today, cooks)},
+		WeekPage: calendarPage{appPage: appPage{Address: "/dev/parts"}, Spaces: spaces, View: "week", Month: newCalendarMonth(today, today, cooks)},
 		YearPage: calendarPage{
 			Month: newCalendarMonth(february, today, nil),
 			Year:  newCalendarYear(january, february, today, []cook.Cook{{Date: february}, {Date: today}, {Date: today}}),

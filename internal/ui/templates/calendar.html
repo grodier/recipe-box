@@ -1,19 +1,15 @@
 <!doctype html>
 <html lang="en">
 <head>
-  {{if .Year}}{{template "head" (printf "%s, Calendar" (.Year.Start.Format "2006"))}}
-  {{else if eq .View "week"}}{{template "head" (printf "%s, Calendar" .Month.SelectedWeek.Name)}}
-  {{else}}{{template "head" (printf "%s, Calendar" (.Month.SelectedDay.Date.Format "January 2006"))}}{{end}}
+  {{$calendar := or .Space.Name "Calendar"}}
+  {{if .Year}}{{template "head" (printf "%s, %s" (.Year.Start.Format "2006") $calendar)}}
+  {{else if eq .View "week"}}{{template "head" (printf "%s, %s" .Month.SelectedWeek.Name $calendar)}}
+  {{else}}{{template "head" (printf "%s, %s" (.Month.SelectedDay.Date.Format "January 2006") $calendar)}}{{end}}
 </head>
 <body class="page--app page--calendar">
   {{template "topbar" .}}
   <main>
-    {{- if eq .View "week"}}
-    <div class="phone-only">{{template "week-head" .}}</div>
-    <div class="computer-only">{{template "month-head" .}}</div>
-    {{- else}}
-    {{template "month-head" .}}
-    {{- end}}
+    {{template "calendar-head" .}}
     {{- if .Year}}
     {{template "year" .}}
     {{- else if eq .View "week"}}
@@ -35,84 +31,81 @@
 </body>
 </html>
 
-{{define "month-head"}}
-  <div class="calendar-head">
-    <h1><a class="calendar-head__name" href="{{template "selected-day-path" .}}{{if not .Year}}&amp;year={{.Month.SelectedDay.Date.Format "2006"}}{{end}}" aria-expanded="{{if .Year}}true{{else}}false{{end}}">{{.Month.SelectedDay.Date.Format "January 2006"}}{{template "icon-down"}}</a></h1>
-    <div class="calendar-head__arrows">
-      <a class="btn btn--secondary btn--icon" href="/calendar?day={{.Month.Previous.Format "2006-01-02"}}{{template "space-query" .}}" aria-label="Previous month">{{template "icon-previous"}}</a>
-      <a class="btn btn--secondary btn--icon" href="/calendar?day={{.Month.Next.Format "2006-01-02"}}{{template "space-query" .}}" aria-label="Next month">{{template "icon-next"}}</a>
+{{define "calendar-head"}}
+  {{- $week := eq .View "week"}}
+  <header class="calendar-head">
+    <div>
+      {{- if .Year}}
+      <h1><a class="calendar-head__name" href="{{template "selected-day-path" .}}" aria-expanded="true">{{.Year.Start.Format "2006"}}{{template "icon-down"}}</a></h1>
+      {{- else}}
+      {{- if $week}}
+      <h1 class="phone-only"><a class="calendar-head__name" href="{{template "selected-day-path" .}}&amp;year={{.Month.SelectedDay.Date.Format "2006"}}" aria-expanded="false">{{.Month.SelectedWeek.Name}}{{template "icon-down"}}</a></h1>
+      {{- end}}
+      <h1{{if $week}} class="computer-only"{{end}}><a class="calendar-head__name" href="{{template "selected-day-path" .}}&amp;year={{.Month.SelectedDay.Date.Format "2006"}}" aria-expanded="false">{{.Month.SelectedDay.Date.Format "January 2006"}}{{template "icon-down"}}</a></h1>
+      {{- end}}
+      {{- if gt (len .Spaces) 1}}
+      {{template "space-menu" .}}
+      {{- end}}
     </div>
     <div class="calendar-head__tools">
       <nav class="filter phone-only" aria-label="View">
-        <a href="/calendar?day={{.Month.SelectedDay.Date.Format "2006-01-02"}}{{template "space-query" .}}" aria-current="page">Month</a>
-        <a href="/calendar?day={{.Month.SelectedDay.Date.Format "2006-01-02"}}&amp;view=week{{template "space-query" .}}">Week</a>
+        <a href="/calendar?day={{.Month.SelectedDay.Date.Format "2006-01-02"}}{{template "space-query" .}}"{{if not (or $week .Year)}} aria-current="page"{{end}}>Month</a>
+        <a href="/calendar?day={{.Month.SelectedDay.Date.Format "2006-01-02"}}&amp;view=week{{template "space-query" .}}"{{if and $week (not .Year)}} aria-current="page"{{end}}>Week</a>
       </nav>
-      {{template "space-menu" .}}
-      <a class="btn btn--secondary" href="/calendar{{with .Space.Key}}?space={{.}}{{end}}">Today</a>
+      {{- if .Year}}
+      <div class="stepper">
+        <a href="{{template "selected-day-path" .}}&amp;year={{.Year.Previous.Format "2006"}}" aria-label="Previous year">{{template "icon-previous"}}</a>
+        {{template "today" .}}
+        <a href="{{template "selected-day-path" .}}&amp;year={{.Year.Next.Format "2006"}}" aria-label="Next year">{{template "icon-next"}}</a>
+      </div>
+      {{- else}}
+      {{- if $week}}
+      <div class="stepper phone-only">
+        <a href="/calendar?day={{.Month.SelectedWeek.Previous.Format "2006-01-02"}}{{template "view-and-space" .}}" aria-label="Previous week">{{template "icon-previous"}}</a>
+        {{template "today" .}}
+        <a href="/calendar?day={{.Month.SelectedWeek.Next.Format "2006-01-02"}}{{template "view-and-space" .}}" aria-label="Next week">{{template "icon-next"}}</a>
+      </div>
+      {{- end}}
+      <div class="stepper{{if $week}} computer-only{{end}}">
+        <a href="/calendar?day={{.Month.Previous.Format "2006-01-02"}}{{template "view-and-space" .}}" aria-label="Previous month">{{template "icon-previous"}}</a>
+        {{template "today" .}}
+        <a href="/calendar?day={{.Month.Next.Format "2006-01-02"}}{{template "view-and-space" .}}" aria-label="Next month">{{template "icon-next"}}</a>
+      </div>
+      {{- end}}
     </div>
-  </div>
+  </header>
 {{end}}
 
-{{define "week-head"}}
-  <div class="calendar-head">
-    <h1><a class="calendar-head__name" href="{{template "selected-day-path" .}}{{if not .Year}}&amp;year={{.Month.SelectedDay.Date.Format "2006"}}{{end}}" aria-expanded="{{if .Year}}true{{else}}false{{end}}">{{.Month.SelectedWeek.Name}}{{template "icon-down"}}</a></h1>
-    <div class="calendar-head__arrows">
-      <a class="btn btn--secondary btn--icon" href="/calendar?day={{.Month.SelectedWeek.Previous.Format "2006-01-02"}}&amp;view=week{{template "space-query" .}}" aria-label="Previous week">{{template "icon-previous"}}</a>
-      <a class="btn btn--secondary btn--icon" href="/calendar?day={{.Month.SelectedWeek.Next.Format "2006-01-02"}}&amp;view=week{{template "space-query" .}}" aria-label="Next week">{{template "icon-next"}}</a>
-    </div>
-    <div class="calendar-head__tools">
-      <nav class="filter" aria-label="View">
-        <a href="/calendar?day={{.Month.SelectedDay.Date.Format "2006-01-02"}}{{template "space-query" .}}">Month</a>
-        <a href="/calendar?day={{.Month.SelectedDay.Date.Format "2006-01-02"}}&amp;view=week{{template "space-query" .}}" aria-current="page">Week</a>
-      </nav>
-      {{template "space-menu" .}}
-      <a class="btn btn--secondary" href="/calendar?view=week{{template "space-query" .}}">Today</a>
-    </div>
-  </div>
-{{end}}
+{{define "today"}}<a href="/calendar{{if eq .View "week"}}?view=week{{template "space-query" .}}{{else}}{{with .Space.Key}}?space={{.}}{{end}}{{end}}"{{if and .Month.SelectedDay.Today (not .Year)}} aria-current="date"{{end}}>Today</a>{{end}}
 
-{{define "selected-day-path"}}/calendar?day={{.Month.SelectedDay.Date.Format "2006-01-02"}}{{if eq .View "week"}}&amp;view=week{{end}}{{template "space-query" .}}{{end}}
+{{define "space-menu"}}<details class="space-menu" data-menu>
+        <summary><span class="visually-hidden">Space: </span>{{or .Space.Name "All spaces"}}{{template "icon-down"}}</summary>
+        <nav aria-label="Spaces">
+          <a href="{{template "path-in-all-spaces" .}}"{{if not .Space.Key}} aria-current="page"{{end}}>All spaces{{if not .Space.Key}}{{template "icon-tick"}}{{end}}</a>
+          {{- range .Spaces}}
+          <a href="{{template "path-in-all-spaces" $}}&amp;space={{.Key}}"{{if eq .Key $.Space.Key}} aria-current="page"{{end}}>{{.Name}}{{if eq .Key $.Space.Key}}{{template "icon-tick"}}{{end}}</a>
+          {{- end}}
+        </nav>
+      </details>{{end}}
+
+{{define "path-in-all-spaces"}}/calendar?day={{.Month.SelectedDay.Date.Format "2006-01-02"}}{{if eq .View "week"}}&amp;view=week{{end}}{{with .Year}}&amp;year={{.Start.Format "2006"}}{{end}}{{end}}
+
+{{define "selected-day-path"}}/calendar?day={{.Month.SelectedDay.Date.Format "2006-01-02"}}{{template "view-and-space" .}}{{end}}
+
+{{define "view-and-space"}}{{if eq .View "week"}}&amp;view=week{{end}}{{template "space-query" .}}{{end}}
 
 {{define "space-query"}}{{with .Space.Key}}&amp;space={{.}}{{end}}{{end}}
 
-{{define "space-menu"}}
-      {{- if gt (len .Spaces) 1}}
-      <form class="space-menu" action="/calendar">
-        <input type="hidden" name="day" value="{{.Month.SelectedDay.Date.Format "2006-01-02"}}" />
-        {{- if eq .View "week"}}
-        <input type="hidden" name="view" value="week" />
-        {{- end}}
-        {{- with .Year}}
-        <input type="hidden" name="year" value="{{.Start.Format "2006"}}" />
-        {{- end}}
-        <select name="space" aria-label="Space" data-submit-on-change>
-          <option value="">All spaces</option>
-          {{- range .Spaces}}
-          <option value="{{.Key}}"{{if eq .Key $.Space.Key}} selected{{end}}>{{.Name}}</option>
-          {{- end}}
-        </select>
-        <noscript><button class="btn btn--secondary" type="submit">Show</button></noscript>
-      </form>
-      {{- end}}
-{{- end}}
-
 {{define "year"}}
-  <section class="plate year">
-    <div class="year__head">
-      <a class="btn btn--secondary btn--icon" href="{{template "selected-day-path" .}}&amp;year={{.Year.Previous.Format "2006"}}" aria-label="Previous year">{{template "icon-previous"}}</a>
-      <h2>{{.Year.Start.Format "2006"}}</h2>
-      <a class="btn btn--secondary btn--icon" href="{{template "selected-day-path" .}}&amp;year={{.Year.Next.Format "2006"}}" aria-label="Next year">{{template "icon-next"}}</a>
-    </div>
-    <ul class="year__months">
-      {{- range .Year.Months}}
-      <li><a class="year__month{{if .Selected}} year__month--selected{{end}}" href="/calendar?day={{.DayToOpen.Format "2006-01-02"}}{{if eq $.View "week"}}&amp;view=week{{end}}{{template "space-query" $}}"
-        aria-label="{{.DayToOpen.Format "January 2006"}}, {{.CookCount}} cook{{if ne .CookCount 1}}s{{end}}{{if .Selected}}, selected{{end}}"{{if .Current}} aria-current="date"{{end}}>
-        <span class="year__name">{{.DayToOpen.Format "Jan"}}</span>
-        <span class="year__count">{{or .CookCount "–"}}</span>
-      </a></li>
-      {{- end}}
-    </ul>
-  </section>
+  <ul class="plate year">
+    {{- range .Year.Months}}
+    <li><a class="year__month{{if .Selected}} year__month--selected{{end}}" href="/calendar?day={{.DayToOpen.Format "2006-01-02"}}{{template "view-and-space" $}}"
+      aria-label="{{.DayToOpen.Format "January 2006"}}, {{.CookCount}} cook{{if ne .CookCount 1}}s{{end}}{{if .Selected}}, selected{{end}}"{{if .Current}} aria-current="date"{{end}}>
+      <span class="year__name">{{.DayToOpen.Format "Jan"}}</span>
+      <span class="year__count">{{or .CookCount "–"}}</span>
+    </a></li>
+    {{- end}}
+  </ul>
 {{end}}
 
 {{define "month"}}
@@ -156,7 +149,7 @@
     <ul class="week">
       {{- range .Month.SelectedWeek.Days}}
       <li class="week-day{{if .Selected}} week-day--selected{{end}}{{if .Future}} week-day--future{{end}}">
-        <a class="week-day__date" href="/calendar?day={{.Date.Format "2006-01-02"}}{{if eq $.View "week"}}&amp;view=week{{end}}{{template "space-query" $}}"
+        <a class="week-day__date" href="/calendar?day={{.Date.Format "2006-01-02"}}{{template "view-and-space" $}}"
           aria-label="{{template "day-label" .}}"{{if .Today}} aria-current="date"{{end}}>
           {{.Date.Format "Mon"}} <span class="day__number">{{.Date.Day}}</span>
         </a>
