@@ -6,10 +6,10 @@ The look is prototype K, "Picnic on the fridge door". It is a starting point and
 
 - Fridge cream: the page. Notepaper: plates, lists, cards, the photo tray, the top bar and tab bar, buttons (rule 1), and the marked choice in the space filter and the calendar's Month | Week switch.
 - Powder blue, speckled: the one main button per screen, cook dates and avatars. A paler one is behind the calendar's dish names.
-- Camp green: where you are, the calendar's selected day, and what's done. Never a button.
+- Camp green: where you are, the calendar's selected day and month, and what's done. Never a button.
 - Tomato: the logo's lid only.
 - Enamel red: errors and delete.
-- Ink: text, the edge of the blue button and avatars, and the circle around today on the calendar. Walnut: muted text, and the edge of other buttons, fields and small controls. Deep blue: links, and the calendar's dots, one for each cook.
+- Ink: text, the edge of the blue button and avatars, and what marks today and this month on the calendar. Walnut: muted text, and the edge of other buttons, fields and small controls. Deep blue: links, and the calendar's dots, one for each cook.
 - Kitchen tan: the tray of the space filter and the Month | Week switch. Ember: stars. Sage: the second avatar.
 
 ## What bends the grid
@@ -24,14 +24,14 @@ A walnut or ink edge marks what you tap or type in, and avatars. A tan one only 
 - `--edge`, walnut: buttons, back links, menus, fields, and small controls like checkboxes and "Not yet".
 - `--edge-strong`, ink: the blue button and avatars.
 - `--edge-soft`, a greyer tan than the filter's tray: the line under the top bar and over the tab bar, messages, chips and photos.
-- No edge: plates, lists, cards, the photo tray, the tray of the space filter and the Month | Week switch, and the tab bar's marked tab. Their colour sets them apart.
+- No edge: plates, lists, cards, the photo tray, the tray of the space filter and the Month | Week switch, the tab bar's marked tab, and the months of the calendar's year. Their colour sets them apart.
 
-A field with an error has a 2px enamel red edge. The selected day has a 2px camp green one in the calendar's month, and only the fill in its week. A pressed button darkens and stays where it is. A section label is a plain heading above its plate.
+A field with an error has a 2px enamel red edge. The selected day has a 2px camp green one in the calendar's month, as the selected month has in its year, and only the fill in its week. A pressed button darkens and stays where it is. A section label is a plain heading above its plate.
 
 ## Rules
 
 1. One blue button per screen: "Log a cook" in the top bar, or Save on a form, where the top bar leaves "Log a cook" out. Every other button is a notepaper pill, except the stars you tap to rate and a quiet link: small, muted and underlined, for something you may never do, like "Use today" under a date.
-2. Every piece has round corners: 24px for plates, 16px for messages and the calendar's month and week, full pills for buttons and fields.
+2. Every piece has round corners: 24px for plates, 16px for messages and the calendar's month and week, 10px for the months of its year, full pills for buttons and fields.
 3. A page under a parent page, such as a recipe under Recipes, starts with a back link to that parent, naming it. A cook opened from the calendar starts with a link back to its day instead. Pages the tab bar or top bar links to, like Recipes, Calendar, Discover and Settings, have none: the bars are always there, and a back link to one fixed page would point the wrong way for someone who came from another.
 4. Changing what a page shows is one button at the top right, level with the back link: a pencil and "Edit". It opens one form with everything you can change there. When that's only your own part, it says so, like "Edit note". With nothing to change, there's no button. Never put one Edit beside another.
 5. Text in fields is at least 16px, so iPhone doesn't zoom. Tap targets are at least 44px. The focus ring stays visible.

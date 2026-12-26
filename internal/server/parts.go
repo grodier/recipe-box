@@ -34,6 +34,7 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 		"2026-03-12": {chicken, noodles},
 		"2026-03-14": {noodles, chicken, noodles, chicken},
 	})
+	january, february := time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC), time.Date(2026, time.February, 14, 0, 0, 0, 0, time.UTC)
 	s.render(w, r, http.StatusOK, "parts.html", struct {
 		RecipesPage, SettingsPage appPage
 		Spaces                    []space.Space
@@ -41,7 +42,7 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 		CookForm                  cookForm
 		CookPage, ClubCookPage    cookPage
 		CookRows                  []cookRow
-		Calendar                  calendarPage
+		Calendar, YearPage        calendarPage
 		FutureDay                 calendarDay
 		Photos                    []template.URL
 	}{
@@ -66,7 +67,11 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 			{Path: "/dev/parts", Date: "2 March", Reactions: clubReactions},
 			{Path: "/dev/parts", Date: "24 February"},
 		},
-		Calendar:  calendarPage{appPage: appPage{Address: "/dev/parts"}, View: "week", Month: month},
+		Calendar: calendarPage{appPage: appPage{Address: "/dev/parts"}, View: "week", Month: month},
+		YearPage: calendarPage{
+			Month: newCalendarMonth(february, today, nil),
+			Year:  newCalendarYear(january, february, today, []cook.Cook{{Date: february}, {Date: today}, {Date: today}}),
+		},
 		FutureDay: calendarDay{Date: today.AddDate(0, 0, 1), Future: true},
 		// Why: drawn inline, so no sample image ships with the app.
 		Photos: []template.URL{

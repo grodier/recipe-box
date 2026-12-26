@@ -131,6 +131,18 @@ const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Pag
     loggedIn: true,
     open: (page) => page.goto("/calendar?day=2026-12-16&view=week"),
   },
+  {
+    name: "calendar-year",
+    status: 200,
+    loggedIn: true,
+    open: (page) => page.goto("/calendar?day=2026-11-30&year=2026"),
+  },
+  {
+    name: "calendar-week-last-year",
+    status: 200,
+    loggedIn: true,
+    open: (page) => page.goto("/calendar?day=2025-07-01&view=week"),
+  },
   { name: "calendar-empty-day", status: 200, loggedIn: true, open: (page) => page.goto("/calendar?day=2026-12-16") },
   { name: "discover", status: 200, loggedIn: true, open: (page) => page.goto("/discover") },
 ];

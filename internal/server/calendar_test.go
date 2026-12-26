@@ -389,3 +389,165 @@ func TestSeeTheCookOnTheCalendarGoesBackToItsDay(t *testing.T) {
 	saved := b.post("/cooks/new", with(form.filled(t), url.Values{"title": {"Dal"}, "date": {"2026-12-20"}}))
 	b.get(savedCookLink(t, saved)).wantBackToDay(t, "20 December", "/calendar?day=2026-12-20&view=week")
 }
+
+func yearMonths(t *testing.T, p page, year string) []*xhtml.Node {
+	t.Helper()
+	main := find(p.doc(t), tag("main"))
+	if heading := screenReaderText(find(main, tag("h2"))); heading != year {
+		t.Fatalf("%s shows %q, want the year %s:\n%s", p.path, heading, year, p.body)
+	}
+	return findAll(find(main, tag("ul")), tag("a"))
+}
+
+func labels(links []*xhtml.Node) (labels []string) {
+	for _, a := range links {
+		labels = append(labels, attr(a, "aria-label"))
+	}
+	return labels
+}
+
+func TestAnyMonthIsThreeTapsAwayThroughItsYear(t *testing.T) {
+	b := signedUpAt(t, "2026-12-23T12:00:00Z")
+	month := b.get("/calendar?day=2026-12-14")
+	year := b.get(mainLink(t, month, "December 2026"))
+	for _, tt := range []struct {
+		page page
+		want string
+	}{{month, "false"}, {year, "true"}} {
+		if got := attr(find(find(tt.page.doc(t), tag("h1")), tag("a")), "aria-expanded"); got != tt.want {
+			t.Errorf("the month's name has aria-expanded=%q, want %s", got, tt.want)
+		}
+	}
+	if got := mainLink(t, year, "December 2026"); got != "/calendar?day=2026-12-14" {
+		t.Errorf("tapping the name again goes to %q, want the day it was opened from", got)
+	}
+	if got := mainLink(t, year, "December 2026, 0 cooks, selected"); got != "/calendar?day=2026-12-23" {
+		t.Errorf("the current month opens %q, want today", got)
+	}
+
+	before := b.get(mainLink(t, year, "Previous year"))
+	if got, want := labels(yearMonths(t, before, "2025")), []string{
+		"January 2025, 0 cooks", "February 2025, 0 cooks", "March 2025, 0 cooks", "April 2025, 0 cooks", "May 2025, 0 cooks", "June 2025, 0 cooks",
+		"July 2025, 0 cooks", "August 2025, 0 cooks", "September 2025, 0 cooks", "October 2025, 0 cooks", "November 2025, 0 cooks", "December 2025, 0 cooks",
+	}; !slices.Equal(got, want) {
+		t.Errorf("the year before lists %q, want %q", got, want)
+	}
+	if got, want := mainLink(t, before, "Next year"), "/calendar?day=2026-12-14&year=2026"; got != want {
+		t.Errorf("the next year is %q, want %q", got, want)
+	}
+
+	july := b.get(mainLink(t, before, "July 2025, 0 cooks"))
+	if got := screenReaderText(find(july.doc(t), tag("h1"))); got != "July 2025" {
+		t.Errorf("July opens %q, want July 2025", got)
+	}
+	if got := attr(calendarDayLink(t, july, "2025-07-01"), "aria-label"); got != "Tuesday 1 July, 0 cooks, selected" {
+		t.Errorf("July opens with its first day called %q, want it selected", got)
+	}
+}
+
+func TestTheYearMarksTheCurrentMonthAndTheOneYouCameFrom(t *testing.T) {
+	b := signedUpAt(t, "2026-12-23T12:00:00Z")
+	p := b.get("/calendar?day=2026-07-14&year=2026")
+	var current, selected []string
+	for _, a := range yearMonths(t, p, "2026") {
+		if attr(a, "aria-current") == "date" {
+			current = append(current, screenReaderText(a))
+		}
+		if strings.HasSuffix(attr(a, "aria-label"), ", selected") {
+			selected = append(selected, screenReaderText(a))
+		}
+	}
+	for _, a := range yearMonths(t, b.get("/calendar?day=2026-07-14&year=2025"), "2025") {
+		if has(a, "aria-current") || strings.HasSuffix(attr(a, "aria-label"), ", selected") {
+			t.Errorf("another year marks %q", attr(a, "aria-label"))
+		}
+	}
+	if !slices.Equal(current, []string{"Dec –"}) || !slices.Equal(selected, []string{"Jul –"}) {
+		t.Errorf("the year marks %q as current and %q as selected, want December and July", current, selected)
+	}
+}
+
+func TestAYearCountsEachMonthsCooksInEverySpaceYouAreInAndNoOthers(t *testing.T) {
+	george, alex, kitchen := georgeAndAlex(t)
+	outsider := signedUp(t, "Sam")
+	log := func(b *browser, space string, dates ...string) {
+		recipe := b.postRecipe(t, space, "Dal", "")
+		for _, date := range dates {
+			b.logCook(t, recipe, url.Values{"date": {date}})
+		}
+	}
+	log(george, "self", "2024-12-31", "2025-01-01", "2025-07-14")
+	log(george, kitchen, "2025-07-01")
+	log(alex, kitchen, "2025-07-14", "2025-07-31", "2025-12-31", "2026-01-01")
+	log(alex, "self", "2025-07-14")
+	log(outsider, "self", "2025-07-14", "2025-08-01")
+
+	var cooked []string
+	for _, month := range labels(yearMonths(t, george.get("/calendar?day=2026-12-14&year=2025"), "2025")) {
+		if !strings.Contains(month, ", 0 cooks") {
+			cooked = append(cooked, month)
+		}
+	}
+	if want := []string{"January 2025, 1 cook", "July 2025, 4 cooks", "December 2025, 1 cook"}; !slices.Equal(cooked, want) {
+		t.Errorf("the months with cooks are %q, want %q", cooked, want)
+	}
+}
+
+func TestTheYearKeepsTheWeekView(t *testing.T) {
+	b := signedUpAt(t, "2026-12-23T12:00:00Z")
+	year := b.get(mainLink(t, b.get("/calendar?day=2026-12-16&view=week"), "14–20 December"))
+	for name, want := range map[string]string{
+		"14–20 December":     "/calendar?day=2026-12-16&view=week",
+		"Previous year":      "/calendar?day=2026-12-16&view=week&year=2025",
+		"July 2026, 0 cooks": "/calendar?day=2026-07-01&view=week",
+	} {
+		if got := mainLink(t, year, name); got != want {
+			t.Errorf("%s goes to %q, want %q", name, got, want)
+		}
+	}
+}
+
+func TestCalendarIgnoresAYearItCannotRead(t *testing.T) {
+	b := signedUpAt(t, "2026-12-23T12:00:00Z")
+	for _, year := range []string{"", "soon", "-001", "10000"} {
+		p := b.get("/calendar?day=2026-12-14&year=" + year)
+		p.wantAt(t, "/calendar")
+		calendarDayLink(t, p, "2026-12-14")
+	}
+	for _, year := range []string{"0000", "9999"} {
+		if p := b.get("/calendar?day=2026-12-14&year=" + year); p.status != http.StatusOK {
+			t.Errorf("the year %s answers %d, want 200", year, p.status)
+		}
+	}
+}
+
+func TestCalendarWeekOutsideThisYearShowsItsYear(t *testing.T) {
+	b := signedUpAt(t, "2026-12-23T12:00:00Z")
+	for day, want := range map[string]string{
+		"2026-12-14": "14–20 December",
+		"2025-12-14": "8–14 December 2025",
+		"2027-02-10": "8–14 February 2027",
+		"2025-11-30": "24–30 November 2025",
+		"2025-07-01": "30 Jun – 6 Jul 2025",
+		"2026-01-01": "29 Dec – 4 Jan",
+		"2026-12-31": "28 Dec – 3 Jan",
+		"2028-01-01": "27 Dec – 2 Jan 2028",
+	} {
+		if got := screenReaderText(find(b.get("/calendar?view=week&day="+day).doc(t), tag("h1"))); got != want {
+			t.Errorf("the week of %s is called %q, want %q", day, got, want)
+		}
+	}
+}
+
+func TestLogACookFromTheYearGoesBackToTheYearOrTheCooksDay(t *testing.T) {
+	b := signedUpAt(t, "2026-12-23T12:00:00Z")
+	const year = "/calendar?day=2026-12-14&year=2025"
+	form := b.openLogCook(t, year)
+	form.wantBars(t, "Calendar", "true", "")
+	if got := cancelLink(t, form); got != year {
+		t.Errorf("Cancel goes to %q, want the year", got)
+	}
+	if _, to := b.unfollowed(http.MethodPost, "/cooks/new", with(form.filled(t), url.Values{"title": {"Dal"}, "date": {"2025-07-14"}})); to != "/calendar?day=2025-07-14" {
+		t.Errorf("Save goes to %q, want the cook's day", to)
+	}
+}
