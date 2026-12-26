@@ -246,7 +246,7 @@ input:where(:not([type="checkbox"], [type="radio"])), select, textarea { padding
 .photo--thumb { width: 4.5rem; height: 4.5rem; }
 .photo--none { display: grid; place-items: center; background: var(--blank); }
 .photo--none .pen { width: 2.25rem; height: 2.25rem; }
-.photo--none .pen__line { stroke: #7f929d; stroke-width: 1.1; }
+.photo--none .pen__line { stroke: var(--pot, #7f929d); stroke-width: 1.1; }
 
 /* A cook on the calendar shows its photo too */
 .rows a:has(> .photo) { gap: 0.875rem; }
@@ -254,7 +254,6 @@ input:where(:not([type="checkbox"], [type="radio"])), select, textarea { padding
 
 /* A recipe's own page */
 .hero { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 6px; margin: 0.25rem 0 1.25rem; }
-.hero--cook { margin: 1.25rem 0 0; }
 .cook-row--dated > .cook-row__when { font-family: var(--font-body); font-size: var(--text-sm); color: var(--muted); font-weight: 400; }
 .cook-row--dated { display: flex; flex-direction: column; gap: 0.25rem; }
 .cook-row--dated .cook-row__note { order: 0; }
@@ -270,10 +269,32 @@ input:where(:not([type="checkbox"], [type="radio"])), select, textarea { padding
 @media (min-width: 40rem) {
   .hero { float: right; width: 17rem; aspect-ratio: 1; margin: 0 0 1.5rem 2rem; }
   .page--app > main > .section-label { clear: both; }
-  .hero--cook { float: none; margin: 1.25rem 0 0; }
 }
 @media (min-width: 64rem) { .week .photo--cook { width: 2.5rem; height: 2.5rem; } }
 .cook-row--dated { flex-flow: row wrap; column-gap: 0.875rem; align-items: baseline; }
 .cook-row--dated .cook-row__note { flex: 1 0 100%; }
 .week-day__cooks a:has(> .photo) { padding-block: 0.5rem; }
 .week-day:has(.cook-row) .week-day__date { padding-top: 0.25rem; }
+
+/* ---- Round four: the buttons, and tidying ---- */
+/* Bottle green is the only colour that means "tap". The main button is the only solid block of it. */
+:root { --focus: #1d5fa8; }
+[data-buttons="solid"], [data-buttons="pale"] { --blue: #2f6350; --line: #dfe5e1; --blank: #eff4f1; --accent-soft: #f1f6f3; --rule: #84908a; --more: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='12' viewBox='0 0 8 12'%3E%3Cpath d='M1.5 1.5l5 4.5-5 4.5' fill='none' stroke='%238a9a92' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); --pot: #82958b; --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%232f6350' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); --back-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='12' viewBox='0 0 8 12'%3E%3Cpath d='M6.5 1.5l-5 4.5 5 4.5' fill='none' stroke='%232f6350' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+[data-buttons="solid"], [data-buttons="mix"] { --accent: #2f6350; --accent-text: #fff; --press: #264f40; }
+[data-buttons="pale"] { --accent: #c9dfd3; --accent-text: #1e3b30; --press: #bbd5c7; }
+[data-buttons="blue"] { --press: #bfd3e0; }
+.btn:not(.btn--secondary, .btn--delete):hover:not(:disabled) { background: var(--press); }
+.btn--secondary:not(.btn--icon) { border-color: color-mix(in srgb, var(--blue) 32%, #fff); }
+
+/* Stars in clear gold. The number beside a star carries the value; a rating's empty stars are outlines. */
+:root { --star: #e0a526; --star-edge: #a87708; }
+.stars > [aria-hidden] { -webkit-text-stroke: 1px var(--star-edge); paint-order: stroke fill; }
+.rate__star--on, .star-picker__star:has(:checked), .star-picker__star:has(~ .star-picker__star :checked) { -webkit-text-stroke: 1.5px var(--star-edge); paint-order: stroke fill; }
+.list__spaces .stars { margin-left: 0.375rem; }
+.list__spaces .stars__value { color: var(--text); font-weight: 500; }
+
+@media (min-width: 40rem) { .page--app > main > .hero--cook ~ .section-label { clear: none; } .hero--cook ~ :is(.notes, .plate) { overflow: hidden; } }
+
+/* As in the bottom bar: grey is the view you could go to, ink and a green line the one you're in */
+.switch a:not([aria-current]) { color: var(--muted); }
+@media (min-width: 40rem) { .hero--cook { width: 16rem; margin-left: 1.5rem; } }

@@ -7,8 +7,12 @@ const photo = (t) => fs.existsSync(path.join(__dirname, 'photos', slug(t) + '.we
 const blank = `<svg class="pen" viewBox="${logos.pot.box}" aria-hidden="true"><path class="pen__line" d="${logos.pot.line}" vector-effect="non-scaling-stroke"></path></svg>`;
 const thumb = (t, cls) => photo(t) ? `<img class="photo ${cls}" src="${photo(t)}" alt="">` : `<span class="photo ${cls} photo--none" aria-hidden="true">${blank}</span>`;
 
+const RAW = path.join(__dirname, 'raw'), rating = {};
+if (fs.existsSync(RAW)) for (const f of fs.readdirSync(RAW).filter((f) => /^recipe(-.*)?\.html$/.test(f))) { const h = fs.readFileSync(path.join(RAW, f), 'utf8'), t = (h.match(/<h1>([^<]*)<\/h1>/) || [])[1], v = (h.match(/class="stars__value">([\d.]+)</) || [])[1]; if (t && v) rating[t] = v; }
+const stars = (t) => rating[t] ? ` <span class="stars"><span class="stars__value">${rating[t]}</span> <span aria-hidden="true">★</span><span class="visually-hidden">stars</span></span>` : '';
+
 module.exports = (html, page) => {
-  html = html.replace(/<html/, `<html data-accent="${process.env.ACCENT || 'green'}"`);
+  html = html.replace(/<html/, `<html data-accent="green" data-buttons="${process.env.BUTTONS || 'solid'}"`);
   html = html.replace(/<svg class="logo"[\s\S]*?<\/svg>/g, pen('mark', ''));
 
   html = html.replace(/<a class="list__link"[\s\S]*?<\/a>/g, (row) => {
@@ -16,7 +20,7 @@ module.exports = (html, page) => {
     const source = text('list__source'), cooks = (row.match(/<span class="list__cooks">[\s\S]*?<\/span>[^<]*<\/span>|<span class="list__cooks">[^<]*<\/span>/) || [''])[0];
     const small = [text('list__spaces'), source !== 'No link' && source].filter(Boolean).join(' · ');
     return row.replace(/<span class="photo photo--thumb photo--none"[^>]*><\/span>/, thumb(text('list__title'), 'photo--thumb'))
-      .replace(/<span class="list__meta">[\s\S]*<\/span>\s*<\/a>/, `<span class="list__meta">${cooks}<span class="list__spaces">${small}</span></span></a>`);
+      .replace(/<span class="list__meta">[\s\S]*<\/span>\s*<\/a>/, `<span class="list__meta">${cooks}<span class="list__spaces">${small}${stars(text('list__title'))}</span></span></a>`);
   });
 
   // Calendar rows: the cook's own photo
@@ -27,9 +31,9 @@ module.exports = (html, page) => {
   html = html.replace(/(<span class="cook-row__meta">(\w+)&nbsp;(?:(?!<\/li>)[\s\S])*?) <span class="cook-row__by">\2<\/span>/g, '$1');
 
   if (/^recipe(-|$)/.test(page)) html = html.replace(/<h1>([^<]*)<\/h1>/, (m, t) => (photo(t) ? `<img class="hero" src="${photo(t)}" alt="">` : '') + m);
-  if (/^cook(-|$)/.test(page)) { const t = ((html.match(/<p class="byline">([^<·]*)/) || [])[1] || '').trim(); if (photo(t)) html = html.replace(/(<h2 class="section-label">Notes)/, `<img class="hero hero--cook" src="${photo(t)}" alt="">$1`); }
+  if (/^cook(-|$)/.test(page)) { const t = ((html.match(/<p class="byline">([^<·]*)/) || [])[1] || '').trim(); if (photo(t)) html = html.replace(/<h1/, `<img class="hero hero--cook" src="${photo(t)}" alt=""><h1`); }
   if (page === 'login') html = html.replace('<p class="brand">', pen('box', 'pen--page') + '<p class="brand">');
   if (page === 'discover') html = html.replace('<p class="lede">', pen('spoon', 'pen--page') + '<p class="lede">');
-  if (page === 'search') html = html.replace(/<ul class="[^"]*list/, (m) => `<div class="find"><svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.5 15.5L20 20"></path></svg><b>miso</b><svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"></path></svg></div><p class="find-note">2 recipes <span>Last cooked first</span></p>` + m);
+  if (page === 'search') html = html.replace(/<ul class="[^"]*list/, (m) => `<div class="find"><svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.5 15.5L20 20"></path></svg><b>miso</b><svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"></path></svg></div><p class="find-note">2 recipes <span>Newest added</span></p>` + m);
   return html.replace(/class="(year__month[^"]*)"([^>]*aria-label="[A-Za-z]+ \d+, [1-9])/g, 'class="$1 year__month--cooked"$2');
 };

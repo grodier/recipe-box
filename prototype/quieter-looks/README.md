@@ -15,7 +15,11 @@ Four looks to compare with the current one, after the marble and brass in `../el
 
 - Each recipe row has a photo. The dates down the margin are gone, so search, sort and repeat cooks don't break the list.
 - The logo is a pen-drawn recipe box. `logos.json` also holds three alternatives. The same pen draws the pictures on Log in and Discover.
-- `data-accent` on `<html>` switches the accent: `green`, `blue`, `fig` or `tomato`. It colours the current tab, cooked days, the selected day and the logo. (`marigold` is there too, but it turns brown at a readable depth.)
+- The accent is bottle green, picked by George. The other `data-accent` values stay in the CSS only as a record.
+- `data-buttons` on `<html>` compares button colours: `solid` (recommended), `pale`, `mix` (green button, blue links) and `blue`. With `solid`, green is the only colour that means "tap", and the main button is the only solid block of it.
+- Recipe rows show average stars, as #19 already plans. The mock-up reads them from saved recipe pages in `raw/`, which aren't here.
+- A cook opens with its photo, like a recipe. On a computer the photo sits beside the notes.
+- Stars are clear gold with a darker edge, because gold alone is too faint on white.
 - `photos/` isn't here. The prototype used stand-ins that can't go in a public repository; without them every recipe shows its no-photo tile.
 
 ## The four looks
