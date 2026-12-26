@@ -93,7 +93,7 @@ ul {
 
 summary {
   width: fit-content;
-  border-radius: var(--radius-tiny);
+  border-radius: var(--radius-small);
   cursor: pointer;
   list-style: none;
 }
@@ -108,9 +108,9 @@ textarea {
   box-sizing: border-box;
   width: 100%;
   min-height: var(--tap);
-  padding: var(--space-s) var(--space-l);
+  padding: var(--space-s) var(--space-m);
   border: var(--edge-field);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius);
   background-color: var(--bg);
   color: var(--text);
   /* 16px or more, so iPhone doesn't zoom in. */
@@ -121,7 +121,6 @@ textarea {
 
 textarea {
   min-height: 6rem;
-  border-radius: var(--radius-photo);
   resize: vertical;
 }
 
@@ -144,7 +143,7 @@ input[type="checkbox"] {
   height: 1.5rem;
   margin: 0;
   border: var(--edge-field);
-  border-radius: var(--radius-tiny);
+  border-radius: var(--radius-small);
   background: var(--bg);
   appearance: none;
   cursor: pointer;
@@ -190,10 +189,6 @@ input[type="checkbox"]:checked {
   overflow-wrap: anywhere;
 }
 
-.byline a {
-  --tap-area: -0.6875rem 0;
-}
-
 .byline time {
   white-space: nowrap;
 }
@@ -217,7 +212,7 @@ input[type="checkbox"]:checked {
 
 /* Small controls whose tap area reaches past their edge, to at least 44px.
    --tap-area is an inset, so negative grows it. */
-:is(.back, .page-edit, .byline a, .page--app > .alert a, .switch a, .page-head__name, .space-menu summary) {
+:is(h1 a, .byline a, .page--app > .alert a, .switch a, .page-head__name, .space-menu summary) {
   position: relative;
 
   &::after {
@@ -227,15 +222,12 @@ input[type="checkbox"]:checked {
   }
 }
 
-.plate,
-.list,
-.card,
-.photo-tray {
-  border-radius: var(--radius-plate);
+h1 a {
+  --tap-area: 0 0 -0.875rem; /* Down only: just above it is the back link. */
 }
 
-.plate {
-  padding: var(--space-xl) var(--space-l);
+:is(.byline, .page--app > .alert) a {
+  --tap-area: -0.75rem 0;
 }
 
 .parts > section {
@@ -272,8 +264,6 @@ input[type="checkbox"]:checked {
 
 /* A plain list, not :is(), so a later single class can still change one. */
 .btn,
-.back,
-.page-edit,
 .topbar__brand,
 .topbar__links a,
 .switch a,
@@ -292,7 +282,7 @@ input[type="checkbox"]:checked {
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius);
 }
 
 .btn {
@@ -314,9 +304,7 @@ input[type="checkbox"]:checked {
 }
 
 .btn--secondary,
-.btn--delete,
-.back,
-.page-edit {
+.btn--delete {
   border: var(--edge-button);
   background: var(--bg);
   color: var(--accent);
@@ -359,11 +347,14 @@ input[type="checkbox"]:checked {
 .back,
 .page-edit {
   gap: var(--space-xs);
-  max-width: 100%;
-  min-height: 2.5rem;
-  padding: 0 var(--space-m);
-  font-size: var(--text-sm);
-  --tap-area: -6px -2px;
+  min-height: var(--tap);
+  padding: 0 var(--space-s); /* Room for the hover fill; the negative margins line the words up with the page. */
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.back {
+  margin-left: calc(-1 * var(--space-s));
 }
 
 .back::before {
@@ -380,6 +371,7 @@ input[type="checkbox"]:checked {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-m);
+  margin: -0.625rem 0 0.375rem;
 }
 
 /* In rem, so at large text sizes Edit takes its own line instead of squeezing the name. */
@@ -390,7 +382,7 @@ input[type="checkbox"]:checked {
 }
 
 .page-edit {
-  margin-left: auto;
+  margin-inline: auto calc(-1 * var(--space-s));
 }
 
 .page-edit .icon {
@@ -402,7 +394,7 @@ input[type="checkbox"]:checked {
   margin: 0;
   padding: var(--space-m) var(--space-l);
   border: var(--hairline);
-  border-radius: var(--radius-photo);
+  border-radius: var(--radius);
 }
 
 .alert--error {
@@ -417,10 +409,6 @@ input[type="checkbox"]:checked {
   margin: var(--space-l) max(var(--gutter), calc((100% - var(--measure)) / 2 + var(--gutter))) 0;
 }
 
-.page--app > .alert a {
-  --tap-area: -0.6875rem 0;
-}
-
 .typed {
   font-family: var(--font-read);
   overflow-wrap: anywhere;
@@ -433,6 +421,10 @@ input[type="checkbox"]:checked {
   gap: var(--space-xl);
 }
 
+.form {
+  margin-top: var(--space-xl);
+}
+
 .form > .actions {
   margin-top: var(--space-l);
 }
@@ -440,7 +432,7 @@ input[type="checkbox"]:checked {
 /* Tighter than Log a cook, so Save usually shows above the tab bar on a short phone. */
 .form--tight {
   gap: var(--space-l);
-  padding-block: var(--space-l);
+  margin-block: var(--space-l) var(--space-2xl);
 }
 
 .form--tight > .actions {
@@ -508,7 +500,6 @@ fieldset.field {
   box-sizing: border-box;
   min-width: var(--tap);
   min-height: var(--tap);
-  border-radius: var(--radius-pill);
   cursor: pointer;
 }
 
@@ -527,6 +518,7 @@ fieldset.field {
   margin-right: var(--space-s);
   padding: 0 var(--space-m);
   border: var(--edge-field);
+  border-radius: var(--radius);
   background: var(--bg);
   font-weight: 500;
 }
@@ -537,6 +529,7 @@ fieldset.field {
 
 .star-picker__star,
 .rate__star {
+  border-radius: var(--radius-round);
   color: var(--bg);
   font-size: var(--text-2xl);
   line-height: 1;
@@ -565,7 +558,7 @@ fieldset.field {
   min-height: var(--tap);
   padding: 0 var(--space-l) 0 var(--space-m);
   border: var(--edge-field);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius);
   background: var(--bg);
   font-weight: 500;
   cursor: pointer;
@@ -579,14 +572,12 @@ fieldset.field {
   text-align: center;
 }
 
-.page--narrow main {
-  width: calc(100% - 2 * var(--space-l));
-  max-width: 25rem;
-  margin: calc(2 * var(--space-2xl)) auto var(--space-3xl);
+.page--narrow {
+  --measure: calc(25rem + 2 * var(--gutter));
 }
 
-.page--narrow h1 {
-  margin-bottom: var(--space-l);
+.page--narrow main {
+  padding-top: calc(2 * var(--space-2xl));
 }
 
 .page--narrow .center {
@@ -620,7 +611,7 @@ fieldset.field {
 .page-head__name {
   display: inline-block;
   padding-right: var(--chevron-room);
-  border-radius: var(--radius-tiny);
+  border-radius: var(--radius-small);
   text-decoration: none;
   --tap-area: -1rem 0 0; /* Up only: just below it is the space menu. */
 }
@@ -687,7 +678,7 @@ fieldset.field {
   margin-top: var(--space-s);
   padding: var(--space-xs);
   border: var(--edge-field);
-  border-radius: var(--radius-photo);
+  border-radius: var(--radius);
   background: var(--bg);
 }
 
@@ -779,7 +770,7 @@ fieldset.field {
   gap: var(--space-s);
   min-width: var(--tap);
   min-height: var(--tap);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-round);
   color: var(--text);
   font-weight: 500;
   text-decoration: none;
@@ -937,6 +928,7 @@ fieldset.field {
   display: flex;
   align-items: center;
   gap: var(--space-l);
+  margin-top: var(--space-xl);
 }
 
 .account__name {
@@ -952,12 +944,9 @@ fieldset.field {
   margin-top: var(--space-xl);
 }
 
-.rows {
-  padding: var(--space-s) var(--space-l);
-}
-
-.rows > li + li {
-  border-top: var(--divider);
+.rows > li + li,
+.section-label + :is(.rows, .notes) {
+  border-top: var(--hairline);
 }
 
 .rows a,
@@ -965,7 +954,9 @@ fieldset.field {
   display: flex;
   align-items: center;
   gap: var(--space-m);
+  box-sizing: border-box;
   min-height: 3rem;
+  padding-block: var(--space-s);
   color: var(--text);
   font-weight: 500;
   overflow-wrap: anywhere;
@@ -977,10 +968,11 @@ fieldset.field {
 }
 
 .rows__chev {
+  flex: none;
+  width: 0.5rem;
+  height: 0.75rem;
   margin-left: auto;
-  color: var(--muted);
-  font-size: var(--text-lg);
-  line-height: 1;
+  background: var(--row-arrow) center / contain no-repeat;
 }
 
 .cook-row {
@@ -989,7 +981,7 @@ fieldset.field {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-xs);
   min-width: 0;
-  padding: var(--space-m) 0;
+  padding: var(--space-xs) 0;
 }
 
 .cook-row__title {
@@ -1026,6 +1018,10 @@ fieldset.field {
   color: var(--accent);
 }
 
+.rows__new .icon {
+  margin-left: -0.25rem; /* Lines the plus up with the names above. */
+}
+
 .rows__none {
   color: var(--muted);
   font-weight: 400;
@@ -1055,20 +1051,12 @@ fieldset.field {
 }
 
 .section-label {
-  margin: 0 0 var(--space-s);
+  margin: 0 0 0.625rem;
   font-size: 1.25rem;
 }
 
 .section-label:not(:first-child) {
   margin-top: var(--space-xl);
-}
-
-.plate > :first-child {
-  margin-top: 0;
-}
-
-.plate > :last-child {
-  margin-bottom: 0;
 }
 
 .specimens {
@@ -1096,11 +1084,12 @@ fieldset.field {
 
 .chip {
   display: inline-flex;
+  flex: none;
   align-items: center;
   min-height: 1.75rem;
   padding: 0 var(--space-m);
   border: var(--hairline);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius);
   font-size: var(--text-sm);
   font-weight: 500;
 }
@@ -1115,22 +1104,6 @@ fieldset.field {
   object-fit: cover;
 }
 
-:is(.list, .photo-tray) > :nth-child(4n + 1) .photo {
-  rotate: var(--tilt-1);
-}
-
-:is(.list, .photo-tray) > :nth-child(4n + 2) .photo {
-  rotate: var(--tilt-2);
-}
-
-:is(.list, .photo-tray) > :nth-child(4n + 3) .photo {
-  rotate: var(--tilt-3);
-}
-
-:is(.list, .photo-tray) > :nth-child(4n) .photo {
-  rotate: var(--tilt-4);
-}
-
 .photo--thumb {
   width: 3.25rem;
   height: 3.25rem;
@@ -1140,7 +1113,7 @@ fieldset.field {
   content: "";
   display: block;
   height: 100%;
-  border-radius: var(--radius-tiny);
+  border-radius: var(--radius-small);
   background:
     radial-gradient(
       circle closest-side,
@@ -1161,7 +1134,6 @@ fieldset.field {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(4.25rem, 1fr));
   gap: var(--space-m);
-  padding: var(--space-l);
 }
 
 .photo-tray .photo {
@@ -1188,7 +1160,7 @@ fieldset.field {
   min-height: calc(var(--tap) - 6px);
   padding: 0 min(var(--space-m), 4vw); /* In vw too, so the switch fits a narrow phone at large text sizes. */
   color: var(--muted);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-round);
   --tap-area: -3px 0;
 }
 
@@ -1207,7 +1179,7 @@ fieldset.field {
 }
 
 .list {
-  overflow: hidden;
+  border-block: var(--hairline);
 }
 
 .alert + .list {
@@ -1215,7 +1187,7 @@ fieldset.field {
 }
 
 .list > li + li {
-  border-top: var(--divider);
+  border-top: var(--hairline);
 }
 
 .list__link {
@@ -1225,8 +1197,7 @@ fieldset.field {
   grid-template-rows: auto 1fr;
   align-items: start;
   gap: 0.125rem var(--space-m);
-  min-height: var(--tap);
-  padding: var(--space-m);
+  padding: var(--space-m) 0;
   color: inherit;
   text-decoration: none;
 }
@@ -1236,16 +1207,6 @@ fieldset.field {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "photo" "title" "stars" "meta";
   }
-}
-
-.list__link:hover,
-.list__link:active {
-  background: var(--hover);
-}
-
-.list__link:focus-visible {
-  outline-offset: -5px;
-  border-radius: var(--radius-plate);
 }
 
 .list__link > .photo {
@@ -1264,6 +1225,10 @@ fieldset.field {
 .list__link:hover .list__title {
   text-decoration: underline;
   text-decoration-thickness: 1px;
+}
+
+.list__link:active .list__title {
+  color: var(--accent);
 }
 
 .list__stars {
@@ -1294,32 +1259,6 @@ fieldset.field {
 .list__count {
   color: var(--text);
   font-weight: 500;
-}
-
-.card {
-  margin: 0;
-  padding: 0 var(--space-l) var(--space-m);
-}
-
-.card__date {
-  margin: 0 0 var(--space-m);
-  padding: var(--space-s) 0;
-  font-family: var(--font-read);
-  font-size: var(--text-sm);
-  font-weight: 500;
-}
-
-.reactions {
-  margin-top: var(--space-s);
-}
-
-.reactions > li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-xs) var(--space-m);
-  padding: var(--space-s) 0;
-  border-top: var(--divider);
 }
 
 /* The negative margin gives back the space the 44px tap target adds to its line. */
@@ -1360,7 +1299,6 @@ details:not([open]) > summary .when-open {
   height: var(--tap);
   padding: 0;
   border: 0;
-  border-radius: var(--radius-pill);
   background: none;
   cursor: pointer;
 }
@@ -1388,11 +1326,15 @@ details:not([open]) > summary .when-open {
   margin: 0;
 }
 
-.notes > li + li,
+.section-label + .notes {
+  padding-top: var(--space-m);
+}
+
+.notes li + li,
 .notes__more {
   margin-top: var(--space-m);
   padding-top: var(--space-m);
-  border-top: var(--divider);
+  border-top: var(--hairline);
 }
 
 .notes p {
@@ -1423,7 +1365,7 @@ details:not([open]) > summary .when-open {
   box-sizing: border-box;
   width: 2rem;
   height: 2rem;
-  border: 1px dashed var(--line-strong);
+  border: var(--edge-field);
   border-radius: 50%;
 }
 
@@ -1441,10 +1383,10 @@ details:not([open]) > summary .when-open {
   order: 1;
 }
 
-.notes__more > .notes {
+.notes__more > ul {
   margin-bottom: var(--space-m);
   padding-bottom: var(--space-m);
-  border-bottom: var(--divider);
+  border-bottom: var(--hairline);
 }
 
 .calendar-head {
@@ -1497,19 +1439,13 @@ details:not([open]) > summary .when-open {
 
 .year__name {
   padding: 0 var(--space-s);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-round);
   font-family: var(--font-read);
 }
 
 .year__count {
   color: var(--muted);
   font-size: var(--text-xs);
-}
-
-.month,
-.week {
-  overflow: hidden;
-  border-radius: var(--radius-photo);
 }
 
 /* So each day stays about 44px wide. */
@@ -1576,7 +1512,7 @@ details:not([open]) > summary .when-open {
   place-items: center;
   min-width: 1.75rem;
   height: 1.75rem;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-round);
   font-family: var(--font-read);
   line-height: 1;
 }
@@ -1646,16 +1582,15 @@ details:not([open]) > summary .when-open {
 
 .week-day__cooks {
   grid-column: 2 / -1;
-  padding: 0;
 }
 
-.week-day__cooks > li + li {
-  border-top: var(--hairline);
+.week-day__cooks a {
+  padding-block: var(--space-xs);
 }
 
 .week-day__cooks .cook-row {
   gap: 0;
-  padding: var(--space-xs) 0;
+  padding: 0;
 }
 
 .week-day__none {

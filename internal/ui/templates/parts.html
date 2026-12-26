@@ -10,10 +10,8 @@
 
     <section>
       <h2>Fonts</h2>
-      <div class="plate">
-        <h3>Chicken thighs with lemon</h3>
-        <p>Titles, dish names, dates and notes are in Andada Pro. Buttons, fields and small print are in Hanken Grotesk.</p>
-      </div>
+      <h3>Chicken thighs with lemon</h3>
+      <p>Titles, dish names, dates and notes are in Andada Pro. Buttons, fields and small print are in Hanken Grotesk.</p>
     </section>
 
     <section>
@@ -31,17 +29,17 @@
     </section>
 
     <section>
-      <h2>Account plate</h2>
+      <h2>Account</h2>
       {{template "account" .SettingsPage.Account}}
     </section>
 
     <section>
       <h2>Rows</h2>
-      <p class="hint">One-line links on a plate, like Your spaces on Settings. A chip marks your default space.</p>
+      <p class="hint">One-line links, like Your spaces on Settings. A chip marks your default space.</p>
       {{template "your-spaces" .Spaces}}
       <p class="hint">Without links, as a shared space's members.</p>
       <h3 class="section-label">Members</h3>
-      <ul class="plate rows">
+      <ul class="rows">
         <li class="rows__item"><span class="avatar" aria-hidden="true">S</span>Sam (you)</li>
         <li class="rows__item"><span class="avatar" aria-hidden="true">A</span>Alex</li>
       </ul>
@@ -49,21 +47,19 @@
 
     <section>
       <h2>Buttons</h2>
-      <div class="plate">
-        <p class="actions">
-          <button class="btn" type="button">Log a cook</button>
-          <button class="btn btn--secondary" type="button">Cancel</button>
-          <button class="btn btn--delete" type="button">Delete recipe</button>
-          <button class="btn" type="button" disabled>Saving…</button>
-          <a class="back" href="/dev/parts">Recipes</a>
-          <a class="back" href="/dev/parts"><span class="back__name">Sheet-pan gnocchi with peppers and a very long title cut to one line</span></a>
-        </p>
-      </div>
+      <p class="actions">
+        <button class="btn" type="button">Log a cook</button>
+        <button class="btn btn--secondary" type="button">Cancel</button>
+        <button class="btn btn--delete" type="button">Delete recipe</button>
+        <button class="btn" type="button" disabled>Saving…</button>
+      </p>
     </section>
 
     <section>
       <h2>Back row</h2>
-      <p class="hint">On a cook's page. Edit is level with the back link and opens everything you can change. A long back link is cut short to make room for it.</p>
+      <p class="hint">At the top of a page under a parent page, naming the parent.</p>
+      <p class="back-row"><a class="back" href="/dev/parts">Recipes</a></p>
+      <p class="hint">On a cook's page, Edit is level with the back link and opens everything you can change. A long back link is cut short to make room for it.</p>
       <p class="back-row">
         <a class="back" href="/dev/parts"><span class="back__name">Sheet-pan gnocchi with peppers and a very long title cut to one line</span></a>
         <a class="page-edit" href="/dev/parts">{{template "icon-edit"}}Edit</a>
@@ -73,10 +69,8 @@
     <section>
       <h2>Large logo and app name</h2>
       <p class="hint">Above the title on Log in, Sign up and invite-only.</p>
-      <div class="plate">
-        {{template "logo-large"}}
-        <p class="brand">Recipe box</p>
-      </div>
+      {{template "logo-large"}}
+      <p class="brand">Recipe box</p>
     </section>
 
     <section>
@@ -99,7 +93,7 @@
 
     <section>
       <h2>Messages</h2>
-      <div class="plate stack">
+      <div class="stack">
         <p class="alert alert--error" role="alert">That email and password don't match.</p>
         <p class="alert alert--success" role="status">Cook saved. <a href="/dev/parts">See the cook</a></p>
         <p class="alert" role="status">Only you can see this space.</p>
@@ -108,7 +102,7 @@
 
     <section>
       <h2>Form fields</h2>
-      <form class="plate form" novalidate>
+      <form class="form" novalidate>
         <div class="field">
           <label for="p-title">Title</label>
           <input id="p-title" type="text" value="Chicken thighs with lemon" />
@@ -138,19 +132,8 @@
     </section>
 
     <section>
-      <h2>Section label</h2>
-      <p class="hint">A plain heading above its plate.</p>
-      <h3 class="section-label">Notes</h3>
-      <div class="plate">
-        <p class="typed">Always double the garlic. Thighs, never breasts.</p>
-      </div>
-    </section>
-
-    <section>
       <h2>Stars</h2>
-      <div class="plate specimens">
-        <span class="byline">{{template "stars" "4.5"}} from 6 ratings</span>
-      </div>
+      <p class="byline">{{template "stars" "4.5"}} from 6 ratings</p>
       <p class="hint">On a cook's page, yours are the control: tap to rate, tap the same star to clear. Up to four other people are named under them.</p>
       {{template "cook-stars" .CookPage}}
       <p class="hint">From five, their average opens into who gave what.</p>
@@ -159,10 +142,11 @@
 
     <section>
       <h2>Notes</h2>
-      <p class="hint">On a cook's page, yours first. Notes keep their line breaks.</p>
-      <div class="plate">{{template "cook-notes" .CookPage}}</div>
+      <p class="hint">On a cook's page, yours first. Notes keep their line breaks. A section label heads them, as it does a list, with a line under it.</p>
+      <h3 class="section-label">Notes</h3>
+      {{template "cook-notes" .CookPage}}
       <p class="hint">Without one of yours, an offer to add it. From five notes, the first three show and the rest open.</p>
-      <div class="plate">{{template "cook-notes" .ClubCookPage}}</div>
+      {{template "cook-notes" .ClubCookPage}}
     </section>
 
     <section>
@@ -189,7 +173,7 @@
 
     <section>
       <h2>Avatars and chips</h2>
-      <div class="plate specimens">
+      <div class="specimens">
         <span class="avatar" aria-hidden="true">S</span>
         <span class="avatar" aria-hidden="true">A</span>
         <span class="chip">Personal</span>
@@ -199,7 +183,7 @@
 
     <section>
       <h2>Photos</h2>
-      <p class="hint">Prints on a tray. Each leans by its place: 1st, 5th… then 2nd, 3rd, 4th.</p>
+      <p class="hint">In a grid, as many across as fit.</p>
       <ul class="photo-tray">
         {{range .Photos}}<li><img class="photo" src="{{.}}" alt="" /></li>{{end}}
       </ul>
@@ -249,27 +233,6 @@
           </span>
         </a></li>
       </ul>
-    </section>
-
-    <section>
-      <h2>Card</h2>
-      <article class="card">
-        <p class="card__date">Thursday 12 March</p>
-        <ul class="reactions">
-          <li>
-            <span class="avatar" aria-hidden="true">S</span>
-            <span class="visually-hidden">Sam:</span>
-            {{template "stars" 5}}
-            <span class="typed">Best version yet.</span>
-          </li>
-          <li>
-            <span class="avatar" aria-hidden="true">A</span>
-            <span class="visually-hidden">Alex:</span>
-            {{template "stars" 4}}
-            <span class="typed">Too salty.</span>
-          </li>
-        </ul>
-      </article>
     </section>
   </main>
 </body>

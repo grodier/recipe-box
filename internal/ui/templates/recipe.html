@@ -6,7 +6,7 @@
 <body class="page--app">
   {{template "topbar" .}}
   <main>
-    <p><a class="back" href="/recipes">Recipes</a></p>
+    <p class="back-row"><a class="back" href="/recipes">Recipes</a></p>
     <h1>{{.Recipe.Title}}</h1>
     {{with .AverageStars}}<p class="byline">{{template "stars" .}} from {{$.Recipe.RatingCount}} rating{{if ne $.Recipe.RatingCount 1}}s{{end}}</p>{{end}}
     <p class="byline">

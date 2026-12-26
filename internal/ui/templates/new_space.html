@@ -6,9 +6,9 @@
 <body class="page--app">
   {{template "topbar" .}}
   <main>
-    <p><a class="back" href="/settings">Settings</a></p>
+    <p class="back-row"><a class="back" href="/settings">Settings</a></p>
     <h1>New shared space</h1>
-    <form class="plate form" action="/spaces/new" method="post" novalidate>
+    <form class="form" action="/spaces/new" method="post" novalidate>
       {{range .Form.NonFieldErrors}}
       <p class="alert alert--error" role="alert">{{.}}</p>
       {{end}}
