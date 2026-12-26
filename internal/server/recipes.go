@@ -19,16 +19,9 @@ import (
 
 type recipesPage struct {
 	appPage
-	Spaces    []space.Space
-	SpaceMenu []spaceChoice
-	Recipes   []recipeRow
-}
-
-func (p recipesPage) OnlyYouCanSee() bool {
-	if p.Space.Key != "" {
-		return p.Space.Kind == space.Personal
-	}
-	return len(p.Spaces) == 1 && p.Spaces[0].Kind == space.Personal
+	SpaceMenu     []spaceChoice
+	OnlyYouCanSee bool
+	Recipes       []recipeRow
 }
 
 type recipeRow struct {
@@ -58,10 +51,10 @@ func (s *Server) recipesHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.render(w, r, http.StatusOK, "recipes.html", recipesPage{
-		appPage:   page,
-		Spaces:    spaces,
-		SpaceMenu: newSpaceMenu(r.URL, spaces, page.Space),
-		Recipes:   recipeRows(recipes, shown, s.now().UTC()),
+		appPage:       page,
+		SpaceMenu:     newSpaceMenu(r.URL, spaces, page.Space),
+		OnlyYouCanSee: len(shown) == 1 && shown[0].Kind == space.Personal,
+		Recipes:       recipeRows(recipes, shown, s.now().UTC()),
 	})
 }
 
