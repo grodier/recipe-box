@@ -1477,12 +1477,12 @@ details:not([open]) > summary .when-open {
   grid-column: 1 / -1;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: var(--space-s);
+  gap: var(--space-xs);
 }
 
 .calendar-head__tools .btn,
 .calendar-head__tools .filter a {
-  padding: 0 var(--space-m);
+  padding: 0 var(--space-s);
 }
 
 .calendar-head__tools .filter {
@@ -1504,7 +1504,6 @@ details:not([open]) > summary .when-open {
   text-overflow: ellipsis;
 }
 
-/* Makes room for the button that applies the menu. */
 @media (scripting: none) {
   .space-menu {
     flex-basis: 14rem;

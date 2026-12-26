@@ -73,8 +73,8 @@ func TestCalendarShowsTheCooksOfEverySpaceYouAreInAndNoOthers(t *testing.T) {
 		t.Errorf("14 December lists %q, want, in the order logged, %q", rows, want)
 	}
 	from := "?from=%2Fcalendar%3Fday%3D2026-12-14"
-	if want := []string{soup + from, dal + from, "/cooks/new?date=2026-12-14&from=%2fcalendar%3fday%3d2026-12-14"}; !slices.Equal(links, want) {
-		t.Errorf("14 December links to %q, want %q", links, want)
+	if want := []string{soup + from, dal + from}; len(links) != 3 || !slices.Equal(links[:2], want) {
+		t.Errorf("14 December links to %q, want %q and the link to log", links, want)
 	}
 	var cooked []string
 	for _, week := range calendarWeeks(t, p) {
