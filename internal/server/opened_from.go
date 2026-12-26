@@ -28,6 +28,7 @@ func (f fromPage) pathOnDay(day time.Time, spaceKey string) string {
 	}
 	query := address.Query()
 	query.Set("day", day.Format(time.DateOnly))
+	query.Del("year")
 	if query.Get("space") != spaceKey {
 		query.Del("space")
 	}
@@ -46,6 +47,8 @@ func fromCalendar(from string, spaces []space.Space) (fromPage, bool) {
 		switch name {
 		case "day":
 			_, err = time.Parse(time.DateOnly, value)
+		case "year":
+			_, err = time.Parse("2006", value)
 		case "view":
 			if value != "week" {
 				return fromPage{}, false

@@ -165,14 +165,17 @@
     <section>
       <h2>Calendar</h2>
       <p class="hint">Deep blue dots count a day's cooks on a phone; a computer names them. An ink circle marks today, and camp green the selected day. Future days and days outside the month are muted.</p>
-      {{template "month-head" .Calendar.Month}}
+      {{template "month-head" .Calendar}}
       {{template "month" .Calendar.Month}}
       <p class="hint">On a phone, the selected day's cooks go below the month. A future day has no link to log.</p>
       {{template "day-cooks" .Calendar.Month.SelectedDay}}
       {{template "day-cooks" .FutureDay}}
       <p class="hint">The week. A phone's switch shows it in place of the month; a computer lists it beside the month.</p>
-      {{template "week-head" .Calendar.Month}}
+      {{template "week-head" .Calendar}}
       {{template "week" .Calendar}}
+      <p class="hint">The year. The month's or week's name opens it in place of the calendar, and closes it. Each month counts its cooks. Ink marks this month, and camp green the one you came from.</p>
+      {{template "month-head" .CalendarYear}}
+      {{template "year" .CalendarYear}}
     </section>
 
     <section>

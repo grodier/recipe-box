@@ -14,6 +14,7 @@ type calendarPage struct {
 	appPage
 	View  string
 	Month calendarMonth
+	Year  *calendarYear
 }
 
 type calendarMonth struct {
@@ -23,7 +24,19 @@ type calendarMonth struct {
 	Previous, Next time.Time
 }
 
+type calendarYear struct {
+	First, Previous, Next time.Time
+	Months                []yearMonth
+}
+
+type yearMonth struct {
+	DayToOpen       time.Time
+	CookCount       int
+	Selected, Today bool
+}
+
 type calendarWeek struct {
+	Name           string
 	Days           []calendarDay
 	Previous, Next time.Time
 }
@@ -50,17 +63,22 @@ func (s *Server) calendarHandler(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		selected = today
 	}
-	first, last := wholeWeeksOfMonth(selected)
-	cooksByDay, err := s.calendarCooksByDay(r.Context(), spaces, first, last, page.Address)
+	calendar := calendarPage{appPage: page, View: r.URL.Query().Get("view")}
+	var cooksByDay map[string][]calendarCook
+	if year, yearErr := time.Parse("2006", r.URL.Query().Get("year")); yearErr == nil {
+		var cooks []cook.Cook
+		cooks, err = s.cooks.ListForDays(r.Context(), spaceIDs(spaces), year, year.AddDate(1, 0, -1))
+		calendar.Year = newCalendarYear(year, selected, today, cooks)
+	} else {
+		first, last := wholeWeeksOfMonth(selected)
+		cooksByDay, err = s.calendarCooksByDay(r.Context(), spaces, first, last, page.Address)
+	}
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
-	s.render(w, r, http.StatusOK, "calendar.html", calendarPage{
-		appPage: page,
-		View:    r.URL.Query().Get("view"),
-		Month:   newCalendarMonth(selected, today, cooksByDay),
-	})
+	calendar.Month = newCalendarMonth(selected, today, cooksByDay)
+	s.render(w, r, http.StatusOK, "calendar.html", calendar)
 }
 
 func wholeWeeksOfMonth(selected time.Time) (first, last time.Time) {
@@ -129,7 +147,7 @@ func newCalendarMonth(selected, today time.Time, cooksByDay map[string][]calenda
 			}
 			if week[i].Selected {
 				month.SelectedDay = week[i]
-				month.SelectedWeek = calendarWeek{Days: week, Previous: date.AddDate(0, 0, -7), Next: date.AddDate(0, 0, 7)}
+				month.SelectedWeek = calendarWeek{Name: weekName(monday, today), Days: week, Previous: date.AddDate(0, 0, -7), Next: date.AddDate(0, 0, 7)}
 			}
 		}
 		month.Weeks = append(month.Weeks, week)
@@ -144,12 +162,32 @@ func dayToOpen(first, today time.Time) time.Time {
 	return first
 }
 
-func (w calendarWeek) Name() string {
-	monday, sunday := w.Days[0].Date, w.Days[6].Date
-	if monday.Month() == sunday.Month() {
-		return monday.Format("2") + "–" + sunday.Format("2 January")
+func newCalendarYear(first, selected, today time.Time, cooks []cook.Cook) *calendarYear {
+	year := &calendarYear{First: first, Previous: first.AddDate(-1, 0, 0), Next: first.AddDate(1, 0, 0), Months: make([]yearMonth, 12)}
+	for i := range year.Months {
+		month := first.AddDate(0, i, 0)
+		year.Months[i] = yearMonth{
+			DayToOpen: dayToOpen(month, today),
+			Selected:  month.Equal(firstOfMonth(selected)),
+			Today:     month.Equal(firstOfMonth(today)),
+		}
 	}
-	return monday.Format("2 Jan") + " – " + sunday.Format("2 Jan")
+	for _, c := range cooks {
+		year.Months[c.Date.Month()-1].CookCount++
+	}
+	return year
+}
+
+func weekName(monday, today time.Time) string {
+	sunday := monday.AddDate(0, 0, 6)
+	name := monday.Format("2 Jan") + " – " + sunday.Format("2 Jan")
+	if monday.Month() == sunday.Month() {
+		name = monday.Format("2") + "–" + sunday.Format("2 January")
+	}
+	if sunday.Year() != today.Year() {
+		name += sunday.Format(" 2006")
+	}
+	return name
 }
 
 type cooksInCell struct{ Shown, More []calendarCook }
