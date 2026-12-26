@@ -23,32 +23,32 @@
 :root {
   color-scheme: light;
 
-  --bg: #ffffff; /* White: every page and list */
-  --text: #2b2c2d; /* Ink: text, the logo's lines */
-  --muted: #63625f; /* Grey: small print, tabs you aren't on */
-  --accent: #2f6350; /* Bottle green: buttons, links, where you are, days you cooked, the selected day */
-  --accent-hover: #264f40; /* The main button under a pointer */
-  --accent-text: #ffffff; /* On bottle green */
-  --hover: #f1f6f3; /* Behind an outlined button, row or day under a pointer */
-  --accent-soft: #eaf2ee; /* Behind what's chosen, and "saved" messages */
-  --today: #f1d27f; /* Butter */
-  --avatar: #f8ebc4; /* Pale butter */
-  --star: #e0a526; /* Gold */
+  --bg: #ffffff;
+  --text: #2b2c2d;
+  --muted: #63625f;
+  --accent: #2f6350;
+  --accent-hover: #264f40;
+  --accent-text: #ffffff;
+  --hover: #f1f6f3;
+  --accent-soft: #eaf2ee;
+  --today: #f1d27f;
+  --avatar: #f8ebc4;
+  --star: #e0a526;
   --star-edge: #a87708;
-  --danger: #a3372b; /* Red: errors and delete */
-  --danger-soft: #fbeceb; /* Behind an error */
-  --line: #dfe5e1; /* Between rows, and around what you only read */
-  --line-strong: #84908a; /* Around fields and small controls, and stars not given */
-  --no-photo: #eff4f1; /* Behind the drawing on a recipe without a photo */
-  --drawing-fill: #a8c9b8; /* Pale green */
+  --danger: #a3372b;
+  --danger-soft: #fbeceb;
+  --line: #dfe5e1;
+  --line-strong: #84908a;
+  --no-photo: #eff4f1;
+  --drawing-fill: #a8c9b8;
   --logo-lid: #e8826a;
   --focus: #1d5fa8;
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%232f6350' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --back-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='12' viewBox='0 0 8 12'%3E%3Cpath d='M6.5 1.5l-5 4.5 5 4.5' fill='none' stroke='%232f6350' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='12' viewBox='0 0 14 12'%3E%3Cpath d='M1.5 6.5l3.5 3.5 7.5-8' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 
-  --font-read: "Andada Pro Variable", Georgia, serif; /* What you read: titles, dish names, dates, notes */
-  --font-use: "Hanken Grotesk Variable", system-ui, sans-serif; /* What you use: buttons, fields, small print */
+  --font-read: "Andada Pro Variable", Georgia, serif;
+  --font-use: "Hanken Grotesk Variable", system-ui, sans-serif;
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-base: 1rem;
@@ -68,10 +68,10 @@
   --space-2xl: 2rem;
   --space-3xl: 3rem;
 
-  --edge-button: 1px solid #789a8d; /* Every button but the main one */
+  --edge-button: 1px solid #789a8d;
   --edge-field: 1px solid var(--line-strong);
   --divider: 2px dashed var(--line); /* Between the rows of a plate or list */
-  --hairline: 1px solid var(--line); /* Bars, messages, chips, photos and the calendar's days */
+  --hairline: 1px solid var(--line);
   --radius-plate: 1.5rem;
   --radius-photo: 1rem;
   --radius-small: 0.625rem;
@@ -83,7 +83,6 @@
   --measure: 40rem;
   --gutter: var(--space-l);
 
-  /* Tilt: the only angles. Photos only, picked by position. */
   --tilt-1: -1.5deg;
   --tilt-2: 0.75deg;
   --tilt-3: -0.75deg;

@@ -463,7 +463,7 @@ func TestFormsLeaveLogACookOutOfTheTopBar(t *testing.T) {
 	b := signedUp(t, "Ada")
 	for _, path := range []string{"/recipes/new", "/spaces/new", "/cooks/new"} {
 		if link := logCookLink(t, b.get(path)); link != "" {
-			t.Errorf("%s has a second blue button, to %s, beside Save", path, link)
+			t.Errorf("%s has a second main button, to %s, beside Save", path, link)
 		}
 		blank := url.Values{"space": {"self"}, "shown_space": {"self"}, "tid": {string(tid.New())}, "stars": {"0"}}
 		again := b.post(path, blank)
@@ -471,7 +471,7 @@ func TestFormsLeaveLogACookOutOfTheTopBar(t *testing.T) {
 			t.Fatalf("a blank %s answers %d, want the form again with 422", path, again.status)
 		}
 		if link := logCookLink(t, again); link != "" {
-			t.Errorf("%s with errors has a second blue button, to %s, beside Save", path, link)
+			t.Errorf("%s with errors has a second main button, to %s, beside Save", path, link)
 		}
 	}
 }

@@ -7,8 +7,8 @@ The look is "magazine, refined": white pages, serif titles and one green that me
 - White, `--bg`: every page and list.
 - Ink, `--text`: text and the logo's lines.
 - Grey, `--muted`: small print and the tabs you aren't on.
-- Bottle green, `--accent`: buttons, links, where you are, the selected day, and the calendar's dots, one for each cook. The one main button per screen is the only solid block of it.
-- Two very pale greens: `--accent-soft` is behind what's chosen, like the space menu's current space, and "saved" messages. `--hover` is behind an outlined button, row or day under a pointer.
+- Bottle green, `--accent`: buttons, links, where you are, the selected day, and the calendar's dots, one for each cook. The one main button per screen is the only solid block of it, darker under a pointer: `--accent-hover`.
+- Three very pale greens: `--accent-soft` is behind what's chosen, like the space menu's current space, and "saved" messages. `--hover` is behind an outlined button, row or day under a pointer. `--no-photo` is behind the drawing on a recipe without a photo.
 - Pale green, `--drawing-fill`: the logo's fill. Tomato, `--logo-lid`: its lid.
 - Butter, `--today`: today, and this month in the calendar's year.
 - Pale butter, `--avatar`: avatars.
@@ -19,7 +19,7 @@ The look is "magazine, refined": white pages, serif titles and one green that me
 ## Fonts
 
 - Andada Pro, `--font-read`, is for what you read: titles, dish names, dates and notes.
-- Hanken Grotesk, `--font-use`, is for what you use: buttons, fields and small print. It's the default, so only what you read names a font.
+- Hanken Grotesk, `--font-use`, is for what you use: buttons, fields and small print. It's the default, so only what you read names a font. Dish names in the computer's month grid use it too: they're 13px, where the serif is harder to read.
 
 ## What bends the grid
 
@@ -45,7 +45,7 @@ A field with an error has a 2px red edge. The selected day has a 2px bottle gree
 2. Every piece has round corners: 24px for plates, 16px for messages, menus and the calendar's month and week, 10px for the months of its year, full pills for buttons and fields. The calendar's selected day is square, like the grid it sits in.
 3. A page under a parent page, such as a recipe under Recipes, starts with a back link to that parent, naming it. A cook opened from the calendar starts with a link back to its day instead. Pages the tab bar or top bar links to, like Recipes, Calendar, Discover and Settings, have none: the bars are always there, and a back link to one fixed page would point the wrong way for someone who came from another.
 4. Changing what a page shows is one button at the top right, level with the back link: a pencil and "Edit". It opens one form with everything you can change there. When that's only your own part, it says so, like "Edit note". With nothing to change, there's no button. Never put one Edit beside another.
-5. Text in fields is at least 16px, so iPhone doesn't zoom. Tap targets are at least 44px. The focus ring stays visible.
+5. Text in fields is at least 16px, so iPhone doesn't zoom. Tap targets are at least 44px. The focus ring stays visible, and is blue (`--focus`) because green already marks buttons and where you are.
 6. A field with an error has `aria-invalid="true"` and an `aria-describedby` that points to its message.
 7. A new part goes on the parts page in the same change.
 8. A page's title is ink, even when it's a link: 25px on a narrow phone, 28px on others and 32px on anything wider. Its buttons go at its right, like "Add recipe" or the calendar's arrows, except Edit (rule 4). On a phone, the calendar's switch and Today go below. On Recipes and Calendar, the space they're narrowed to sits under the title, in green with a chevron, and opens a menu. Someone in one space has no such line.

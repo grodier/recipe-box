@@ -23,7 +23,7 @@ func TestChangingACooksDateMovesItEverywhere(t *testing.T) {
 		t.Errorf("the edit page says %q, want the recipe's name, then your note", text)
 	}
 	if link := logCookLink(t, form); link != "" {
-		t.Errorf("the edit page has a second blue button, to %s, beside Save", link)
+		t.Errorf("the edit page has a second main button, to %s, beside Save", link)
 	}
 	if got := form.formValue(t, "date"); got != "2026-12-14" {
 		t.Errorf("the form opens on %q, want the cook's date", got)

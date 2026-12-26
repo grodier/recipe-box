@@ -17,9 +17,9 @@
 
 {{define "tabbar"}}
   <nav class="tabbar" aria-label="Main">
-    <a href="/recipes"{{with .AriaCurrent "recipes"}} aria-current="{{.}}"{{end}}><span class="tabbar__icon">{{template "icon-recipes"}}</span>Recipes</a>
-    <a href="/calendar"{{with .AriaCurrent "calendar"}} aria-current="{{.}}"{{end}}><span class="tabbar__icon">{{template "icon-calendar"}}</span>Calendar</a>
-    <a href="/discover"{{with .AriaCurrent "discover"}} aria-current="{{.}}"{{end}}><span class="tabbar__icon">{{template "icon-discover"}}</span>Discover</a>
+    <a href="/recipes"{{with .AriaCurrent "recipes"}} aria-current="{{.}}"{{end}}>{{template "icon-recipes"}}Recipes</a>
+    <a href="/calendar"{{with .AriaCurrent "calendar"}} aria-current="{{.}}"{{end}}>{{template "icon-calendar"}}Calendar</a>
+    <a href="/discover"{{with .AriaCurrent "discover"}} aria-current="{{.}}"{{end}}>{{template "icon-discover"}}Discover</a>
   </nav>
 {{end}}
 

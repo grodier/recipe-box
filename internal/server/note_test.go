@@ -55,7 +55,7 @@ func TestACookShowsEachMembersStarsAndNotes(t *testing.T) {
 	form := alex.get(path + "/note")
 	form.wantBars(t, "Recipes", "true", "")
 	if link := logCookLink(t, form); link != "" {
-		t.Errorf("the note page has a second blue button, to %s, beside Save", link)
+		t.Errorf("the note page has a second main button, to %s, beside Save", link)
 	}
 	back, _ := backLink(t, form)
 	if cancel := cancelLink(t, form); back != path || cancel != path {

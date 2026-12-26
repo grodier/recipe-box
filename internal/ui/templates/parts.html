@@ -134,7 +134,7 @@
       <p class="hint">A plain heading above its plate.</p>
       <h3 class="section-label">Notes</h3>
       <div class="plate">
-        <p>Always double the garlic. Thighs, never breasts.</p>
+        <p class="typed">Always double the garlic. Thighs, never breasts.</p>
       </div>
     </section>
 
@@ -251,14 +251,14 @@
           <li>
             <span class="avatar" aria-hidden="true">S</span>
             <span class="visually-hidden">Sam:</span>
-            <span class="stars"><span aria-hidden="true">★★★★★</span><span class="visually-hidden">5 stars</span></span>
-            <span>Best version yet.</span>
+            {{template "stars" 5}}
+            <span class="typed">Best version yet.</span>
           </li>
           <li>
             <span class="avatar" aria-hidden="true">A</span>
             <span class="visually-hidden">Alex:</span>
-            <span class="stars"><span aria-hidden="true">★★★★☆</span><span class="visually-hidden">4 stars</span></span>
-            <span>Too salty.</span>
+            {{template "stars" 4}}
+            <span class="typed">Too salty.</span>
           </li>
         </ul>
       </article>
