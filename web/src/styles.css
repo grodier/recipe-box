@@ -86,7 +86,7 @@ summary:hover > .quiet-link {
   text-decoration-thickness: 2px;
 }
 
-a:hover :is(.rows__name, .cook-row__title, .list__title) {
+a:hover :is(.rows__name, .cook-row__title, .list__title, .year__name) {
   text-decoration: underline;
   text-decoration-thickness: 1px;
 }
@@ -216,7 +216,8 @@ input[type="checkbox"]:checked {
 }
 
 /* Drawn inside: outside, a neighbour would cut the ring. */
-:is(.space-menu a, .day):focus-visible {
+.space-menu a:focus-visible,
+.day:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: -3px;
 }
@@ -1384,7 +1385,12 @@ details:not([open]) > summary .when-open {
 /* Lines the arrow up with the page, not its wider tap area. */
 @media (max-width: 47.9375rem) {
   .calendar-head__arrows {
-    margin-right: -0.75rem;
+    margin-right: -12px;
+  }
+
+  /* Closer in, so the screen's edge doesn't cut the ring. */
+  .calendar-head__arrows a:focus-visible {
+    outline-offset: 0;
   }
 }
 
@@ -1423,11 +1429,8 @@ details:not([open]) > summary .when-open {
 }
 
 .year__month--selected {
+  padding-bottom: 1px; /* Offsets the thicker line, so the name stays level with its neighbours. */
   border-top: 2px solid var(--accent);
-}
-
-.year__month:hover .year__name {
-  text-decoration: underline;
 }
 
 .year__name {
@@ -1484,7 +1487,7 @@ details:not([open]) > summary .when-open {
   height: 100%;
   min-height: 3rem;
   padding: 3px 0 var(--space-xs);
-  font-size: var(--text-title);
+  font-size: 1.0625rem;
   font-weight: 450;
 }
 
@@ -1511,11 +1514,14 @@ details:not([open]) > summary .when-open {
 .day__number {
   display: grid;
   place-items: center;
-  width: min(1.875rem, 100%);
-  aspect-ratio: 1;
   border-radius: var(--radius-round);
   font-family: var(--font-read);
   line-height: 1;
+}
+
+.day .day__number {
+  width: min(1.875rem, 100%);
+  aspect-ratio: 1;
 }
 
 .day--outside .day__number {
@@ -1588,6 +1594,8 @@ details:not([open]) > summary .when-open {
 }
 
 .week-day__date .day__number {
+  min-width: 1.75rem;
+  height: 1.75rem;
   font-size: var(--text-md);
 }
 
@@ -1719,6 +1727,11 @@ details:not([open]) > summary .when-open {
     padding: var(--space-xs) 6px 6px;
   }
 
+  /* Around the cell, so the ring stays clear of today's and the selected day's circles. */
+  .day:focus-visible {
+    outline-offset: 0;
+  }
+
   .day__number {
     align-self: flex-start;
   }
@@ -1727,7 +1740,7 @@ details:not([open]) > summary .when-open {
     justify-items: start;
   }
 
-  /* Keeps the number in line with its dishes. */
+  /* Lines the number up with its dishes, not with the circle around it. */
   .day:is(.day--selected, [aria-current="date"]) .day__number {
     margin-left: -6px;
   }

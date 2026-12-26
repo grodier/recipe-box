@@ -6,7 +6,7 @@ The look is "magazine, refined": white pages, serif titles and one green that me
 
 - White, `--bg`: every page and list.
 - Ink, `--text`: text and the drawings' lines.
-- Grey, `--muted`: small print, the tabs you aren't on, and the calendar's future days and days outside the month.
+- Grey, `--muted`: small print, the tabs you aren't on, the calendar's future days, and days outside its month unless you cooked on them.
 - Bottle green, `--accent`: buttons, links, where you are, the days and months you cooked, and the selected day. A day you cooked also has a dot for each cook on a phone, with a count past three, and its dishes' names on a computer, so colour is never the only sign. The one main button per screen is the only solid block of it besides the selected day's circle, and is darker under a pointer: `--accent-hover`.
 - Three very pale greens: `--accent-soft` is behind what's chosen, like the space menu's current space, and "saved" messages. `--hover` is under a pointer, behind an outlined button other than Delete and behind a link that fills a box, like Edit, the calendar's arrows, a day in the month or a menu's choice. A row, a month in the calendar's year, and the calendar's Month and Week underline their words instead. `--no-photo` is behind the drawing on a recipe without a photo.
 - Pale green, `--drawing-fill`: the fill of the logo and the other drawings.
