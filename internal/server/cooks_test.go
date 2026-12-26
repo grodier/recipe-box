@@ -266,7 +266,7 @@ func TestChangingSpaceShowsItsRecipesBeforeSaving(t *testing.T) {
 	}
 
 	b.post("/cooks/new", with(kept, url.Values{"title": {"Dal"}})).wantAt(t, "/recipes")
-	if rows := listed(t, b.get("/recipes?space="+kitchen)); len(rows) != 2 || !strings.Contains(rows[0], " Dal No link cooked once") {
+	if rows := listed(t, b.get("/recipes?space="+kitchen)); len(rows) != 2 || !strings.Contains(rows[0], " Dal 4 stars No link cooked once") {
 		t.Errorf("Rodier kitchen lists %q, want the new dal, cooked once, first", rows)
 	}
 }
