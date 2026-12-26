@@ -121,6 +121,7 @@ describe("the open space menu", () => {
   const press = (key: string) =>
     document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
   let menu: HTMLDetailsElement;
+  closeMenuFromKeyboard(document);
 
   beforeEach(() => {
     root.innerHTML =
@@ -129,7 +130,6 @@ describe("the open space menu", () => {
       '<a href="/calendar">Today</a>';
     document.body.append(root);
     menu = root.querySelector("details")!;
-    closeMenuFromKeyboard(document);
     at("Personal").focus();
   });
   afterEach(() => root.remove());

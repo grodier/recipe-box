@@ -518,7 +518,7 @@ func TestAYearCountsEachMonthsCooksInEverySpaceYouAreInAndNoOthers(t *testing.T)
 	}
 }
 
-func TestTheYearKeepsTheWeekView(t *testing.T) {
+func TestTheYearGoesBackToTheWeekAndOpensAWholeMonth(t *testing.T) {
 	b := signedUpAt(t, "2026-12-23T12:00:00Z")
 	year := b.get(mainLink(t, b.get("/calendar?day=2026-12-16&view=week"), "14–20 December"))
 	for name, want := range map[string]string{
@@ -526,7 +526,7 @@ func TestTheYearKeepsTheWeekView(t *testing.T) {
 		"Previous year":      "/calendar?day=2026-12-16&view=week&year=2025",
 		"Next year":          "/calendar?day=2026-12-16&view=week&year=2027",
 		"Today":              "/calendar?view=week",
-		"July 2026, 0 cooks": "/calendar?day=2026-07-01&view=week",
+		"July 2026, 0 cooks": "/calendar?day=2026-07-01",
 	} {
 		if got := mainLink(t, year, name); got != want {
 			t.Errorf("%s goes to %q, want %q", name, got, want)
@@ -688,10 +688,10 @@ func TestCalendarAnswersForASpaceYouAreNotInAsRecipesDoes(t *testing.T) {
 	b := signedUpAt(t, "2026-12-23T12:00:00Z")
 	other := signedUp(t, "Sam")
 	theirs := other.saveSpace(t, other.get("/spaces/new"), "Sam's kitchen", false)
-	for _, key := range []string{theirs, "someone"} {
+	for _, key := range []string{theirs, "someone", ""} {
 		recipes, calendar := b.get("/recipes?space="+key), b.get("/calendar?space="+key)
 		if calendar.status != http.StatusNotFound || calendar.status != recipes.status || calendar.body != recipes.body {
-			t.Errorf("for %s the calendar answers %d %q, want Recipes' %d %q", key, calendar.status, calendar.body, recipes.status, recipes.body)
+			t.Errorf("for %q the calendar answers %d %q, want Recipes' %d %q", key, calendar.status, calendar.body, recipes.status, recipes.body)
 		}
 	}
 }

@@ -99,7 +99,7 @@
 {{define "year"}}
   <ul class="plate year">
     {{- range .Year.Months}}
-    <li><a class="year__month{{if .Selected}} year__month--selected{{end}}" href="/calendar?day={{.DayToOpen.Format "2006-01-02"}}{{template "view-and-space" $}}"
+    <li><a class="year__month{{if .Selected}} year__month--selected{{end}}" href="/calendar?day={{.DayToOpen.Format "2006-01-02"}}{{template "space-query" $}}"
       aria-label="{{.DayToOpen.Format "January 2006"}}, {{.CookCount}} cook{{if ne .CookCount 1}}s{{end}}{{if .Selected}}, selected{{end}}"{{if .Current}} aria-current="date"{{end}}>
       <span class="year__name">{{.DayToOpen.Format "Jan"}}</span>
       <span class="year__count">{{or .CookCount "–"}}</span>

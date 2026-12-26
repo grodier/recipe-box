@@ -80,8 +80,8 @@ export function submitOnChange(root: ParentNode): void {
   }
 }
 
-// The space menu opens, and closes on a tap outside, without this. It adds
-// Escape, and closes the menu when the keyboard leaves it for what it covers.
+// Taps open and close the menu without this. The keyboard closes it on leaving,
+// because the open menu covers what comes next.
 export function closeMenuFromKeyboard(doc: Document): void {
   const openMenu = () => doc.querySelector<HTMLDetailsElement>("details[data-menu][open]");
   doc.addEventListener("keydown", (event) => {

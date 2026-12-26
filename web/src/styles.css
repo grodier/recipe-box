@@ -1144,6 +1144,12 @@ main > .filter {
   color: var(--success);
 }
 
+/* High contrast drops the background, and draws this. */
+.filter a[aria-current]:not(:focus-visible) {
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+}
+
 .list {
   margin: 0;
   padding: 0;
@@ -1439,14 +1445,14 @@ details:not([open]) > summary .when-open {
   text-decoration: none;
 }
 
-/* Sits in the padding and adds no width to the line, so it never wraps away from the last word. */
+/* Adds no width to the line, so it never wraps away from the last word. */
 :is(.calendar-head__name, .space-menu summary) .icon {
   display: inline-block;
   margin: -4px -22px -4px 2px;
   vertical-align: middle;
 }
 
-/* Grows the tap area to 44px, upwards, clear of the space below it. */
+/* The tap area grows up only: just below it is the space menu. */
 .calendar-head__name::after {
   content: "";
   position: absolute;
@@ -1463,6 +1469,7 @@ details:not([open]) > summary .when-open {
 
 .space-menu {
   position: relative;
+  overflow-wrap: anywhere;
 }
 
 .space-menu summary {
@@ -1472,21 +1479,21 @@ details:not([open]) > summary .when-open {
   font-family: var(--font-round);
   font-weight: 800;
   line-height: 1.25;
+  text-wrap: balance;
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Grows the tap area to 44px, clear of the name above it. */
 .space-menu summary::after {
   content: "";
   position: absolute;
   inset: calc(-1 * var(--space-xs)) 0 calc(-1 * var(--space-m));
 }
 
-/* The open menu keeps the month's name and fades the page. The fade is part of its button, so a tap anywhere else closes it. */
 .space-menu[open] summary {
   z-index: 1;
 }
 
+/* Part of the summary, so a tap on the faded page closes the menu without a script. */
 .space-menu[open] summary::before {
   content: "";
   position: fixed;
@@ -1497,8 +1504,7 @@ details:not([open]) > summary .when-open {
   cursor: default;
 }
 
-h1:has(~ .space-menu[open]) {
-  position: relative;
+h1:has(~ .space-menu[open]) .calendar-head__name {
   z-index: 2;
 }
 
@@ -1549,7 +1555,6 @@ h1:has(~ .space-menu[open]) {
   padding: 0 var(--space-s);
 }
 
-/* An outline, not a border, so the links inside keep all 44px. */
 .stepper {
   display: flex;
   border-radius: var(--radius-pill);
@@ -1574,6 +1579,12 @@ h1:has(~ .space-menu[open]) {
 
 .stepper a[aria-current] {
   color: var(--success);
+}
+
+@media (min-width: 22.5rem) {
+  .stepper a {
+    padding: 0 var(--space-s);
+  }
 }
 
 .calendar {
@@ -1854,7 +1865,7 @@ h1:has(~ .space-menu[open]) {
     margin-bottom: var(--space-l);
   }
 
-  /* The month's controls end where the month does, and the week's name lines up with them, over the week. */
+  /* Leaves out the week's column and its gap, so the controls end where the month does. */
   .calendar-head:has(+ .calendar) {
     margin-right: calc(21rem + var(--space-xl));
   }

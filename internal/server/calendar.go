@@ -60,8 +60,8 @@ func (s *Server) calendarHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	shown := spaces
-	if key := r.URL.Query().Get("space"); key != "" {
-		page.Space, err = findSpace(spaces, key)
+	if q := r.URL.Query(); q.Has("space") {
+		page.Space, err = findSpace(spaces, q.Get("space"))
 		if err != nil {
 			http.NotFound(w, r)
 			return
