@@ -20,7 +20,7 @@ import (
 
 func logCookLink(t *testing.T, p page) string {
 	t.Helper()
-	link := find(topBar(t, p), func(n *xhtml.Node) bool { return n.Data == "a" && screenReaderText(n) == "Log a cook" })
+	link := find(topBar(t, p), func(n *xhtml.Node) bool { return n.Data == "a" && attr(n, "aria-label") == "Log a cook" })
 	if link == nil {
 		return ""
 	}

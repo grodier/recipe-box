@@ -12,10 +12,10 @@ import (
 
 type calendarPage struct {
 	appPage
-	Spaces []space.Space
-	View   string
-	Month  calendarMonth
-	Year   *calendarYear
+	SpaceMenu []spaceChoice
+	View      string
+	Month     calendarMonth
+	Year      *calendarYear
 }
 
 type calendarMonth struct {
@@ -80,10 +80,10 @@ func (s *Server) calendarHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	calendar := calendarPage{
-		appPage: page,
-		Spaces:  spaces,
-		View:    r.URL.Query().Get("view"),
-		Month:   newCalendarMonth(selected, today, cooksByDay),
+		appPage:   page,
+		SpaceMenu: newSpaceMenu(r.URL, spaces, page.Space),
+		View:      r.URL.Query().Get("view"),
+		Month:     newCalendarMonth(selected, today, cooksByDay),
 	}
 	if year, err := time.Parse("2006", r.URL.Query().Get("year")); err == nil {
 		cooks, err := s.cooks.ListForDays(r.Context(), spaceIDs(shown), year, year.AddDate(1, 0, -1))

@@ -6,7 +6,9 @@
 <body class="page--app">
   {{template "topbar" .}}
   <main>
-    <h1>Settings</h1>
+    <div class="page-head">
+      <h1>Settings</h1>
+    </div>
     {{template "account" .Account}}
     {{template "your-spaces" .Spaces}}
     <form class="settings__logout" action="/logout" method="post">

@@ -159,25 +159,23 @@ func TestCalendarOpensOnToday(t *testing.T) {
 	newBrowser(t, "").get("/calendar").wantAt(t, "/login")
 }
 
-func TestTheCalendarsControlsMarkTheViewAndTodayWhenTheyAreOnScreen(t *testing.T) {
+func TestTheCalendarsSwitchMarksTheViewOnScreen(t *testing.T) {
 	b := signedUpAt(t, "2026-12-23T12:00:00Z")
 	for address, want := range map[string][]string{
-		"/calendar":                          {"Month page", "Today date"},
-		"/calendar?view=week":                {"Week page", "Today date"},
-		"/calendar?day=2026-12-22":           {"Month page"},
-		"/calendar?day=2026-12-22&view=week": {"Week page"},
-		"/calendar?year=2026":                nil,
-		"/calendar?view=week&year=2026":      nil,
+		"/calendar":                     {"Month page"},
+		"/calendar?view=week":           {"Week page"},
+		"/calendar?year=2026":           nil,
+		"/calendar?view=week&year=2026": nil,
 	} {
 		var marked []string
 		for _, a := range findAll(find(b.get(address).doc(t), tag("main")), tag("a")) {
 			name := screenReaderText(a)
-			if slices.Contains([]string{"Month", "Week", "Today"}, name) && has(a, "aria-current") {
+			if slices.Contains([]string{"Month", "Week"}, name) && has(a, "aria-current") {
 				marked = append(marked, name+" "+attr(a, "aria-current"))
 			}
 		}
-		if got := slices.Compact(marked); !slices.Equal(got, want) {
-			t.Errorf("%s marks %q, want %q", address, got, want)
+		if !slices.Equal(marked, want) {
+			t.Errorf("%s marks %q, want %q", address, marked, want)
 		}
 	}
 }
@@ -651,12 +649,13 @@ func TestTheSpaceMenuStaysOnTheSameDayViewAndYear(t *testing.T) {
 	for _, address := range []string{
 		"/calendar?day=2026-12-14",
 		"/calendar?day=2026-12-14&view=week",
+		"/calendar?day=2026-12-14&year=2025",
 		"/calendar?day=2026-12-14&view=week&year=2025",
 	} {
 		choices := []struct{ name, address string }{
 			{"All spaces", address},
-			{"Personal", address + "&space=self"},
-			{"Rodier kitchen", address + "&space=" + kitchen},
+			{"Personal", strings.Replace(address, "2026-12-14", "2026-12-14&space=self", 1)},
+			{"Rodier kitchen", strings.Replace(address, "2026-12-14", "2026-12-14&space="+kitchen, 1)},
 		}
 		for _, picked := range choices {
 			var want []string

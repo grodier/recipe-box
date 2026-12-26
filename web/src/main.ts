@@ -80,7 +80,6 @@ export function submitOnChange(root: ParentNode): void {
   }
 }
 
-// Why: the open menu covers the links after it, where Tab would go unseen.
 export function closeMenuFromKeyboard(doc: Document): void {
   const openMenu = () => doc.querySelector<HTMLDetailsElement>("details[data-menu][open]");
   doc.addEventListener("keydown", (event) => {
@@ -89,6 +88,7 @@ export function closeMenuFromKeyboard(doc: Document): void {
     menu.open = false;
     menu.querySelector("summary")!.focus();
   });
+  // Why: the open menu covers the links after it, where Tab would go unseen.
   doc.addEventListener("focusin", (event) => {
     const menu = openMenu();
     if (menu && !menu.contains(event.target as Node)) menu.open = false;

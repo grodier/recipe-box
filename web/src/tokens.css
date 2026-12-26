@@ -47,7 +47,7 @@
   --danger: #9e2f1d; /* Enamel red: errors and delete */
   --danger-soft: #f6ddd5;
   --print: #fffefa; /* the white edge of a photo */
-  --line: #e6dccb; /* dashed divider inside a plate */
+  --line: #e6dccb;
   --field: #fffefa;
   --focus: #1f63c4;
   --fleck-dark: rgb(31 39 49 / 0.3);
@@ -80,12 +80,16 @@
   --edge: 1px solid var(--muted); /* What you tap or type in */
   --edge-strong: 1px solid var(--border); /* The blue button and avatars */
   --edge-soft: 1px solid #d8c9ab; /* Bars, messages, chips and photos */
+  --divider: 2px dashed var(--line); /* Between the rows of a plate or list */
+  --hairline: 1px solid var(--line); /* Between the calendar's days, and the cooks in its week */
   --radius-plate: 1.5rem;
   --radius-photo: 1rem;
   --radius-small: 0.625rem;
   --radius-tiny: 0.375rem;
   --radius-pill: 999px;
   --tap: 44px;
+  --chevron-room: 22px; /* A 20px chevron and the 2px before it */
+  --tabbar-room: calc(5.5rem + env(safe-area-inset-bottom));
   --measure: 40rem;
   --gutter: var(--space-l);
 

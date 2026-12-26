@@ -145,7 +145,7 @@ func (p page) wantAccount(t *testing.T, name string) {
 	if link == nil {
 		t.Fatalf("%s's top bar has no link to /settings:\n%s", p.path, p.body)
 	}
-	if got, want := screenReaderText(link), name+": spaces and settings"; got != want {
+	if got, want := attr(link, "aria-label"), name+": spaces and settings"; got != want {
 		t.Errorf("top bar's settings link says %q, want %q", got, want)
 	}
 }

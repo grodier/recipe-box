@@ -19,8 +19,9 @@ import (
 
 type recipesPage struct {
 	appPage
-	Spaces  []space.Space
-	Recipes []recipeRow
+	Spaces    []space.Space
+	SpaceMenu []spaceChoice
+	Recipes   []recipeRow
 }
 
 func (p recipesPage) OnlyYouCanSee() bool {
@@ -57,9 +58,10 @@ func (s *Server) recipesHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.render(w, r, http.StatusOK, "recipes.html", recipesPage{
-		appPage: page,
-		Spaces:  spaces,
-		Recipes: recipeRows(recipes, shown, s.now().UTC()),
+		appPage:   page,
+		Spaces:    spaces,
+		SpaceMenu: newSpaceMenu(r.URL, spaces, page.Space),
+		Recipes:   recipeRows(recipes, shown, s.now().UTC()),
 	})
 }
 

@@ -18,7 +18,7 @@ func TestTopBarAndSettings(t *testing.T) {
 	p.wantAt(t, "/recipes")
 
 	bar := topBar(t, p)
-	if brand := find(bar, linkTo("/recipes")); brand == nil || screenReaderText(brand) != "Recipe box" {
+	if brand := find(bar, linkTo("/recipes")); brand == nil || attr(brand, "aria-label") != "Recipe box" {
 		t.Errorf("top bar has no Recipe box link to Recipes:\n%s", p.body)
 	}
 	if strings.Contains(textOf(bar), "Personal") {

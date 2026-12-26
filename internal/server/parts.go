@@ -39,9 +39,11 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 		{Key: space.PersonalKey, Kind: space.Personal, Name: space.PersonalName},
 		{Key: "3jzfcijpj2z2a", Kind: space.Shared, Name: "Rodier kitchen", Default: true},
 	}
+	menu := newSpaceMenu(r.URL, spaces, space.Space{})
 	s.render(w, r, http.StatusOK, "parts.html", struct {
 		RecipesPage, SettingsPage                    appPage
 		Spaces                                       []space.Space
+		SpaceMenu                                    []spaceChoice
 		LinkError                                    string
 		CookForm                                     cookForm
 		CookPage, ClubCookPage                       cookPage
@@ -52,6 +54,7 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 		RecipesPage:  appPage{Account: sam, nav: pageAt(navRecipes)},
 		SettingsPage: appPage{Account: sam, nav: pageAt(navSettings)},
 		Spaces:       spaces,
+		SpaceMenu:    menu,
 		LinkError:    "That isn't a web address. Paste the link to the recipe.",
 		CookForm:     cookForm{Date: "2026-12-14", Stars: 4},
 		CookPage: cookPage{
@@ -67,8 +70,8 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 			{Path: "/dev/parts", Date: "2 March", Reactions: clubReactions},
 			{Path: "/dev/parts", Date: "24 February"},
 		},
-		MonthPage: calendarPage{appPage: appPage{Address: "/dev/parts"}, Spaces: spaces, Month: newCalendarMonth(today.AddDate(0, 0, -2), today, cooks)},
-		WeekPage:  calendarPage{appPage: appPage{Address: "/dev/parts"}, Spaces: spaces, View: "week", Month: newCalendarMonth(today, today, cooks)},
+		MonthPage: calendarPage{appPage: appPage{Address: "/dev/parts"}, SpaceMenu: menu, Month: newCalendarMonth(today.AddDate(0, 0, -2), today, cooks)},
+		WeekPage:  calendarPage{appPage: appPage{Address: "/dev/parts"}, SpaceMenu: menu, View: "week", Month: newCalendarMonth(today, today, cooks)},
 		YearPage: calendarPage{
 			Month: newCalendarMonth(february, today, nil),
 			Year:  newCalendarYear(january, february, today, []cook.Cook{{Date: february}, {Date: today}, {Date: today}}),

@@ -27,6 +27,16 @@ const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Pag
   { name: "invite-only", status: 403, loggedIn: false, open: (page) => signUp(page, "outsider@example.com") },
   { name: "parts", status: 200, loggedIn: false, open: (page) => page.goto("/dev/parts") },
   { name: "recipes", status: 200, loggedIn: true, open: (page) => page.goto("/recipes") },
+  {
+    name: "recipes-space-menu",
+    status: 200,
+    loggedIn: true,
+    open: async (page) => {
+      const opened = await page.goto("/recipes");
+      await page.locator("summary").click();
+      return opened;
+    },
+  },
   { name: "add-recipe", status: 200, loggedIn: true, open: (page) => page.goto("/recipes/new") },
   {
     name: "add-recipe-error",
