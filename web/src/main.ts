@@ -77,6 +77,8 @@ export function showDayInWords(root: ParentNode, now: () => Date): void {
 export function submitOnChange(root: ParentNode): void {
   for (const el of root.querySelectorAll<HTMLSelectElement>("select[data-submit-on-change]")) {
     el.addEventListener("change", () => el.form?.requestSubmit());
+    // Why: after Back, a menu that filters the page still shows the choice that left it.
+    if (el.form?.method === "get") addEventListener("pageshow", () => el.form?.reset());
   }
 }
 

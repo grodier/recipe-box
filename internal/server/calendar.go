@@ -12,9 +12,10 @@ import (
 
 type calendarPage struct {
 	appPage
-	View  string
-	Month calendarMonth
-	Year  *calendarYear
+	Spaces []space.Space
+	View   string
+	Month  calendarMonth
+	Year   *calendarYear
 }
 
 type calendarMonth struct {
@@ -58,24 +59,34 @@ func (s *Server) calendarHandler(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
+	shown := spaces
+	if key := r.URL.Query().Get("space"); key != "" {
+		page.Space, err = findSpace(spaces, key)
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		shown = []space.Space{page.Space}
+	}
 	today := s.today(r)
 	selected, err := time.Parse(time.DateOnly, r.URL.Query().Get("day"))
 	if err != nil {
 		selected = today
 	}
 	first, last := wholeWeeksOfMonth(selected)
-	cooksByDay, err := s.calendarCooksByDay(r.Context(), spaces, first, last, page.Address)
+	cooksByDay, err := s.calendarCooksByDay(r.Context(), shown, first, last, page.Address)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
 	calendar := calendarPage{
 		appPage: page,
+		Spaces:  spaces,
 		View:    r.URL.Query().Get("view"),
 		Month:   newCalendarMonth(selected, today, cooksByDay),
 	}
 	if year, err := time.Parse("2006", r.URL.Query().Get("year")); err == nil {
-		cooks, err := s.cooks.ListForDays(r.Context(), spaceIDs(spaces), year, year.AddDate(1, 0, -1))
+		cooks, err := s.cooks.ListForDays(r.Context(), spaceIDs(shown), year, year.AddDate(1, 0, -1))
 		if err != nil {
 			s.serverError(w, r, err)
 			return

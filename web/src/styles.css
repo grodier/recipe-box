@@ -1472,10 +1472,44 @@ details:not([open]) > summary .when-open {
   gap: var(--space-xs);
 }
 
-.calendar-head__today {
-  grid-column: 2;
-  justify-self: end;
+.calendar-head__tools {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-s);
+}
+
+.calendar-head__tools .btn,
+.calendar-head__tools .filter a {
   padding: 0 var(--space-m);
+}
+
+.calendar-head__tools .filter {
+  margin-right: auto;
+}
+
+.space-menu {
+  display: flex;
+  flex: 1 1 6rem;
+  gap: var(--space-s);
+  max-width: 10rem;
+}
+
+.space-menu select {
+  padding: 0 1.75rem 0 var(--space-m);
+  background-position: right 0.625rem center;
+  font-family: var(--font-round);
+  font-weight: 800;
+  text-overflow: ellipsis;
+}
+
+/* Makes room for the button that applies the menu. */
+@media (scripting: none) {
+  .space-menu {
+    flex-basis: 14rem;
+    max-width: 14rem;
+  }
 }
 
 .calendar {
@@ -1757,8 +1791,11 @@ details:not([open]) > summary .when-open {
     font-size: var(--text-2xl);
   }
 
-  .calendar-head__today {
+  .calendar-head__tools {
     grid-column: 3;
+  }
+
+  .calendar-head__tools .btn {
     padding: 0 var(--space-l);
   }
 

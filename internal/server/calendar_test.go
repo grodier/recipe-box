@@ -73,7 +73,7 @@ func TestCalendarShowsTheCooksOfEverySpaceYouAreInAndNoOthers(t *testing.T) {
 		t.Errorf("14 December lists %q, want, in the order logged, %q", rows, want)
 	}
 	from := "?from=%2Fcalendar%3Fday%3D2026-12-14"
-	if want := []string{soup + from, dal + from, "/cooks/new?date=2026-12-14&from=/calendar?day=2026-12-14"}; !slices.Equal(links, want) {
+	if want := []string{soup + from, dal + from, "/cooks/new?date=2026-12-14&from=%2fcalendar%3fday%3d2026-12-14"}; !slices.Equal(links, want) {
 		t.Errorf("14 December links to %q, want %q", links, want)
 	}
 	var cooked []string
@@ -549,5 +549,137 @@ func TestLogACookFromTheYearGoesBackToTheYearOrTheCooksDay(t *testing.T) {
 	}
 	if _, to := b.unfollowed(http.MethodPost, "/cooks/new", with(form.filled(t), url.Values{"title": {"Dal"}, "date": {"2025-07-14"}})); to != "/calendar?day=2025-07-14" {
 		t.Errorf("Save goes to %q, want the cook's day", to)
+	}
+}
+
+func calendarWithTwoSpaces(t *testing.T) (b *browser, kitchen string) {
+	t.Helper()
+	b = signedUpAt(t, "2026-12-23T12:00:00Z")
+	kitchen = b.saveSpace(t, b.get("/spaces/new"), "Rodier kitchen", false)
+	for _, c := range []struct{ space, title, date string }{
+		{"self", "Dal", "2026-12-14"},
+		{kitchen, "Soup", "2026-12-14"},
+		{kitchen, "Pancakes", "2026-12-15"},
+	} {
+		b.logCook(t, b.postRecipe(t, c.space, c.title, ""), url.Values{"date": {c.date}})
+	}
+	return b, kitchen
+}
+
+func TestCalendarNarrowedToOneSpaceShowsOnlyItsCooks(t *testing.T) {
+	b, kitchen := calendarWithTwoSpaces(t)
+	for _, tt := range []struct{ space, dish, monday, tuesday, december string }{
+		{"self", "Dal", "1 cook", "0 cooks", "1 cook"},
+		{kitchen, "Soup", "1 cook", "1 cook", "2 cooks"},
+	} {
+		address := "/calendar?day=2026-12-14&space=" + tt.space
+		p := b.get(address)
+		rows, _ := listedOn(t, p, "Monday 14 December")
+		if len(rows) != 2 || !strings.HasPrefix(rows[0], tt.dish) {
+			t.Errorf("%s lists %q, want only %s and the link to log", address, rows, tt.dish)
+		}
+		mainLink(t, p, "Monday 14 December, "+tt.monday+", selected")
+		mainLink(t, p, "Tuesday 15 December, "+tt.tuesday)
+		mainLink(t, b.get(address+"&year=2026"), "December 2026, "+tt.december+", selected")
+	}
+}
+
+func TestEveryLinkOnANarrowedCalendarKeepsItsSpace(t *testing.T) {
+	b, _ := calendarWithTwoSpaces(t)
+	for _, address := range []string{
+		"/calendar?space=self",
+		"/calendar?day=2026-12-14&space=self",
+		"/calendar?day=2026-12-14&space=self&view=week",
+		"/calendar?day=2026-12-14&space=self&year=2026",
+		"/calendar?day=2026-12-14&space=self&view=week&year=2025",
+	} {
+		p := b.get(address)
+		links := findAll(find(p.doc(t), tag("main")), tag("a"))
+		for _, a := range append(links, find(topBar(t, p), func(n *xhtml.Node) bool { return screenReaderText(n) == "Log a cook" })) {
+			link, err := url.Parse(attr(a, "href"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if from := link.Query().Get("from"); from != "" {
+				link, err = url.Parse(from)
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			if link.Path != "/calendar" || link.Query().Get("space") != "self" {
+				t.Errorf("on %s, %q goes to %q, which loses the space", address, screenReaderText(a), attr(a, "href"))
+			}
+		}
+	}
+}
+
+func TestTheSpaceMenuStaysOnTheSameDayAndView(t *testing.T) {
+	b, kitchen := calendarWithTwoSpaces(t)
+	for _, address := range []string{
+		"/calendar?day=2026-12-14",
+		"/calendar?day=2026-12-14&view=week",
+		"/calendar?day=2026-12-14&view=week&year=2025",
+	} {
+		for _, tt := range []struct{ from, pick string }{{"", kitchen}, {"&space=self", kitchen}, {"&space=" + kitchen, ""}} {
+			p := b.get(address + tt.from)
+			if got, want := menu(t, p, "space"), []string{"All spaces", "Personal", "Rodier kitchen"}; !slices.Equal(got, want) {
+				t.Fatalf("%s offers the spaces %q, want %q", p.path, got, want)
+			}
+			picked := with(p.filled(t), url.Values{"space": {tt.pick}})
+			want, _ := url.ParseQuery(strings.TrimPrefix(address, "/calendar?"))
+			want.Set("space", tt.pick)
+			if picked.Encode() != want.Encode() {
+				t.Errorf("on %s%s, picking %q asks for %q, want %q", address, tt.from, tt.pick, picked.Encode(), want.Encode())
+			}
+			if got := b.get("/calendar?" + picked.Encode()).filled(t).Get("space"); got != tt.pick {
+				t.Errorf("after picking %q the menu shows %q", tt.pick, got)
+			}
+		}
+	}
+
+	all := b.get("/calendar?day=2026-12-14&space=")
+	if rows, _ := listedOn(t, all, "Monday 14 December"); len(rows) != 3 {
+		t.Errorf("All spaces lists %q, want both spaces' cooks", rows)
+	}
+	if got := b.get(mainLink(t, all, "Log a cook on this day")).filled(t); got.Get("space") != "self" || got.Get("from") == "/recipes" {
+		t.Errorf("from All spaces, Log a cook starts on %q and goes back to %q, want the default space and the calendar", got.Get("space"), got.Get("from"))
+	}
+}
+
+func TestTheCalendarHasNoSpaceMenuWhenYouAreOnlyInPersonal(t *testing.T) {
+	b := signedUpAt(t, "2026-12-23T12:00:00Z")
+	if got := menu(t, b.get("/calendar"), "space"); got != nil {
+		t.Errorf("the calendar offers %q with only Personal to pick", got)
+	}
+}
+
+func TestCalendarAnswersForASpaceYouAreNotInAsRecipesDoes(t *testing.T) {
+	b := signedUpAt(t, "2026-12-23T12:00:00Z")
+	other := signedUp(t, "Sam")
+	theirs := other.saveSpace(t, other.get("/spaces/new"), "Sam's kitchen", false)
+	for _, key := range []string{theirs, "someone"} {
+		recipes, calendar := b.get("/recipes?space="+key), b.get("/calendar?space="+key)
+		if calendar.status != http.StatusNotFound || calendar.status != recipes.status || calendar.body != recipes.body {
+			t.Errorf("for %s the calendar answers %d %q, want Recipes' %d %q", key, calendar.status, calendar.body, recipes.status, recipes.body)
+		}
+	}
+}
+
+func TestLogACookFromANarrowedCalendarStartsOnItsSpace(t *testing.T) {
+	b, kitchen := calendarWithTwoSpaces(t)
+	calendar := "/calendar?day=2026-12-14&space=" + kitchen
+	p := b.get(calendar)
+	for name, form := range map[string]page{
+		"the top bar":              b.openLogCook(t, calendar),
+		"the selected day":         b.get(mainLink(t, p, "Log a cook on this day")),
+		"a day of the week's list": b.get(mainLink(t, p, "Log another cook on Tuesday 15 December")),
+	} {
+		values := form.filled(t)
+		if got := values.Get("space"); got != kitchen {
+			t.Errorf("from %s, the form starts on %q, want the kitchen", name, got)
+		}
+		if got := cancelLink(t, form); got != calendar {
+			t.Errorf("from %s, Cancel goes to %q, want %q", name, got, calendar)
+		}
 	}
 }

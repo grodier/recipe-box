@@ -113,3 +113,17 @@ test("submitOnChange submits the form when the marked menu changes", () => {
   space.dispatchEvent(new Event("change"));
   expect(submit).toHaveBeenCalledOnce();
 });
+
+test("a menu that filters the page shows the page's own choice again after Back", () => {
+  const root = document.createElement("div");
+  root.innerHTML =
+    '<form method="get"><select data-submit-on-change><option>All spaces</option><option>Personal</option></select></form>' +
+    '<form method="post"><select data-submit-on-change><option>Personal</option><option>Kitchen</option></select></form>';
+  submitOnChange(root);
+  const [filter, field] = root.querySelectorAll("select");
+  filter.value = "Personal";
+  field.value = "Kitchen";
+  dispatchEvent(new Event("pageshow"));
+  expect(filter.value).toBe("All spaces");
+  expect(field.value).toBe("Kitchen");
+});

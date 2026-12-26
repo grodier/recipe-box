@@ -54,7 +54,9 @@ func fromCalendar(from string, spaces []space.Space) (fromPage, bool) {
 				return fromPage{}, false
 			}
 		case "space":
-			page.space, err = findSpace(spaces, value)
+			if value != "" {
+				page.space, err = findSpace(spaces, value)
+			}
 		default:
 			return fromPage{}, false
 		}

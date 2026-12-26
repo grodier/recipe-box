@@ -35,6 +35,10 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 		"2026-03-14": {noodles, chicken, noodles, chicken},
 	})
 	january, february := time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC), time.Date(2026, time.February, 14, 0, 0, 0, 0, time.UTC)
+	spaces := []space.Space{
+		{Key: space.PersonalKey, Kind: space.Personal, Name: space.PersonalName},
+		{Key: "3jzfcijpj2z2a", Kind: space.Shared, Name: "Rodier kitchen", Default: true},
+	}
 	s.render(w, r, http.StatusOK, "parts.html", struct {
 		RecipesPage, SettingsPage appPage
 		Spaces                    []space.Space
@@ -43,17 +47,14 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 		CookPage, ClubCookPage    cookPage
 		CookRows                  []cookRow
 		Calendar, YearPage        calendarPage
-		FutureDay                 calendarDay
+		FutureDay                 calendarPage
 		Photos                    []template.URL
 	}{
 		RecipesPage:  appPage{Account: sam, nav: pageAt(navRecipes)},
 		SettingsPage: appPage{Account: sam, nav: pageAt(navSettings)},
-		Spaces: []space.Space{
-			{Key: space.PersonalKey, Kind: space.Personal, Name: space.PersonalName},
-			{Key: "3jzfcijpj2z2a", Kind: space.Shared, Name: "Rodier kitchen", Default: true},
-		},
-		LinkError: "That isn't a web address. Paste the link to the recipe.",
-		CookForm:  cookForm{Date: "2026-12-14", Stars: 4},
+		Spaces:       spaces,
+		LinkError:    "That isn't a web address. Paste the link to the recipe.",
+		CookForm:     cookForm{Date: "2026-12-14", Stars: 4},
 		CookPage: cookPage{
 			appPage:   appPage{Account: sam},
 			Reactions: kitchenReactions,
@@ -67,12 +68,12 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 			{Path: "/dev/parts", Date: "2 March", Reactions: clubReactions},
 			{Path: "/dev/parts", Date: "24 February"},
 		},
-		Calendar: calendarPage{appPage: appPage{Address: "/dev/parts"}, View: "week", Month: month},
+		Calendar: calendarPage{appPage: appPage{Address: "/dev/parts"}, Spaces: spaces, View: "week", Month: month},
 		YearPage: calendarPage{
 			Month: newCalendarMonth(february, today, nil),
 			Year:  newCalendarYear(january, february, today, []cook.Cook{{Date: february}, {Date: today}, {Date: today}}),
 		},
-		FutureDay: calendarDay{Date: today.AddDate(0, 0, 1), Future: true},
+		FutureDay: calendarPage{Month: newCalendarMonth(today.AddDate(0, 0, 1), today, nil)},
 		// Why: drawn inline, so no sample image ships with the app.
 		Photos: []template.URL{
 			"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Crect width='400' height='300' fill='%23c8553d'/%3E%3Ccircle cx='200' cy='150' r='110' fill='%23f2d0a4'/%3E%3Ccircle cx='200' cy='150' r='85' fill='none' stroke='%23c8553d' stroke-opacity='.25' stroke-width='3'/%3E%3Ccircle cx='167' cy='182' r='20' fill='%23588b8b' opacity='.85'/%3E%3Ccircle cx='182' cy='125' r='33' fill='%23588b8b' opacity='.85'/%3E%3Ccircle cx='247' cy='167' r='33' fill='%23588b8b' opacity='.85'/%3E%3Ccircle cx='233' cy='158' r='24' fill='%23588b8b' opacity='.85'/%3E%3Ccircle cx='162' cy='172' r='18' fill='%23588b8b' opacity='.85'/%3E%3C/svg%3E",

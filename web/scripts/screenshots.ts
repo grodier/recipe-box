@@ -132,6 +132,17 @@ const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Pag
     open: (page) => page.goto("/calendar?day=2026-12-16&view=week"),
   },
   {
+    name: "calendar-one-space",
+    status: 200,
+    loggedIn: true,
+    open: async (page) => {
+      await page.goto("/calendar?day=2026-12-14");
+      await page.getByRole("combobox", { name: "Space" }).selectOption("Rodier kitchen");
+      await page.waitForURL("**/calendar?*space=*");
+      await page.waitForLoadState("load");
+    },
+  },
+  {
     name: "calendar-year",
     status: 200,
     loggedIn: true,
