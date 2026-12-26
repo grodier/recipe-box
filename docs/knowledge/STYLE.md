@@ -19,7 +19,7 @@ The look is "magazine, refined": white pages, serif titles and one green that me
 ## Fonts
 
 - Andada Pro, `--font-read`, is for what you read: titles, dish names, dates and notes.
-- Hanken Grotesk, `--font-use`, is for what you use: buttons, fields and small print. It's the default, so only what you read names a font. Dish names use it too in bylines and back links, which are small print and buttons, and in the computer's month grid, where they're 13px and the serif is harder to read.
+- Hanken Grotesk, `--font-use`, is for what you use: buttons, fields and small print. It's the default, so only what you read names a font. Dish names use it too in bylines and back links, which are small print and buttons, and in the computer's month grid, where they're 13px and the serif is harder to read. A date uses it when it's small print, like "Cooked 14 December" above the notes on a recipe's page.
 
 ## Drawings
 

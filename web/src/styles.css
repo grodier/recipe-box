@@ -251,7 +251,7 @@ input[type="checkbox"]:checked {
   font-size: var(--text-md);
 }
 
-:is(.back__name, .cook-row__note-text, .cook-row__by, .list__source, .list__cooks, .list__spaces) {
+:is(.back__name, .recipe-cook__by, .list__source, .list__cooks, .list__spaces) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -415,12 +415,6 @@ input[type="checkbox"]:checked {
 
 .page--app > .alert {
   margin: var(--space-l) max(var(--gutter), calc((100% - var(--measure)) / 2 + var(--gutter))) 0;
-}
-
-.typed {
-  font-family: var(--font-read);
-  overflow-wrap: anywhere;
-  white-space: pre-line;
 }
 
 .stack,
@@ -998,8 +992,7 @@ fieldset.field {
   font-family: var(--font-read);
 }
 
-.cook-row__meta,
-.cook-row__note {
+.cook-row__meta {
   color: var(--muted);
   font-size: var(--text-sm);
   font-weight: 400;
@@ -1009,17 +1002,44 @@ fieldset.field {
   margin-right: var(--space-xs);
 }
 
-.cook-row__note {
+.recipe-cook {
   display: flex;
-  gap: var(--space-s);
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-xs) 0.875rem;
+  min-width: 0;
+  padding: var(--space-xs) 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 400;
 }
 
-.cook-row__note-text {
+.recipe-cook__note {
+  display: flex;
+  flex: 0 0 100%;
+  align-items: baseline;
+  gap: var(--space-s);
+  min-width: 0;
+}
+
+.recipe-cook__note + .recipe-cook__note {
+  margin-top: var(--space-xs);
+}
+
+.recipe-cook__note-text {
+  display: -webkit-box;
+  overflow: hidden;
   color: var(--text);
   font-family: var(--font-read);
+  font-size: 1.0625rem;
+  font-weight: 450;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
 }
 
-.cook-row__by {
+.recipe-cook__by {
   flex: none;
   max-width: 40%;
 }
@@ -1320,11 +1340,18 @@ details:not([open]) > summary .when-open {
   border-top: var(--hairline);
 }
 
-.notes p {
-  margin: 0;
+.notes__text {
+  margin: 0 0 0.375rem;
+  font-family: var(--font-read);
+  font-size: 1.1875rem;
+  font-weight: 450;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
 }
 
 .notes__by {
+  margin: 0;
   color: var(--muted);
   font-size: var(--text-sm);
   overflow-wrap: anywhere;
