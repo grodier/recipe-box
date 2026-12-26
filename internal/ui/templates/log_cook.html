@@ -6,9 +6,9 @@
 <body class="page--app">
   {{template "topbar" .}}
   <main>
-    <p><a class="back" href="{{.From.Path}}"><span class="back__name">{{.From.Name}}</span></a></p>
+    <p class="back-row"><a class="back" href="{{.From.Path}}"><span class="back__name">{{.From.Name}}</span></a></p>
     <h1>Log a cook</h1>
-    <form class="plate form" action="/cooks/new" method="post" novalidate>
+    <form class="form" action="/cooks/new" method="post" novalidate>
       {{range .Form.NonFieldErrors}}
       <p class="alert alert--error" role="alert">{{.}}</p>
       {{end}}

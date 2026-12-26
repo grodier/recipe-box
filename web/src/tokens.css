@@ -1,4 +1,4 @@
-/* The only file that writes raw colours and tilts; web/tokens_test.go
+/* The only file that writes raw colours; web/tokens_test.go
    holds every other stylesheet to that. Tokens are named by job, so dark mode
    can later swap values without renaming. Light only for now. */
 
@@ -44,6 +44,7 @@
   --focus: #1d5fa8;
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%232f6350' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --back-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='12' viewBox='0 0 8 12'%3E%3Cpath d='M6.5 1.5l-5 4.5 5 4.5' fill='none' stroke='%232f6350' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --row-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='12' viewBox='0 0 8 12'%3E%3Cpath d='M1.5 1.5l5 4.5-5 4.5' fill='none' stroke='%2384908a' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='12' viewBox='0 0 14 12'%3E%3Cpath d='M1.5 6.5l3.5 3.5 7.5-8' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 
   --font-read: "Andada Pro Variable", Georgia, serif;
@@ -69,21 +70,13 @@
 
   --edge-button: 1px solid #789a8d;
   --edge-field: 1px solid var(--line-strong);
-  --divider: 2px dashed var(--line); /* Between the rows of a plate or list */
   --hairline: 1px solid var(--line);
-  --radius-plate: 1.5rem;
-  --radius-photo: 1rem;
-  --radius-small: 0.625rem;
-  --radius-tiny: 0.375rem;
-  --radius-pill: 999px;
+  --radius: 6px;
+  --radius-small: 4px;
+  --radius-round: 999px;
   --tap: 44px;
   --chevron-room: 22px; /* A 20px chevron and the 2px before it */
-  --tabbar-room: calc(5.5rem + env(safe-area-inset-bottom));
+  --tabbar-room: calc(5rem + env(safe-area-inset-bottom));
   --measure: 40rem;
   --gutter: var(--space-l);
-
-  --tilt-1: -1.5deg;
-  --tilt-2: 0.75deg;
-  --tilt-3: -0.75deg;
-  --tilt-4: 1.5deg;
 }

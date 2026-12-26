@@ -1,5 +1,5 @@
 {{define "cook-rows"}}
-  <ul class="plate rows">
+  <ul class="rows">
     {{- range .}}
     <li><a href="{{.Path}}">
       <span class="cook-row">
@@ -13,7 +13,6 @@
         <span class="cook-row__note"><span class="cook-row__note-text">{{.Note}}</span> <span class="cook-row__by">{{.AuthorName}}</span></span>
         {{- end}}
       </span>
-      <span class="rows__chev" aria-hidden="true">›</span>
     </a></li>
     {{- end}}
   </ul>

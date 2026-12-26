@@ -1,6 +1,6 @@
 # Style
 
-The look is "magazine, refined": white pages, serif titles and one green that means "tap" (#151). It will change as features show what works. Every part is on the parts page, `/dev/parts`, which runs only in development. Every colour and tilt is a named token in `web/src/tokens.css`. `make check` fails when any other stylesheet writes a raw colour, a `box-shadow`, or an angle that isn't a `--tilt-` token, and when any stylesheet has a dark-mode rule.
+The look is "magazine, refined": white pages, serif titles and one green that means "tap" (#151). It will change as features show what works. Every part is on the parts page, `/dev/parts`, which runs only in development. Every colour is a named token in `web/src/tokens.css`. `make check` fails when any other stylesheet writes a raw colour, and when any stylesheet has a `box-shadow`, a rotation or a dark-mode rule.
 
 ## Colour jobs
 
@@ -8,13 +8,13 @@ The look is "magazine, refined": white pages, serif titles and one green that me
 - Ink, `--text`: text and the drawings' lines.
 - Grey, `--muted`: small print and the tabs you aren't on.
 - Bottle green, `--accent`: buttons, links, where you are, the selected day, and the calendar's dots, one for each cook. The one main button per screen is the only solid block of it, darker under a pointer: `--accent-hover`.
-- Three very pale greens: `--accent-soft` is behind what's chosen, like the space menu's current space, and "saved" messages. `--hover` is behind an outlined button other than Delete, a row or a day under a pointer. `--no-photo` is behind the drawing on a recipe without a photo.
+- Three very pale greens: `--accent-soft` is behind what's chosen, like the space menu's current space, and "saved" messages. `--hover` is under a pointer, behind an outlined button other than Delete and behind a link that fills a box, like Edit, a day in the month or a menu's choice. A row underlines its name instead. `--no-photo` is behind the drawing on a recipe without a photo.
 - Pale green, `--drawing-fill`: the fill of the logo and the other drawings.
 - Butter, `--today`: today, and this month in the calendar's year.
 - Pale butter, `--avatar`: avatars.
 - Gold, `--star`, edged in `--star-edge`: stars. A star not given is a grey outline, `--line-strong`.
 - Red, `--danger`: errors and delete. `--danger-soft` is behind an error, and behind Delete under a pointer.
-- Soft greys: `--line` between rows, `--line-strong` around fields.
+- Soft greys: `--line` between rows, `--line-strong` around fields and in the arrow at a row's end.
 
 ## Fonts
 
@@ -29,28 +29,29 @@ Pen lines in ink, over one patch of pale green that sits a little off them. Scre
 - A card and spoon is on Discover, above "Coming soon".
 - A recipe never has one, except the faint drawing that stands in for a missing photo.
 
-## What bends the grid
+## Layout
 
-- Only photos lean, using the four `--tilt-` tokens by position: 1st, 5th… `--tilt-1`, 2nd `--tilt-2`, 3rd `--tilt-3`, 4th `--tilt-4`.
+- Lists, notes and forms sit straight on the page, with nothing drawn around them. Their left edge lines up with the title.
+- Nothing tilts, except lines inside a drawing.
 - Nothing overlaps text or a tap target, except an open menu. It fades the page behind it, and a tap on the faded page closes it.
 
 ## Edges
 
 A green or grey edge marks what you tap or type in. A paler one only separates. Nothing has a shadow. Each edge is a 1px token:
 
-- `--edge-button`, green: buttons, back links and Edit.
+- `--edge-button`, green: buttons.
 - `--edge-field`, grey: fields, menus, and small controls like checkboxes and "Not yet".
-- `--hairline`, pale grey: the line under the top bar and over the tab bar, messages, chips, photos and the calendar's days.
-- No edge: the main button, avatars, plates, lists, cards, the photo tray, and the months of the calendar's year.
+- `--hairline`, pale grey: the line between rows and notes, under a section label that heads them, above and below Recipes' list, under the top bar and over the tab bar. Also around messages, chips, photos and the calendar's days.
+- No edge: the main button, back links, Edit, avatars, and the months of the calendar's year.
 
 `make check` holds text to 4.5:1 contrast, and the edges of buttons, fields and stars to 3:1.
 
-A field with an error has a 2px red edge. The selected day has a 2px bottle green one in the calendar's month, as the selected month has in its year, and only the fill in its week. A pressed button darkens and stays where it is. A section label is a plain heading above its plate.
+A field with an error has a 2px red edge. The selected day has a 2px bottle green one in the calendar's month, as the selected month has in its year, and only the fill in its week. A pressed button darkens and stays where it is.
 
 ## Rules
 
-1. One solid green button per screen: "Log a cook" in the top bar, or Save on a form, where the top bar leaves "Log a cook" out. Every other button is a white pill with a green edge, except the stars you tap to rate and a quiet link: underlined text, for something you may never do, like "Use today" under a date.
-2. Every piece has round corners: 24px for plates, 16px for messages, menus and the calendar's month and week, 10px for the months of its year, full pills for buttons and fields. The calendar's selected day is square, like the grid it sits in.
+1. One solid green button per screen: "Log a cook" in the top bar, or Save on a form, where the top bar leaves "Log a cook" out. Every other button is white with a green edge, except Edit (rule 4), the stars you tap to rate, and a quiet link: underlined text, for something you may never do, like "Use today" under a date.
+2. Corners are 6px, `--radius`, on buttons, fields, menus, messages and chips. They're 4px, `--radius-small`, on photos, checkboxes, a menu's choices and the months of the calendar's year. Avatars, stars, the calendar's Month and Week, and the butter behind today and this month are round. The calendar's selected day is square, like the grid it sits in.
 3. A page under a parent page, such as a recipe under Recipes, starts with a back link to that parent, naming it. A cook opened from the calendar starts with a link back to its day instead. Pages the tab bar or top bar links to, like Recipes, Calendar, Discover and Settings, have none: the bars are always there, and a back link to one fixed page would point the wrong way for someone who came from another.
 4. Changing what a page shows is one button at the top right, level with the back link: a pencil and "Edit". It opens one form with everything you can change there. When that's only your own part, it says so, like "Edit note". With nothing to change, there's no button. Never put one Edit beside another.
 5. Text in fields is at least 16px, so iPhone doesn't zoom. Tap targets are at least 44px. The focus ring stays visible, and is blue (`--focus`) because green already marks buttons and where you are.

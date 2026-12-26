@@ -37,14 +37,13 @@ yellow yellowgreen`)
 var (
 	rawColour = regexp.MustCompile(`(?i)#[0-9a-f]{3,8}\b|(?:^|[^-\w])(?:rgba?|hsla?)\(|(?:^|[^-\w])(?:` +
 		strings.Join(namedColours, "|") + `)(?:[^-\w]|$)`)
-	darkMode       = regexp.MustCompile(`(?i)prefers-color-scheme\s*:\s*dark`)
-	cssComments    = regexp.MustCompile(`(?s)/\*.*?\*/`)
-	cssURLs        = regexp.MustCompile(`(?i)url\((?:"[^"]*"|'[^']*'|[^)]*)\)`)
-	cssStrings     = regexp.MustCompile(`"[^"]*"|'[^']*'`)
-	cssDecls       = regexp.MustCompile(`([-\w]+)\s*:\s*([^;{}]+?)\s*[;}]`)
-	important      = regexp.MustCompile(`(?i)\s*!important$`)
-	rotateFunc     = regexp.MustCompile(`(?i)([-\w]*)rotate\(([^)]*\)?)\)`)
-	singleTokenVar = regexp.MustCompile(`^var\((--[-\w]+)\)$`)
+	darkMode    = regexp.MustCompile(`(?i)prefers-color-scheme\s*:\s*dark`)
+	cssComments = regexp.MustCompile(`(?s)/\*.*?\*/`)
+	cssURLs     = regexp.MustCompile(`(?i)url\((?:"[^"]*"|'[^']*'|[^)]*)\)`)
+	cssStrings  = regexp.MustCompile(`"[^"]*"|'[^']*'`)
+	cssDecls    = regexp.MustCompile(`([-\w]+)\s*:\s*([^;{}]+?)\s*[;}]`)
+	important   = regexp.MustCompile(`(?i)\s*!important$`)
+	rotateFunc  = regexp.MustCompile(`(?i)(?:^|[^-\w])rotate(?:[xyz]|3d)?\(`)
 )
 
 // Why: emptying url() and strings keeps colours in inline SVG icons and words
@@ -55,22 +54,7 @@ func stripCSS(css string) string {
 	return cssStrings.ReplaceAllString(css, `""`)
 }
 
-func tiltTokens(tokensCSS string) map[string]bool {
-	names := map[string]bool{}
-	for _, m := range regexp.MustCompile(`(--tilt-[-\w]+)\s*:`).FindAllStringSubmatch(tokensCSS, -1) {
-		names[m[1]] = true
-	}
-	return names
-}
-
-func isToken(value string, names map[string]bool) bool {
-	m := singleTokenVar.FindStringSubmatch(strings.TrimSpace(value))
-	return m != nil && names[m[1]]
-}
-
 func tokenViolations(byName map[string]string) []string {
-	tokensCSS := stripCSS(byName[tokensFile])
-	tilts := tiltTokens(tokensCSS)
 	var problems []string
 
 	for _, file := range slices.Sorted(maps.Keys(byName)) {
@@ -78,34 +62,18 @@ func tokenViolations(byName map[string]string) []string {
 		if darkMode.MatchString(css) {
 			problems = append(problems, file+": has a prefers-color-scheme: dark rule; the look is light only for now")
 		}
-		if file == tokensFile {
-			continue
-		}
 		for _, m := range cssDecls.FindAllStringSubmatch(css, -1) {
 			property := strings.ToLower(m[1])
 			value := important.ReplaceAllString(m[2], "")
 			at := file + `: "` + property + ": " + value + `"`
-			if rawColour.MatchString(value) {
+			if file != tokensFile && rawColour.MatchString(value) {
 				problems = append(problems, at+" writes a raw colour; use a colour token from "+tokensFile)
 			}
 			if property == "box-shadow" && value != "none" {
 				problems = append(problems, at+" adds a shadow; nothing has one")
 			}
-			var angles []string
-			if property == "rotate" {
-				angles = []string{value}
-			} else {
-				for _, r := range rotateFunc.FindAllStringSubmatch(value, -1) {
-					// Why: text before rotate( makes it a longer name, like myrotate(), not rotate().
-					if r[1] == "" {
-						angles = append(angles, r[2])
-					}
-				}
-			}
-			for _, angle := range angles {
-				if angle != "none" && !isToken(angle, tilts) {
-					problems = append(problems, at+" isn't a tilt token; use var(--tilt-…) from "+tokensFile)
-				}
+			if property == "rotate" && value != "none" || rotateFunc.MatchString(value) {
+				problems = append(problems, at+" tilts; only a drawing's own lines may")
 			}
 		}
 	}
@@ -134,7 +102,7 @@ func TestStylesheetsKeepTokenRules(t *testing.T) {
 }
 
 func TestTokenViolations(t *testing.T) {
-	const tokens = `:root { --bg: #ffffff; --tilt-1: -1.5deg; }`
+	const tokens = `:root { --bg: #ffffff; }`
 	check := func(css string) []string {
 		return tokenViolations(map[string]string{tokensFile: tokens, "page.css": css})
 	}
@@ -146,12 +114,15 @@ func TestTokenViolations(t *testing.T) {
 	}
 	tests := []testCase{
 		{"lets the tokens file write raw values", "", nil},
-		{"allows tokens and the colour keywords", `#space-name { color: var(--bg); border: 2px solid currentColor; background: transparent; rotate: var(--tilt-1); font-family: "Rose Red", sans-serif; }
-        a:hover { box-shadow: none !important; transform: rotate(var(--tilt-1)); }
+		{"allows tokens and the colour keywords", `#space-name { color: var(--bg); border: 2px solid currentColor; background: transparent; font-family: "Rose Red", sans-serif; }
+        a:hover { box-shadow: none !important; }
         .icon { background: url("data:image/svg+xml,%3Csvg fill='%23fff'%3E") }
         .flat { box-shadow: none; rotate: none; }`, nil},
 		{"names the file and the token rule for a raw hex colour", "body { color: #fff; }", []string{
 			`page.css: "color: #fff" writes a raw colour; use a colour token from tokens.css`,
+		}},
+		{"rejects a dark-mode rule", "@media (prefers-color-scheme: dark) { body { color: var(--bg); } }", []string{
+			"page.css: has a prefers-color-scheme: dark rule; the look is light only for now",
 		}},
 		{"rejects a shadow", ".card { box-shadow: 2px 2px 0 var(--bg); }", []string{
 			`page.css: "box-shadow: 2px 2px 0 var(--bg)" adds a shadow; nothing has one`,
@@ -162,9 +133,9 @@ func TestTokenViolations(t *testing.T) {
 			`page.css: "color: ` + value + `" writes a raw colour; use a colour token from tokens.css`,
 		}})
 	}
-	for _, decl := range []string{"rotate: 2deg", "transform: translateY(1px) rotate(-3deg)", "transform: rotate(var(--tilt-1))rotate(5deg)"} {
+	for _, decl := range []string{"rotate: 2deg", "transform: translateY(1px) rotate(-3deg)", "transform: rotateZ(var(--lean))"} {
 		tests = append(tests, testCase{"rejects " + decl, ".photo { " + decl + "; }", []string{
-			`page.css: "` + decl + `" isn't a tilt token; use var(--tilt-…) from tokens.css`,
+			`page.css: "` + decl + `" tilts; only a drawing's own lines may`,
 		}})
 	}
 	for _, tt := range tests {
@@ -175,12 +146,12 @@ func TestTokenViolations(t *testing.T) {
 		})
 	}
 
-	t.Run("rejects a dark-mode rule in any stylesheet, the tokens file included", func(t *testing.T) {
-		const dark = "@media (prefers-color-scheme: dark) { body { color: var(--bg); } }"
-		got := tokenViolations(map[string]string{tokensFile: tokens + dark, "page.css": dark})
+	t.Run("holds the tokens file to every rule but the raw-colour one", func(t *testing.T) {
+		got := tokenViolations(map[string]string{tokensFile: tokens + "@media (prefers-color-scheme: dark) { body { box-shadow: 0 0 1px; rotate: 2deg; } }"})
 		want := []string{
-			"page.css: has a prefers-color-scheme: dark rule; the look is light only for now",
 			"tokens.css: has a prefers-color-scheme: dark rule; the look is light only for now",
+			`tokens.css: "box-shadow: 0 0 1px" adds a shadow; nothing has one`,
+			`tokens.css: "rotate: 2deg" tilts; only a drawing's own lines may`,
 		}
 		if !slices.Equal(got, want) {
 			t.Errorf("got\n%q\nwant\n%q", got, want)

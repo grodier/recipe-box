@@ -32,11 +32,11 @@ func (b *browser) logCook(t *testing.T, from string, fields url.Values) (path st
 
 func notes(t *testing.T, p page) string {
 	t.Helper()
-	plate := elementAfter(t, p, "Notes")
-	if plate == nil {
+	section := elementAfter(t, p, "Notes")
+	if section == nil {
 		t.Fatalf("%s has no Notes section:\n%s", p.path, p.body)
 	}
-	return screenReaderText(plate)
+	return screenReaderText(section)
 }
 
 func TestACookShowsEachMembersStarsAndNotes(t *testing.T) {

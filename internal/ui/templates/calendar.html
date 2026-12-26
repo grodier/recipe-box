@@ -72,7 +72,7 @@
 {{define "space-query"}}{{with .Space.Key}}&amp;space={{.}}{{end}}{{end}}
 
 {{define "year"}}
-  <ul class="plate year">
+  <ul class="year">
     {{- range .Year.Months}}
     <li><a class="year__month{{if .Selected}} year__month--selected{{end}}" href="/calendar?day={{.DayToOpen.Format "2006-01-02"}}{{template "space-query" $}}"
       aria-label="{{.DayToOpen.Format "January 2006"}}, {{.CookCount}} cook{{if ne .CookCount 1}}s{{end}}{{if .Selected}}, selected{{end}}"{{if .Current}} aria-current="date"{{end}}>
@@ -154,13 +154,12 @@
         <span class="cook-row__meta">{{with .SpaceName}}<span class="cook-row__space">{{.}}</span> {{end}}{{with .AverageStars}}{{template "stars" .}}{{end}}</span>
         {{- end}}
       </span>
-      <span class="rows__chev" aria-hidden="true">›</span>
     </a>{{end}}
 
 {{define "day-cooks"}}
   {{- with .Month.SelectedDay}}
   <h2 class="section-label">{{.Date.Format "Monday 2 January"}}</h2>
-  <ul class="plate rows">
+  <ul class="rows">
     {{- range .Cooks}}
     <li>{{template "calendar-cook" .}}</li>
     {{- else}}
