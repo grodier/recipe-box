@@ -255,11 +255,11 @@ func TestTokensStandOut(t *testing.T) {
 	}{
 		{"text", "--text", "--bg", 4.5},
 		{"small print", "--muted", "--bg", 4.5},
-		{"small print on what's chosen", "--muted", "--chosen", 4.5},
+		{"small print on what's chosen", "--muted", "--accent-soft", 4.5},
 		{"the main button's text", "--accent-text", "--accent", 4.5},
 		{"the main button's text under a pointer", "--accent-text", "--accent-hover", 4.5},
 		{"links and the main button", "--accent", "--bg", 4.5},
-		{"links on what's chosen", "--accent", "--chosen", 4.5},
+		{"links on what's chosen", "--accent", "--accent-soft", 4.5},
 		{"an outlined button's text under a pointer", "--accent", "--hover", 4.5},
 		{"error text and the edge of its field", "--danger", "--bg", 4.5},
 		{"today", "--text", "--today", 4.5},
@@ -267,7 +267,7 @@ func TestTokensStandOut(t *testing.T) {
 		{"an outlined button's edge", "--edge-button", "--bg", 3},
 		{"a field's edge", "--edge-field", "--bg", 3},
 		{"a star's edge", "--star-edge", "--bg", 3},
-		{"the edge of a star not given", "--outline", "--bg", 3},
+		{"the edge of a star not given", "--line-strong", "--bg", 3},
 		{"the focus ring", "--focus", "--bg", 3},
 	}
 	for _, tt := range tests {

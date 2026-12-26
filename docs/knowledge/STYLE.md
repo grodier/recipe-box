@@ -8,13 +8,13 @@ The look is "magazine, refined": white pages, serif titles and one green that me
 - Ink, `--text`: text and the logo's lines.
 - Grey, `--muted`: small print and the tabs you aren't on.
 - Bottle green, `--accent`: buttons, links, where you are, the selected day, and the calendar's dots, one for each cook. The one main button per screen is the only solid block of it.
-- Two very pale greens: `--chosen` is behind what's chosen, like the space menu's current space, and "saved" messages. `--hover` is behind an outlined button, row or day under a pointer.
-- Pale green, `--logo-fill`: the logo's fill. Tomato, `--logo-lid`: its lid.
+- Two very pale greens: `--accent-soft` is behind what's chosen, like the space menu's current space, and "saved" messages. `--hover` is behind an outlined button, row or day under a pointer.
+- Pale green, `--drawing-fill`: the logo's fill. Tomato, `--logo-lid`: its lid.
 - Butter, `--today`: today, and this month in the calendar's year.
 - Pale butter, `--avatar`: avatars.
-- Gold, `--star`, edged in `--star-edge`: stars. A star not given is a grey outline, `--outline`.
+- Gold, `--star`, edged in `--star-edge`: stars. A star not given is a grey outline, `--line-strong`.
 - Red, `--danger`: errors and delete. `--danger-soft` is behind an error.
-- Soft greys: `--line` between rows, `--outline` around fields.
+- Soft greys: `--line` between rows, `--line-strong` around fields.
 
 ## Fonts
 

@@ -149,7 +149,7 @@
 
 {{define "calendar-cook"}}<a href="{{.Path}}">
       <span class="cook-row">
-        <span class="cook-row__name">{{.Title}}</span>
+        <span class="cook-row__title">{{.Title}}</span>
         {{- if or .SpaceName .AverageStars}}
         <span class="cook-row__meta">{{with .SpaceName}}<span class="cook-row__space">{{.}}</span> {{end}}{{with .AverageStars}}{{template "stars" .}}{{end}}</span>
         {{- end}}

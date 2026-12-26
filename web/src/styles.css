@@ -47,7 +47,7 @@ h1 {
 
 h1 a {
   color: inherit;
-  text-decoration-color: var(--outline);
+  text-decoration-color: var(--line-strong);
 }
 
 /* So "September 2026" and the arrows share a line at 360px. In vw too, so "September" fits
@@ -396,7 +396,7 @@ input[type="checkbox"]:checked {
 }
 
 .alert--success {
-  background: var(--chosen);
+  background: var(--accent-soft);
 }
 
 .page--app > .alert {
@@ -517,7 +517,7 @@ fieldset.field {
 }
 
 .star-picker__none:has(:checked) {
-  background: var(--chosen);
+  background: var(--accent-soft);
 }
 
 .star-picker__star,
@@ -525,7 +525,7 @@ fieldset.field {
   color: var(--bg);
   font-size: var(--text-2xl);
   line-height: 1;
-  -webkit-text-stroke: 1.5px var(--outline);
+  -webkit-text-stroke: 1.5px var(--line-strong);
 }
 
 .rate__star--on,
@@ -557,7 +557,7 @@ fieldset.field {
 }
 
 .checks > .check:has(input:checked) {
-  background: var(--chosen);
+  background: var(--accent-soft);
 }
 
 .center {
@@ -704,7 +704,7 @@ fieldset.field {
 }
 
 .space-menu a[aria-current] {
-  background: var(--chosen);
+  background: var(--accent-soft);
   color: var(--accent);
   font-weight: 600;
 }
@@ -761,7 +761,7 @@ fieldset.field {
 }
 
 .logo__box {
-  fill: var(--logo-fill);
+  fill: var(--drawing-fill);
   stroke: var(--text);
 }
 
@@ -1014,7 +1014,7 @@ fieldset.field {
   padding: var(--space-m) 0;
 }
 
-.cook-row__name {
+.cook-row__title {
   font-family: var(--font-read);
 }
 
@@ -1169,13 +1169,13 @@ fieldset.field {
     radial-gradient(
       circle closest-side,
       transparent calc(46% - 1px),
-      color-mix(in srgb, var(--outline) 25%, transparent) calc(46% - 1px) 46%,
+      color-mix(in srgb, var(--line-strong) 25%, transparent) calc(46% - 1px) 46%,
       transparent 46%
     ),
     radial-gradient(
       circle closest-side,
       var(--bg) calc(66% - 1px),
-      var(--outline) calc(66% - 1px) 66%,
+      var(--line-strong) calc(66% - 1px) 66%,
       transparent 66%
     ),
     var(--no-photo);
@@ -1222,7 +1222,7 @@ fieldset.field {
 }
 
 .switch a[aria-current] {
-  background: var(--chosen);
+  background: var(--accent-soft);
   color: var(--accent);
 }
 
@@ -1462,7 +1462,7 @@ details:not([open]) > summary .when-open {
   box-sizing: border-box;
   width: 2rem;
   height: 2rem;
-  border: 1px dashed var(--outline);
+  border: 1px dashed var(--line-strong);
   border-radius: 50%;
 }
 
@@ -1605,7 +1605,7 @@ details:not([open]) > summary .when-open {
 
 :is(.day--selected, .year__month--selected),
 :is(.day--selected, .year__month--selected):hover {
-  background: var(--chosen);
+  background: var(--accent-soft);
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
@@ -1665,7 +1665,7 @@ details:not([open]) > summary .when-open {
 }
 
 .week-day--selected {
-  background: var(--chosen);
+  background: var(--accent-soft);
 }
 
 .week-day__date {
