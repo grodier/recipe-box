@@ -137,7 +137,7 @@ func (s *Server) logCookFormHandler(w http.ResponseWriter, r *http.Request) {
 				s.redirectWithCookSaved(w, r, page, saved.Date)
 				return
 			}
-			message = "You already saved a different cook from this form, so save again to log this one too."
+			message = "This form already saved a cook, with different details. Save again to log this as another cook."
 		}
 		form.TID = tid.New()
 		form.AddNonFieldError(message)

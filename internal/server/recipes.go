@@ -216,7 +216,7 @@ func (s *Server) addRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
 				http.Redirect(w, r, recipePath(page.Space.Key, id), http.StatusSeeOther)
 				return
 			}
-			message = "You already saved a different recipe from this form, so save again to add this one too."
+			message = "This form already saved a recipe, with different details. Save again to add this as another recipe."
 		}
 		form.TID = tid.New()
 		form.AddNonFieldError(message)
