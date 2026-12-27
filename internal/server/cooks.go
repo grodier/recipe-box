@@ -126,16 +126,26 @@ func (s *Server) logCookFormHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		message := "That didn't save. Please save again."
 		if err == nil && saved.AuthorID == page.Account.ID {
-			same, err := s.isSavedCook(r.Context(), saved, c, newRecipe, page.Form)
+			sameRecipe, err := s.isSavedRecipe(r.Context(), saved, c, newRecipe)
+			if err != nil {
+				s.serverError(w, r, err)
+				return
+			}
+			same, err := s.isSavedCook(r.Context(), saved, c, page.Form)
 			if err != nil {
 				s.serverError(w, r, err)
 				return
 			}
 			// Why: a double tap or a retry sends the same form twice, but going
 			// Back can send another cook with a TID already saved.
-			if same {
+			if sameRecipe && same {
 				s.redirectWithCookSaved(w, r, page, saved.Date)
 				return
+			}
+			// Why: the first save added the typed recipe, so saving it as new
+			// again would make a second copy.
+			if sameRecipe {
+				form.RecipeTID, form.Title, form.Link = saved.RecipeTID, "", ""
 			}
 			message = "This form already saved a cook, with different details. Save again to log this as another cook."
 		}
@@ -151,18 +161,20 @@ func (s *Server) logCookFormHandler(w http.ResponseWriter, r *http.Request) {
 	s.redirectWithCookSaved(w, r, page, c.Date)
 }
 
-func (s *Server) isSavedCook(ctx context.Context, saved, c cook.Cook, newRecipe *recipe.Recipe, form cookForm) (bool, error) {
-	if saved.RecipeTID != c.RecipeTID || !saved.Date.Equal(c.Date) {
-		return false, nil
+func (s *Server) isSavedRecipe(ctx context.Context, saved, c cook.Cook, newRecipe *recipe.Recipe) (bool, error) {
+	if saved.RecipeTID != c.RecipeTID || newRecipe == nil {
+		return saved.RecipeTID == c.RecipeTID, nil
 	}
-	if newRecipe != nil {
-		savedRecipe, err := s.recipes.Get(ctx, saved.SpaceID, saved.RecipeTID)
-		if err != nil {
-			return false, err
-		}
-		if savedRecipe.Title != newRecipe.Title || savedRecipe.Link != newRecipe.Link {
-			return false, nil
-		}
+	savedRecipe, err := s.recipes.Get(ctx, saved.SpaceID, saved.RecipeTID)
+	if err != nil {
+		return false, err
+	}
+	return savedRecipe.Title == newRecipe.Title && savedRecipe.Link == newRecipe.Link, nil
+}
+
+func (s *Server) isSavedCook(ctx context.Context, saved, c cook.Cook, form cookForm) (bool, error) {
+	if !saved.Date.Equal(c.Date) {
+		return false, nil
 	}
 	reactions, err := s.cooks.ListReactions(ctx, []cook.Cook{saved})
 	if err != nil {

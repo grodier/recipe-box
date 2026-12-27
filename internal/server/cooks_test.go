@@ -267,13 +267,33 @@ func TestReusingASavedCooksFormForADifferentCookAsksBeforeSaving(t *testing.T) {
 			b.post("/cooks/new", first).wantAt(t, "/recipes")
 
 			second := with(first, change)
-			again := b.post("/cooks/new", second).wantSaveAgain(t, second, "This form already saved a cook, with different details. Save again to log this as another cook.")
+			back := second
+			if !change.Has("title") && !change.Has("link") && !change.Has("recipe") {
+				back = with(second, url.Values{"recipe": first["tid"], "title": {""}, "link": {""}})
+			}
+			again := b.post("/cooks/new", second).wantSaveAgain(t, back, "This form already saved a cook, with different details. Save again to log this as another cook.")
 
 			saved := b.post("/cooks/new", again)
 			saved.wantAt(t, "/recipes")
 			b.get(savedCookLink(t, saved)).wantAt(t, "/spaces/self/cooks/"+again.Get("tid"))
 			b.get("/spaces/self/cooks/"+first.Get("tid")).wantText(t, "Too salty.")
 		})
+	}
+}
+
+func TestReusingASavedCooksFormForAnotherDayKeepsOneRecipe(t *testing.T) {
+	b := signedUp(t, "George")
+	first := with(b.openLogCook(t, "/recipes").filled(t), url.Values{"title": {"Dal"}, "date": {"2025-03-12"}})
+	b.post("/cooks/new", first).wantAt(t, "/recipes")
+
+	again := b.post("/cooks/new", with(first, url.Values{"date": {"2025-03-13"}})).filled(t)
+	b.post("/cooks/new", again).wantAt(t, "/recipes")
+
+	if rows := listed(t, b.get("/recipes")); len(rows) != 1 {
+		t.Errorf("Recipes lists %q, want one dal", rows)
+	}
+	if rows, _ := cooksOnRecipe(t, b.get("/spaces/self/recipes/"+first.Get("tid"))); len(rows) != 2 {
+		t.Errorf("the recipe lists cooks %q, want both days", rows)
 	}
 }
 

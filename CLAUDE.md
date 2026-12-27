@@ -24,5 +24,6 @@ Issues labelled `needs-plan` get a `/plan` session before `/build`. If a slice n
 
 Write for a busy reader on a phone. Lead with the outcome. Every sentence tells the reader
 something they lack; cut the rest. Plain words over jargon; name the thing, not its category.
-Skip what the diff, CI or the code already shows. Comments only on public API, and only to
-say why. For PRs, issues, docs and explanations, load the `plain-language` skill.
+Skip what the diff, CI or the code already shows. Comments only on public API, or starting
+`Why:` to say what the code can't show; `make check` holds Go, SQL and CSS to this. For PRs,
+issues, docs and explanations, load the `plain-language` skill.
