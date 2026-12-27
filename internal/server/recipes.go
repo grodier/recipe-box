@@ -55,11 +55,11 @@ func (s *Server) recipesHandler(w http.ResponseWriter, r *http.Request) {
 		appPage:       page,
 		SpaceMenu:     newSpaceMenu(r.URL, spaces, page.Space),
 		OnlyYouCanSee: len(shown) == 1 && shown[0].Kind == space.Personal,
-		Recipes:       recipeRows(recipes, shown, s.now().UTC()),
+		Recipes:       recipeRows(recipes, shown, s.today(r)),
 	})
 }
 
-func recipeRows(recipes []recipe.Recipe, spaces []space.Space, now time.Time) []recipeRow {
+func recipeRows(recipes []recipe.Recipe, spaces []space.Space, today time.Time) []recipeRow {
 	place := make(map[string]int, len(spaces))
 	for i, sp := range spaces {
 		place[sp.ID] = i
@@ -109,7 +109,7 @@ func recipeRows(recipes []recipe.Recipe, spaces []space.Space, now time.Time) []
 			}
 		}
 		rows[i] = recipeRow{Path: recipePath(spaces[place[open.SpaceID]].Key, open.TID), Title: open.Title, Site: site(open.Link)}
-		rows[i].CookCountText, rows[i].LastCookedText = cookedText(cookCount, shownDate(lastCooked, now))
+		rows[i].CookCountText, rows[i].LastCookedText = cookedText(cookCount, shownDate(lastCooked, today))
 		rows[i].AverageStars = formatAverage(starTotal, ratingCount)
 		if len(spaces) > 1 {
 			rows[i].SpaceNames = strings.Join(names, " · ")
@@ -295,21 +295,21 @@ func (s *Server) recipeHandler(w http.ResponseWriter, r *http.Request) {
 	for _, reaction := range reactions {
 		byCook[reaction.CookTID] = append(byCook[reaction.CookTID], reaction)
 	}
-	now := s.now().UTC()
+	today := s.today(r)
 	rows := make([]recipeCook, len(cooks))
 	for i, c := range cooks {
 		rows[i] = recipeCook{
 			Path:      cookPath(page.Space.Key, c.TID),
-			Date:      shownDate(c.Date, now),
+			Date:      shownDate(c.Date, today),
 			Reactions: newCookReactions(byCook[c.TID], page.Account.ID),
 		}
 	}
-	countText, lastText := cookedText(rec.CookCount, shownDate(rec.LastCooked, now))
+	countText, lastText := cookedText(rec.CookCount, shownDate(rec.LastCooked, today))
 	s.render(w, r, http.StatusOK, "recipe.html", recipePage{
 		appPage:        page,
 		Recipe:         rec,
 		Site:           site(rec.Link),
-		AddedDate:      shownDate(rec.CreatedAt.UTC(), now),
+		AddedDate:      shownDate(rec.CreatedAt.UTC(), s.now().UTC()),
 		AverageStars:   formatAverage(rec.StarTotal, rec.RatingCount),
 		CookCountText:  countText,
 		LastCookedText: lastText,
@@ -325,8 +325,8 @@ func site(link string) string {
 	return strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.")
 }
 
-func shownDate(t, now time.Time) string {
-	if t.Year() == now.Year() {
+func shownDate(t, today time.Time) string {
+	if t.Year() == today.Year() {
 		return t.Format("2 January")
 	}
 	return t.Format("2 January 2006")
