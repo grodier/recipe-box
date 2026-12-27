@@ -8,9 +8,10 @@ import (
 
 var exifHeader = []byte("Exif\x00\x00")
 
-// Why: this steps over stray bytes exactly as image/jpeg does, so a crafted
-// file can't look baseline here and progressive there.
-func scanJPEG(data []byte) (exif []byte, progressive bool) {
+// Why: this steps over stray bytes and a scan's data to the next marker, as
+// image/jpeg does, so a crafted file can't look baseline here and progressive
+// there, or hide scans.
+func scanJPEG(data []byte) (exif []byte, progressive bool, scans int) {
 	const (
 		sof2 = 0xc2
 		rst0 = 0xd0
@@ -29,7 +30,7 @@ func scanJPEG(data []byte) (exif []byte, progressive bool) {
 		if marker == 0 || rst0 <= marker && marker <= rst7 {
 			continue
 		}
-		if marker == eoi || marker == sos {
+		if marker == eoi {
 			break
 		}
 		n := int(binary.BigEndian.Uint16(data))
@@ -41,13 +42,15 @@ func scanJPEG(data []byte) (exif []byte, progressive bool) {
 		switch marker {
 		case sof2:
 			progressive = true
+		case sos:
+			scans++
 		case app1:
 			if tiff, ok := bytes.CutPrefix(segment, exifHeader); ok && exif == nil {
 				exif = tiff
 			}
 		}
 	}
-	return exif, progressive
+	return exif, progressive, scans
 }
 
 func pngEXIF(data []byte) []byte {
@@ -83,9 +86,14 @@ func webpEXIF(data []byte) []byte {
 }
 
 func orientation(tiff []byte) int {
-	const upright, orientationTag, short, entrySize = 1, 0x0112, 3, 12
+	const (
+		unturned       = 1
+		orientationTag = 0x0112
+		short          = 3
+		entrySize      = 12
+	)
 	if len(tiff) < 8 {
-		return upright
+		return unturned
 	}
 	var order binary.ByteOrder
 	switch string(tiff[:4]) {
@@ -94,11 +102,11 @@ func orientation(tiff []byte) int {
 	case "MM\x00*":
 		order = binary.BigEndian
 	default:
-		return upright
+		return unturned
 	}
 	start := uint64(order.Uint32(tiff[4:]))
 	if start+2 > uint64(len(tiff)) {
-		return upright
+		return unturned
 	}
 	count := order.Uint16(tiff[start:])
 	entries := tiff[start+2:]
@@ -110,26 +118,26 @@ func orientation(tiff []byte) int {
 			if o := int(order.Uint16(entries[8:])); 1 <= o && o <= 8 {
 				return o
 			}
-			return upright
+			return unturned
 		}
 		entries = entries[entrySize:]
 	}
-	return upright
+	return unturned
 }
 
-func upright(src *image.RGBA, orientation int) *image.RGBA {
-	if orientation == 1 {
+func turn(src *image.RGBA, from int) *image.RGBA {
+	if from == 1 {
 		return src
 	}
 	w, h := src.Rect.Dx(), src.Rect.Dy()
 	dst := image.NewRGBA(image.Rect(0, 0, w, h))
-	if orientation >= 5 {
+	if from >= 5 {
 		dst = image.NewRGBA(image.Rect(0, 0, h, w))
 	}
 	for y := range h {
 		for x := range w {
 			dx, dy := x, y
-			switch orientation {
+			switch from {
 			case 2:
 				dx = w - 1 - x
 			case 3:

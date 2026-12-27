@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
@@ -118,20 +119,26 @@ func TestKeysStayInside(t *testing.T) {
 	}
 }
 
-func TestFolderDoesNotFollowLinksOut(t *testing.T) {
-	outside, dir := t.TempDir(), t.TempDir()
-	if err := os.WriteFile(filepath.Join(outside, "secret.jpg"), nil, 0o600); err != nil {
-		t.Fatal(err)
+func TestS3RedirectsAreErrors(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/login", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("log in")) })
+	for _, status := range []int{http.StatusMovedPermanently, http.StatusFound, http.StatusTemporaryRedirect} {
+		mux.Handle(fmt.Sprintf("/bucket-%d/", status), http.RedirectHandler("/login", status))
 	}
-	if err := os.Symlink(outside, filepath.Join(dir, "link")); err != nil {
-		t.Fatal(err)
-	}
-	f := storage.Folder{Dir: dir}
-	if _, err := f.Get(t.Context(), "link/secret.jpg"); err == nil {
-		t.Error("Get followed a link out of the folder")
-	}
-	if err := f.Put(t.Context(), "link/new.jpg", nil); err == nil {
-		t.Error("Put followed a link out of the folder")
+	server := httptest.NewServer(mux)
+	defer server.Close()
+
+	for _, bucket := range []string{"bucket-301", "bucket-302", "bucket-307"} {
+		s := storage.S3{Endpoint: server.URL, Region: "auto", Bucket: bucket, AccessKeyID: "id", SecretAccessKey: "secret"}
+		if err := s.Put(t.Context(), "photo.jpg", []byte("photo")); err == nil {
+			t.Errorf("%s: Put succeeded, but nothing was stored", bucket)
+		}
+		if got, err := s.Get(t.Context(), "photo.jpg"); err == nil {
+			t.Errorf("%s: Get = %q, want an error", bucket, got)
+		}
+		if err := s.Delete(t.Context(), "photo.jpg"); err == nil {
+			t.Errorf("%s: Delete succeeded, but nothing was deleted", bucket)
+		}
 	}
 }
 

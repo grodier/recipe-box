@@ -55,6 +55,7 @@ func TestResizeAcceptsJPEGPNGAndWebP(t *testing.T) {
 	files := map[string][]byte{
 		"JPEG":             jpegOf(t, halves),
 		"progressive JPEG": testdata(t, "progressive.jpg"),
+		"CMYK JPEG":        testdata(t, "cmyk.jpg"),
 		"PNG":              pngOf(t, halves),
 		"WebP":             testdata(t, "lossy.webp"),
 	}
@@ -229,8 +230,9 @@ func TestResizeRefusesTooManyPixels(t *testing.T) {
 		{"progressive 12-megapixel JPEG passes", withJPEGSize(t, progressive, 4000, 3000), unreadable},
 		{"progressive 24-megapixel JPEG", withJPEGSize(t, progressive, 6000, 4000), message},
 		{"progressive JPEG after stray bytes", insert(withJPEGSize(t, progressive, 6000, 4000), 2, "\xff\x00\x00\xff\xd0"), message},
-		{"24-megapixel PNG passes", withPNGSize(pngOf(t, filled(16, 16, red)), 6000, 4000), unreadable},
-		{"24-megapixel PNG with 16-bit color", withPNGSize(pngOf(t, image.NewNRGBA64(image.Rect(0, 0, 16, 16))), 6000, 4000), message},
+		{"24-megapixel CMYK JPEG", withJPEGSize(t, testdata(t, "cmyk.jpg"), 6000, 4000), message},
+		{"12-megapixel PNG passes", withPNGSize(pngOf(t, filled(16, 16, red)), 4000, 3000), unreadable},
+		{"24-megapixel PNG", withPNGSize(pngOf(t, filled(16, 16, red)), 6000, 4000), message},
 		{"PNG claiming the most pixels it can", withPNGSize(pngOf(t, filled(16, 16, red)), 1<<31-1, 1<<31-1), unreadable},
 		{"PNG claiming 2.5 gigapixels", withPNGSize(pngOf(t, filled(16, 16, red)), 50000, 50000), message},
 	}
@@ -239,6 +241,13 @@ func TestResizeRefusesTooManyPixels(t *testing.T) {
 			checkRefused(t, bytes.NewReader(tt.file), tt.message)
 		})
 	}
+}
+
+func TestResizeRefusesTooManyScans(t *testing.T) {
+	progressive := testdata(t, "progressive.jpg")
+	full, _ := resize(t, withRepeatedLastScan(progressive, 50))
+	checkPhoto(t, "50 more scans", full, 40, 20, nil)
+	checkRefused(t, bytes.NewReader(withRepeatedLastScan(progressive, 101)), "This photo couldn't be read. Try another copy.")
 }
 
 func TestResizeRefusesTooManyBytes(t *testing.T) {

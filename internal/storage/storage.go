@@ -1,6 +1,5 @@
 // Package storage keeps files, such as photos, under keys like "a1/b2.jpg":
 // in an S3-compatible bucket, or in a local folder for development and tests.
-// Both behave the same.
 package storage
 
 import (

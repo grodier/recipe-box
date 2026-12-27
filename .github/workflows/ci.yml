@@ -90,8 +90,7 @@ jobs:
           npm ci
           npm run build
 
-      # Not a service like postgres: a service can't be given a command, which
-      # creating the bucket needs.
+      # Starts compose.yml's server, so its image and settings aren't repeated here.
       - name: start S3
         run: docker compose up -d --wait s3
 

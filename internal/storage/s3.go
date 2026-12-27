@@ -29,7 +29,12 @@ type S3 struct {
 	SecretAccessKey string
 }
 
-var s3Client = &http.Client{Timeout: 30 * time.Second}
+var s3Client = &http.Client{
+	Timeout: 30 * time.Second,
+	// Why: following a redirect turns a PUT or DELETE into a GET, which would
+	// succeed with nothing saved or deleted.
+	CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+}
 
 // Put saves data under key, replacing what was there.
 func (s S3) Put(ctx context.Context, key string, data []byte) error {
@@ -37,7 +42,8 @@ func (s S3) Put(ctx context.Context, key string, data []byte) error {
 	return err
 }
 
-// Get returns what was saved under key, or an error that is fs.ErrNotExist.
+// Get returns what was saved under key. The error is fs.ErrNotExist if nothing
+// was.
 func (s S3) Get(ctx context.Context, key string) ([]byte, error) {
 	return s.do(ctx, http.MethodGet, key, nil)
 }
@@ -56,9 +62,6 @@ func (s S3) do(ctx context.Context, method, key string, data []byte) ([]byte, er
 	req, err := http.NewRequestWithContext(ctx, method, s.Endpoint+"/"+s.Bucket+"/"+key, bytes.NewReader(data))
 	if err != nil {
 		return nil, fmt.Errorf("%s %s: %w", method, key, err)
-	}
-	if method == http.MethodPut {
-		req.Header.Set("Content-Type", http.DetectContentType(data))
 	}
 	sum := sha256.Sum256(data)
 	hash := hex.EncodeToString(sum[:])

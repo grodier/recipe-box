@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"hash/crc32"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -19,7 +20,7 @@ func withSegment(jpeg []byte, marker byte, content string) []byte {
 
 func withJPEGSize(t *testing.T, jpeg []byte, w, h uint16) []byte {
 	t.Helper()
-	at := max(bytes.Index(jpeg, []byte("\xff\xc0\x00\x11\x08")), bytes.Index(jpeg, []byte("\xff\xc2\x00\x11\x08")))
+	at := max(bytes.Index(jpeg, []byte("\xff\xc0\x00")), bytes.Index(jpeg, []byte("\xff\xc2\x00")))
 	if at < 0 {
 		t.Fatal("no frame header in the JPEG")
 	}
@@ -27,6 +28,11 @@ func withJPEGSize(t *testing.T, jpeg []byte, w, h uint16) []byte {
 	binary.BigEndian.PutUint16(out[at+5:], h)
 	binary.BigEndian.PutUint16(out[at+7:], w)
 	return out
+}
+
+func withRepeatedLastScan(jpeg []byte, times int) []byte {
+	scan := jpeg[bytes.LastIndex(jpeg, []byte("\xff\xda")) : len(jpeg)-2]
+	return insert(jpeg, len(jpeg)-2, strings.Repeat(string(scan), times))
 }
 
 const pngHeaderEnd = 33

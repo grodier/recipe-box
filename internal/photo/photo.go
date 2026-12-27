@@ -3,16 +3,17 @@ package photo
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"image"
 	"image/color"
 	"image/jpeg"
-	"image/png"
+	_ "image/png"
 	"io"
-	"net/http"
+	"runtime"
 	"sync"
 
-	"golang.org/x/image/webp"
+	_ "golang.org/x/image/webp"
 )
 
 const (
@@ -20,8 +21,14 @@ const (
 	thumbnailSize = 400
 
 	maxBytes = 25_000_000
-	// Why: production has 512 MB in all. This fits a phone's 50-megapixel JPEG.
-	maxDecodedBytes = 210_000_000
+	// Why: decoding takes up to 24 bytes a pixel, and production has 512 MB in
+	// all.
+	maxPixels = 13_000_000
+	// Why: these take 3 bytes a pixel, and phones make them with 50 megapixels.
+	maxPlainJPEGPixels = 52_000_000
+	// Why: a scan can cost a few bytes and still visit every pixel, so a small
+	// file could keep the decoder busy for hours. Real ones have about 10.
+	maxScans = 100
 )
 
 // A RefusedError is why a photo can't be used, worded for the person who
@@ -29,19 +36,16 @@ const (
 type RefusedError string
 
 const (
-	ErrType         RefusedError = "Photos must be JPEG, PNG or WebP"
-	ErrTooManyBytes RefusedError = "Photos must not be larger than 25 MB"
-	// ErrTooManyPixels refuses a photo that would take too much memory to
-	// decode, however small its file. The limit is about 50 megapixels, and
-	// lower for formats that decode to more bytes a pixel.
-	ErrTooManyPixels RefusedError = "This photo has too many pixels. Try a smaller copy."
-	ErrUnreadable    RefusedError = "This photo couldn't be read. Try another copy."
+	errType          RefusedError = "Photos must be JPEG, PNG or WebP"
+	errTooManyBytes  RefusedError = "Photos must not be larger than 25 MB"
+	errTooManyPixels RefusedError = "This photo has too many pixels. Try a smaller copy."
+	errUnreadable    RefusedError = "This photo couldn't be read. Try another copy."
 )
 
 func (e RefusedError) Error() string { return string(e) }
 
-// Why: one decode can take up to maxDecodedBytes, so two at once could run the
-// server out of memory.
+// Why: one decode can take about 300 MB, so two at once could run the server
+// out of memory.
 var decoding sync.Mutex
 
 // Resize reads a JPEG, PNG or WebP and returns two JPEGs of it: full, at most
@@ -54,7 +58,7 @@ func Resize(r io.Reader) (full, thumbnail []byte, err error) {
 		return nil, nil, fmt.Errorf("read photo: %w", err)
 	}
 	if len(data) > maxBytes {
-		return nil, nil, ErrTooManyBytes
+		return nil, nil, errTooManyBytes
 	}
 
 	img, err := decode(data)
@@ -71,92 +75,76 @@ func Resize(r io.Reader) (full, thumbnail []byte, err error) {
 }
 
 func decode(data []byte) (*image.RGBA, error) {
-	var (
-		readConfig    func(io.Reader) (image.Config, error)
-		readImage     func(io.Reader) (image.Image, error)
-		exif          []byte
-		bytesPerPixel int
-	)
-	contentType := http.DetectContentType(data)
-	switch contentType {
-	case "image/jpeg":
-		readConfig, readImage = jpeg.DecodeConfig, jpeg.Decode
-		var progressive bool
-		exif, progressive = scanJPEG(data)
-		bytesPerPixel = 4
-		// Why: a progressive JPEG also keeps a 4-byte coefficient for each of
-		// its samples until the last scan.
-		if progressive {
-			bytesPerPixel = 16
-		}
-	case "image/png":
-		readConfig, readImage = png.DecodeConfig, png.Decode
-		exif = pngEXIF(data)
-		// Why: an interlaced PNG is decoded in passes, then copied together.
-		bytesPerPixel = 8
-	case "image/webp":
-		readConfig, readImage = webp.DecodeConfig, decodeWebP
-		exif = webpEXIF(data)
-		// Why: transparency is decoded as a second image.
-		bytesPerPixel = 8
-	default:
-		return nil, ErrType
+	config, format, err := image.DecodeConfig(bytes.NewReader(data))
+	if errors.Is(err, image.ErrFormat) {
+		return nil, errType
+	}
+	if err != nil || config.Width < 1 || config.Height < 1 {
+		return nil, errUnreadable
 	}
 
-	config, err := readConfig(bytes.NewReader(data))
-	if err != nil || config.Width < 1 || config.Height < 1 {
-		return nil, ErrUnreadable
-	}
-	switch config.ColorModel {
-	case color.RGBA64Model, color.NRGBA64Model, color.CMYKModel:
-		bytesPerPixel *= 2
-	case color.RGBAModel:
-		// Why: a JPEG stored as RGB or CMYK is decoded, then converted.
-		if contentType == "image/jpeg" {
-			bytesPerPixel *= 2
+	var exif []byte
+	limit := maxPixels
+	switch format {
+	case "jpeg":
+		var progressive bool
+		var scans int
+		exif, progressive, scans = scanJPEG(data)
+		if scans > maxScans {
+			return nil, errUnreadable
 		}
+		if !progressive && config.ColorModel == color.YCbCrModel {
+			limit = maxPlainJPEGPixels
+		}
+	case "png":
+		exif = pngEXIF(data)
+	case "webp":
+		exif = webpEXIF(data)
+	default:
+		return nil, errType
 	}
-	if int64(config.Width)*int64(config.Height) > int64(maxDecodedBytes/bytesPerPixel) {
-		return nil, ErrTooManyPixels
+	if int64(config.Width)*int64(config.Height) > int64(limit) {
+		return nil, errTooManyPixels
 	}
 
 	decoding.Lock()
 	defer decoding.Unlock()
-	img, err := readImage(bytes.NewReader(data))
+	// Why: the last photo's memory is only garbage until a collection, and the
+	// server can't hold it and this one's.
+	runtime.GC()
+	img, _, err := image.Decode(bytes.NewReader(data))
 	if err != nil {
-		return nil, ErrUnreadable
+		return nil, errUnreadable
 	}
-	return upright(shrink(img, fullSize), orientation(exif)), nil
+	if format == "webp" {
+		toFullRange(img)
+	}
+	return turn(shrink(img, fullSize), orientation(exif)), nil
 }
 
 // Why: lossy WebP stores brightness as 16 to 235 and color as 16 to 240, but
 // the webp package returns those numbers as if they were 0 to 255, so white
 // comes out grey (golang.org/x/image/webp has no option for it).
-func decodeWebP(r io.Reader) (image.Image, error) {
-	img, err := webp.Decode(r)
-	if err != nil {
-		return nil, err
-	}
+func toFullRange(img image.Image) {
+	var planes *image.YCbCr
 	switch img := img.(type) {
 	case *image.YCbCr:
-		stretch(img)
+		planes = img
 	case *image.NYCbCrA:
-		stretch(&img.YCbCr)
+		planes = &img.YCbCr
+	default:
+		return
 	}
-	return img, nil
-}
-
-func stretch(img *image.YCbCr) {
 	var luma, chroma [256]uint8
 	for i := range 256 {
 		luma[i] = uint8(min(255, max(0, (i-16)*255/219)))
 		chroma[i] = uint8(min(255, max(0, 128+(i-128)*255/224)))
 	}
-	for i, v := range img.Y {
-		img.Y[i] = luma[v]
+	for i, v := range planes.Y {
+		planes.Y[i] = luma[v]
 	}
-	for i := range img.Cb {
-		img.Cb[i], img.Cr[i] = chroma[img.Cb[i]], chroma[img.Cr[i]]
+	for i := range planes.Cb {
+		planes.Cb[i], planes.Cr[i] = chroma[planes.Cb[i]], chroma[planes.Cr[i]]
 	}
 }
 
