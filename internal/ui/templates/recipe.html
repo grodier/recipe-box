@@ -6,9 +6,9 @@
 <body class="page--app">
   {{template "topbar" .}}
   <main>
-    <p><a class="back" href="/recipes">Recipes</a></p>
+    <p class="back-row"><a class="back" href="/recipes">Recipes</a></p>
     <h1>{{.Recipe.Title}}</h1>
-    {{with .AverageStars}}<p class="byline">{{template "stars" .}} from {{$.RatingCount}} rating{{if ne $.RatingCount 1}}s{{end}}</p>{{end}}
+    {{with .AverageStars}}<p class="byline">{{template "stars" .}} from {{$.Recipe.RatingCount}} rating{{if ne $.Recipe.RatingCount 1}}s{{end}}</p>{{end}}
     <p class="byline">
       {{- with .Recipe.Link}}<a href="{{.}}">{{$.Site}}</a> · {{end -}}
       added by {{.Recipe.AuthorName}}, <time datetime="{{.Recipe.CreatedAt.UTC.Format "2006-01-02T15:04:05Z07:00"}}" data-local-date>{{.AddedDate}}</time><br />
@@ -16,7 +16,7 @@
     </p>
     {{with .Cooks}}
     <h2 class="section-label">Cooks</h2>
-    {{template "cook-rows" .}}
+    {{template "recipe-cooks" .}}
     {{end}}
   </main>
   {{template "tabbar" .}}

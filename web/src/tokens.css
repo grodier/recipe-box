@@ -1,72 +1,64 @@
-/* The only file that writes raw colours and tilts; web/tokens_test.go
+/* The only file that writes raw colours; web/tokens_test.go
    holds every other stylesheet to that. Tokens are named by job, so dark mode
    can later swap values without renaming. Light only for now. */
 
 /* Latin only: the other scripts' files aren't bundled. */
 @font-face {
-  font-family: "Nunito Variable";
+  font-family: "Andada Pro Variable";
   font-style: normal;
   font-display: swap;
-  font-weight: 200 1000;
-  src: url("@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2") format("woff2-variations");
-  unicode-range:
-    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
-    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  font-weight: 400 840;
+  src: url("@fontsource-variable/andada-pro/files/andada-pro-latin-wght-normal.woff2") format("woff2-variations");
 }
 
 @font-face {
-  font-family: "Nunito Sans Variable";
+  font-family: "Hanken Grotesk Variable";
   font-style: normal;
   font-display: swap;
-  font-weight: 200 1000;
-  src: url("@fontsource-variable/nunito-sans/files/nunito-sans-latin-wght-normal.woff2") format("woff2-variations");
-  unicode-range:
-    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
-    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  font-weight: 100 900;
+  src: url("@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2")
+    format("woff2-variations");
 }
 
 :root {
   color-scheme: light;
 
-  --bg: #efe6d2;
-  --surface: #fffcf5; /* Notepaper */
-  --tray: #e2cfaf; /* Kitchen tan */
-  --text: #1f2731;
-  --muted: #5c4f40;
-  --border: #1f2731; /* Ink: --edge-strong, and the lines of drawings: stars, the logo, the empty photo */
-  --accent: #a7cbe6; /* Powder blue: the one main button per screen, cook dates, avatars */
-  --accent-text: #1f2731;
-  --accent-soft: #e2eef8;
-  --link: #2b5a80;
-  --success: #3d6b45; /* Camp green: where you are, what's done; never a button */
-  --success-soft: #dcebd5;
-  --logo-lid: #e8826a; /* Tomato */
-  --avatar-2: #a9cf9f;
-  --star: #c96d0c;
-  --star-empty: #fffcf5;
-  --danger: #9e2f1d; /* Enamel red: errors and delete */
-  --danger-soft: #f6ddd5;
-  --print: #fffefa; /* the white edge of a photo */
-  --line: #e6dccb;
-  --field: #fffefa;
-  --focus: #1f63c4;
-  --fleck-dark: rgb(31 39 49 / 0.3);
-  --fleck-light: rgb(255 255 255 / 0.85);
-  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%231f2731' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  --back-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='12' viewBox='0 0 8 12'%3E%3Cpath d='M6.5 1.5l-5 4.5 5 4.5' fill='none' stroke='%231f2731' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='12' viewBox='0 0 14 12'%3E%3Cpath d='M1.5 6.5l3.5 3.5 7.5-8' fill='none' stroke='%23fbf6ea' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --bg: #ffffff;
+  --text: #2b2c2d;
+  --muted: #63625f;
+  --accent: #2f6350;
+  --accent-hover: #264f40;
+  --accent-text: #ffffff;
+  --hover: #f1f6f3;
+  --accent-soft: #eaf2ee;
+  --today: #f1d27f;
+  --avatar: #f8ebc4;
+  --star: #e0a526;
+  --star-edge: #a87708;
+  --danger: #a3372b;
+  --danger-soft: #fbeceb;
+  --line: #dfe5e1;
+  --line-strong: #84908a;
+  --no-photo: #eff4f1;
+  --drawing-fill: #a8c9b8;
+  --focus: #1d5fa8;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%232f6350' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --back-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='12' viewBox='0 0 8 12'%3E%3Cpath d='M6.5 1.5l-5 4.5 5 4.5' fill='none' stroke='%232f6350' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --row-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='12' viewBox='0 0 8 12'%3E%3Cpath d='M1.5 1.5l5 4.5-5 4.5' fill='none' stroke='%2384908a' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --pot: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='15 18 170 170'%3E%3Cpath d='M42.4 92.2c-.4 3.5-.8 7-1.1 10.4-.2 3.1-.6 6-.7 9.1 0 3.1.1 6.1.3 9.2.3 3.2.5 6.5 1.2 9.7.8 3.2 1.7 6.7 3.4 9.5 1.7 2.8 4.1 5.3 6.6 7.3 2.4 1.9 5.3 3.1 8.2 4.3 3.1 1.2 6.6 2 9.8 2.7 3 .6 5.9 1.1 8.9 1.4 3.2.3 6.6.3 9.8.4 3.2 0 6.4 0 9.6-.1 3.2-.1 6.4-.3 9.6-.5 3.2-.1 6.6-.1 9.8-.2 3.1-.1 6.1 0 9.2-.4 3.1-.3 6.4-.6 9.4-1.5 3.1-1 6.3-2.4 9-4.2 2.5-1.7 4.8-3.7 6.7-6.1 1.9-2.6 3.5-5.7 4.7-8.8 1.1-3.2 1.5-6.8 1.9-10.3.5-3.4.8-6.9.8-10.2 0-3.2-.5-6-.8-9.3-.3-3.9-.7-8.6-1-12.9M36 87.7c3.3 1.2 6.7 2.4 9.8 3.5 2.9 1.2 5.5 2.5 8.4 3.4 3.2 1 6.6 1.9 9.8 2.4 3.3.6 6.5.7 9.7 1 3.1.2 6.1.2 9.2.3 3.1.1 6.2.2 9.4.4 3.1.1 6.2.4 9.3.5 3.1.1 6.3.2 9.4 0 3.1-.1 6.1-.4 9.2-.8 3.3-.3 6.8-.8 10.1-1.2 3.2-.5 6.3-.8 9.4-1.4 3.1-.5 5.9-1.2 9-2.1 3.2-.9 6.9-2.3 9.7-3.4 2.2-.8 3.9-1.4 5.8-2.2M36 87.7c-.1-.6-.3-1.1-.4-1.6-.1-.6-.3-1.1-.4-1.7-.1-.5-.1-1 .1-1.5.1-.5.4-.9.6-1.2.3-.5.7-.8 1.1-1.2.4-.4.9-.8 1.3-1.2.3-.3.7-.7 1.1-1.1M164.3 88.2c.2-.6.4-1.1.6-1.7.1-.6.4-1.2.5-1.7 0-.6.1-1.2 0-1.7-.1-.5-.4-.9-.7-1.4-.3-.4-.7-.8-1-1.3-.4-.4-.9-.8-1.3-1.3-.4-.4-.8-.8-1.2-1.2M39.1 78.4c1.5-1.4 3.1-2.7 4.6-4 1.5-1.4 3-2.9 4.6-4.1 1.7-1.3 3.5-2.6 5.4-3.6 1.8-.9 3.9-1.7 5.7-2.4 1.6-.6 3.1-1.1 4.6-1.5 1.6-.4 3.1-.8 4.8-1.1 1.9-.4 4.1-.8 6.1-1.1 2-.4 4.1-.7 6-1 1.9-.3 3.7-.5 5.6-.8 1.8-.3 3.7-.6 5.5-.8M108.4 57.8c1.8.2 3.7.3 5.6.5 1.8.1 3.6.3 5.5.6 1.9.3 3.8.7 5.7 1.2 2 .6 3.9 1.2 5.8 1.8 2 .6 4.1 1.3 6.1 2 2 .7 4 1.3 6 2.1 1.9.9 3.8 1.7 5.7 2.8 1.8 1 3.5 2.2 5.2 3.4 1.7 1.2 3.5 2.7 4.9 3.7.9.7 1.6 1.1 2.4 1.7M42.2 82.7c3.4.9 6.7 1.9 10.1 2.8 3.3.9 6.6 2 9.9 2.7 3.3.8 6.6 1.3 9.9 1.6 3.5.3 7.1.3 10.5.4 3.3.2 6.5.2 9.6.4 3.2.1 6.4.3 9.5.4 3.2.1 6.3.1 9.4 0 3.1 0 6.1-.1 9.2-.4 3.3-.3 6.8-.9 10-1.4 3-.6 5.8-1.3 8.8-2 3.3-.7 6.9-1.5 10.2-2.2 3-.7 5.9-1.2 8.8-1.8M94.3 57.8c.5-1.3 1.8-2.7 1.7-3.9-.1-1.2-1.1-2.3-2-3.3-.9-1.1-3-1.8-3.2-2.9-.2-1.1 1.4-3 2.5-3.9 1.1-.8 2.6-1.2 4-1.5 1.5-.2 3.3-.2 4.8.1 1.4.4 3 .8 4.1 1.8 1.1 1 2.8 2.9 2.6 4.1-.1 1.2-2.2 1.8-2.9 3-.7 1.3-1.2 3.2-1 4.4.1 1 .9 1.7 1.4 2.5M91.7 58.1c.5.1 1 .2 1.6.4.5.1 1 .3 1.6.4.5.2 1 .3 1.6.5.5.1 1.1.2 1.6.2.5.1 1.1.1 1.6.1.6 0 1.1-.1 1.6-.2.6-.1 1.1-.2 1.6-.4.6-.1 1.1-.3 1.7-.5.5-.2 1.1-.4 1.6-.5.5-.2 1.1-.3 1.6-.5M40.7 101.7c-2-.7-3.9-1.6-5.9-2.3-1.9-.6-3.8-1.5-5.7-1.6-2-.2-4.3.1-6.2.9-1.8.7-3.9 1.7-4.9 3.3-1 1.6-1.1 4.1-.9 6.1.2 1.8.9 3.9 2.1 5.2 1.2 1.3 3.3 1.9 5.2 2.4 1.8.5 3.7.7 5.7.6 2-.1 4.2-.9 6.1-1.3 1.7-.3 3.1-.7 4.7-1M41 105.7c-1-.2-2-.4-3-.7-1-.2-2-.5-3.1-.7-1.2-.1-2.8-.4-4.1-.2-1.4.2-3 .6-4 1.3-.8.7-1.7 2-1.5 2.7.2.7 2.3 1.2 3.5 1.6 1.1.4 2.2.7 3.3.9 1 .1 1.9.1 2.9 0 1 0 2.1-.1 3.1-.2 1.1 0 2.1-.1 3.1-.2M159.4 101.9c1.9-.8 3.9-1.7 5.8-2.4 1.9-.7 3.7-1.6 5.6-1.8 1.9-.2 4.2.1 6 .8 1.9.7 4 1.8 5 3.4 1 1.6 1.2 4.1 1 6.1-.1 1.8-.8 3.9-1.9 5.2-1.2 1.3-3.4 2-5.2 2.5-1.8.5-3.7.8-5.6.7-2-.1-4.2-.9-6.1-1.3-1.7-.4-3.1-.8-4.7-1.2M158.9 105.6c.9-.2 1.8-.5 2.8-.7.9-.3 1.9-.6 2.9-.7.9-.2 1.8-.4 2.8-.4 1 .1 2.1.3 3.2.7 1.2.4 3.3 1 3.6 1.8.2.8-.6 2-1.4 2.7-.8.7-2.4 1-3.7 1.3-1.3.3-2.7.2-4 .2-1 0-1.9-.1-2.9-.2-.9-.1-1.9-.2-2.9-.2M54.1 118.3c.2 1 .4 2 .6 2.9.1 1.1.3 2.1.4 3.1.2 1 .3 2 .5 3 .2 1 .4 2 .7 2.9.3.9.6 1.8 1 2.6.5.9 1.1 1.7 1.6 2.5.6.8 1.3 1.5 2 2.2.7.7 1.4 1.3 2 2 .7.7 1.3 1.4 2 2.1M51.3 146.8c2.1 2.1 4.1 4.3 6.4 6.3 2.5 2.2 5.3 4.7 8.2 6.2 2.8 1.4 5.9 2 8.9 2.5 3.1.5 6.2.5 9.3.7 3.2.1 6.6.1 9.8.1 3.2.1 6.3.1 9.5.1 3.1 0 6.2 0 9.3 0 3.1-.1 6.1 0 9.1-.4 3.2-.5 6.5-1 9.5-2.1 3.1-1.3 6-3.1 8.9-5.2 3.1-2.3 6-5.6 9-8.3' fill='none' stroke='%2382958b' stroke-width='5.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='12' viewBox='0 0 14 12'%3E%3Cpath d='M1.5 6.5l3.5 3.5 7.5-8' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 
-  --font-round: "Nunito Variable", ui-rounded, system-ui, sans-serif;
-  --font-body: "Nunito Sans Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-read: "Andada Pro Variable", Georgia, serif;
+  --font-use: "Hanken Grotesk Variable", system-ui, sans-serif;
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-base: 1rem;
-  --text-title: 1.0625rem;
   --text-md: 1.125rem;
+  --text-title: 1.1875rem;
   --text-lg: 1.375rem;
   --text-xl: 1.75rem;
-  --text-2xl: 2.125rem;
-  --leading-tight: 1.15;
+  --text-2xl: 2rem;
+  --leading-tight: 1.2;
   --leading: 1.5;
 
   --space-xs: 0.25rem;
@@ -77,35 +69,15 @@
   --space-2xl: 2rem;
   --space-3xl: 3rem;
 
-  --edge: 1px solid var(--muted); /* What you tap or type in */
-  --edge-strong: 1px solid var(--border); /* The blue button and avatars */
-  --edge-soft: 1px solid #d8c9ab; /* Bars, messages, chips and photos */
-  --divider: 2px dashed var(--line); /* Between the rows of a plate or list */
-  --hairline: 1px solid var(--line); /* Between the calendar's days, and the cooks in its week */
-  --radius-plate: 1.5rem;
-  --radius-photo: 1rem;
-  --radius-small: 0.625rem;
-  --radius-tiny: 0.375rem;
-  --radius-pill: 999px;
+  --edge-button: 1px solid #789a8d;
+  --edge-field: 1px solid var(--line-strong);
+  --hairline: 1px solid var(--line);
+  --radius: 6px;
+  --radius-small: 4px;
+  --radius-round: 999px;
   --tap: 44px;
   --chevron-room: 22px; /* A 20px chevron and the 2px before it */
-  --tabbar-room: calc(5.5rem + env(safe-area-inset-bottom));
+  --tabbar-room: calc(5rem + env(safe-area-inset-bottom));
   --measure: 40rem;
   --gutter: var(--space-l);
-
-  /* Tilt: the only angles. Photos and stars stamps only, picked by position. */
-  --tilt-1: -1.5deg;
-  --tilt-2: 0.75deg;
-  --tilt-3: -0.75deg;
-  --tilt-4: 1.5deg;
-
-  /* Flecks scattered over two odd-sized tiles, so no rows show */
-  --speckle:
-    radial-gradient(circle at 7px 9px, var(--fleck-dark) 0 0.8px, transparent 1.4px) 0 0 / 61px 47px,
-    radial-gradient(circle at 26px 33px, var(--fleck-light) 0 0.9px, transparent 1.5px) 0 0 / 61px 47px,
-    radial-gradient(circle at 44px 15px, var(--fleck-dark) 0 0.6px, transparent 1.2px) 0 0 / 61px 47px,
-    radial-gradient(circle at 55px 40px, var(--fleck-dark) 0 1px, transparent 1.6px) 0 0 / 61px 47px,
-    radial-gradient(circle at 15px 22px, var(--fleck-light) 0 0.8px, transparent 1.4px) 0 0 / 43px 53px,
-    radial-gradient(circle at 34px 46px, var(--fleck-dark) 0 0.7px, transparent 1.3px) 0 0 / 43px 53px,
-    radial-gradient(circle at 37px 6px, var(--fleck-light) 0 0.6px, transparent 1.2px) 0 0 / 43px 53px;
 }

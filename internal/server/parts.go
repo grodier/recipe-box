@@ -47,7 +47,7 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 		LinkError                                    string
 		CookForm                                     cookForm
 		CookPage, ClubCookPage                       cookPage
-		CookRows                                     []cookRow
+		RecipeCooks                                  []recipeCook
 		MonthPage, WeekPage, YearPage, FutureDayPage calendarPage
 		Photos                                       []template.URL
 	}{
@@ -65,10 +65,11 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 			appPage:   appPage{Account: sam},
 			Reactions: clubReactions,
 		},
-		CookRows: []cookRow{
+		RecipeCooks: []recipeCook{
 			{Path: "/dev/parts", Date: "12 March", Reactions: kitchenReactions},
 			{Path: "/dev/parts", Date: "2 March", Reactions: clubReactions},
-			{Path: "/dev/parts", Date: "24 February"},
+			{Path: "/dev/parts", Date: "24 February", Reactions: cookReactions{Yours: cook.Reaction{AuthorID: sam.ID, Stars: 4, Note: "Used breasts, and they dried out before the skin crisped. Thighs next time, skin side down for the first 20 minutes, then turn. Half the stock, twice the lemon, and salt only at the end because the olives bring plenty."}}},
+			{Path: "/dev/parts", Date: "12 January"},
 		},
 		MonthPage: calendarPage{appPage: appPage{Address: "/dev/parts"}, SpaceMenu: menu, Month: newCalendarMonth(today.AddDate(0, 0, -2), today, cooks)},
 		WeekPage:  calendarPage{appPage: appPage{Address: "/dev/parts"}, SpaceMenu: menu, View: "week", Month: newCalendarMonth(today, today, cooks)},
@@ -82,7 +83,6 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 			"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Crect width='400' height='300' fill='%23c8553d'/%3E%3Ccircle cx='200' cy='150' r='110' fill='%23f2d0a4'/%3E%3Ccircle cx='200' cy='150' r='85' fill='none' stroke='%23c8553d' stroke-opacity='.25' stroke-width='3'/%3E%3Ccircle cx='167' cy='182' r='20' fill='%23588b8b' opacity='.85'/%3E%3Ccircle cx='182' cy='125' r='33' fill='%23588b8b' opacity='.85'/%3E%3Ccircle cx='247' cy='167' r='33' fill='%23588b8b' opacity='.85'/%3E%3Ccircle cx='233' cy='158' r='24' fill='%23588b8b' opacity='.85'/%3E%3Ccircle cx='162' cy='172' r='18' fill='%23588b8b' opacity='.85'/%3E%3C/svg%3E",
 			"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Crect width='400' height='300' fill='%239c6644'/%3E%3Ccircle cx='200' cy='150' r='110' fill='%23ede0d4'/%3E%3Ccircle cx='200' cy='150' r='85' fill='none' stroke='%239c6644' stroke-opacity='.25' stroke-width='3'/%3E%3Ccircle cx='229' cy='142' r='29' fill='%237f5539' opacity='.85'/%3E%3Ccircle cx='238' cy='177' r='18' fill='%237f5539' opacity='.85'/%3E%3Ccircle cx='209' cy='141' r='38' fill='%237f5539' opacity='.85'/%3E%3Ccircle cx='156' cy='130' r='21' fill='%237f5539' opacity='.85'/%3E%3Ccircle cx='197' cy='170' r='25' fill='%237f5539' opacity='.85'/%3E%3C/svg%3E",
 			"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Crect width='400' height='300' fill='%23e07a5f'/%3E%3Ccircle cx='200' cy='150' r='110' fill='%23f4f1de'/%3E%3Ccircle cx='200' cy='150' r='85' fill='none' stroke='%23e07a5f' stroke-opacity='.25' stroke-width='3'/%3E%3Ccircle cx='223' cy='120' r='33' fill='%233d405b' opacity='.85'/%3E%3Ccircle cx='247' cy='143' r='19' fill='%233d405b' opacity='.85'/%3E%3Ccircle cx='150' cy='128' r='39' fill='%233d405b' opacity='.85'/%3E%3Ccircle cx='225' cy='170' r='29' fill='%233d405b' opacity='.85'/%3E%3Ccircle cx='190' cy='112' r='26' fill='%233d405b' opacity='.85'/%3E%3C/svg%3E",
-			"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Crect width='400' height='300' fill='%23d4a373'/%3E%3Ccircle cx='200' cy='150' r='110' fill='%23fefae0'/%3E%3Ccircle cx='200' cy='150' r='85' fill='none' stroke='%23d4a373' stroke-opacity='.25' stroke-width='3'/%3E%3Ccircle cx='180' cy='148' r='21' fill='%23606c38' opacity='.85'/%3E%3Ccircle cx='242' cy='160' r='33' fill='%23606c38' opacity='.85'/%3E%3Ccircle cx='169' cy='121' r='20' fill='%23606c38' opacity='.85'/%3E%3Ccircle cx='152' cy='161' r='35' fill='%23606c38' opacity='.85'/%3E%3Ccircle cx='187' cy='117' r='25' fill='%23606c38' opacity='.85'/%3E%3C/svg%3E",
 		},
 	})
 }

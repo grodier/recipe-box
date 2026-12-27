@@ -25,6 +25,10 @@ type Recipe struct {
 	CreatedAt  time.Time
 	CookCount  int
 	LastCooked time.Time
+	// StarTotal is a sum, not an average, so ratings of one dish in several
+	// spaces can be averaged together.
+	StarTotal   int
+	RatingCount int
 }
 
 var hasScheme = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9+.-]*://`)

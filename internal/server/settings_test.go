@@ -42,7 +42,7 @@ func TestTopBarAndSettings(t *testing.T) {
 	if link := find(topBar(t, settings), linkTo("/settings")); link == nil || attr(link, "aria-current") != "page" {
 		t.Errorf("settings link isn't marked as the current page on Settings:\n%s", settings.body)
 	}
-	if name, _ := settings.element(t, "account-plate-name"); strings.TrimSpace(name) != "ada Lovelace" {
+	if name, _ := settings.element(t, "account-name"); strings.TrimSpace(name) != "ada Lovelace" {
 		t.Errorf("Settings shows the name %q, want ada Lovelace", strings.TrimSpace(name))
 	}
 	form := find(settings.doc(t), func(n *xhtml.Node) bool {

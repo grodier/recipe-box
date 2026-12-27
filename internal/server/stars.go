@@ -107,9 +107,13 @@ func averageStars(reactions []cook.Reaction) (average string, ratings int) {
 			ratings++
 		}
 	}
-	if ratings == 0 {
-		return "", 0
+	return formatAverage(total, ratings), ratings
+}
+
+func formatAverage(starTotal, ratingCount int) string {
+	if ratingCount == 0 {
+		return ""
 	}
-	mean := float64(total) / float64(ratings)
-	return strconv.FormatFloat(math.Round(mean*10)/10, 'f', -1, 64), ratings
+	mean := float64(starTotal) / float64(ratingCount)
+	return strconv.FormatFloat(math.Round(mean*10)/10, 'f', -1, 64)
 }

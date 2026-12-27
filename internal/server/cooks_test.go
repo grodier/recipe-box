@@ -140,7 +140,7 @@ func TestLogACookFromARecipesPage(t *testing.T) {
 		"date": {"2025-03-12"}, "note": {" Used thighs.\r\nDoubled garlic. "}}))
 	saved.wantAt(t, chicken)
 	rows, links := cooksOnRecipe(t, saved)
-	if want := []string{"12 March 2025 Used thighs. Doubled garlic. You"}; !slices.Equal(rows, want) {
+	if want := []string{"Cooked 12 March 2025 Used thighs. Doubled garlic. You"}; !slices.Equal(rows, want) {
 		t.Fatalf("the recipe lists cooks %q, want %q", rows, want)
 	}
 	if text := saved.mainText(t); !strings.Contains(text, " cooked once · 12 March 2025 Cooks ") {
@@ -195,11 +195,11 @@ func TestLogACookWithANewRecipe(t *testing.T) {
 	b.post("/cooks/new", with(form.filled(t), url.Values{"title": {" Grandma's dal "}, "link": {"example.com/dal"}, "date": {"2025-03-12"}})).wantAt(t, "/recipes")
 
 	rows := listed(t, b.get("/recipes"))
-	if len(rows) != 1 || !strings.HasSuffix(rows[0], " Grandma's dal example.com cooked once · 12 March 2025") {
+	if len(rows) != 1 || !strings.HasSuffix(rows[0], " Grandma's dal cooked once · 12 March 2025 example.com") {
 		t.Fatalf("Recipes lists %q, want the new recipe, cooked once", rows)
 	}
 	dal, _, _ := strings.Cut(rows[0], " ")
-	if got, _ := cooksOnRecipe(t, b.get(dal)); !slices.Equal(got, []string{"12 March 2025"}) {
+	if got, _ := cooksOnRecipe(t, b.get(dal)); !slices.Equal(got, []string{"Cooked 12 March 2025"}) {
 		t.Errorf("the new recipe lists cooks %q", got)
 	}
 }
@@ -212,7 +212,7 @@ func TestSavingTheSameCookFormTwiceMakesOneCookAndOneRecipe(t *testing.T) {
 		p.wantAt(t, "/recipes")
 		b.get(savedCookLink(t, p)).wantAt(t, "/spaces/self/cooks/"+values.Get("tid"))
 	}
-	if rows := listed(t, b.get("/recipes")); len(rows) != 1 || !strings.Contains(rows[0], " Dal No link cooked once · ") {
+	if rows := listed(t, b.get("/recipes")); len(rows) != 1 || !strings.Contains(rows[0], " Dal cooked once · ") {
 		t.Errorf("saving the form twice leaves %q on Recipes, want one dal, cooked once", rows)
 	}
 }
@@ -266,8 +266,8 @@ func TestChangingSpaceShowsItsRecipesBeforeSaving(t *testing.T) {
 	}
 
 	b.post("/cooks/new", with(kept, url.Values{"title": {"Dal"}})).wantAt(t, "/recipes")
-	if rows := listed(t, b.get("/recipes?space="+kitchen)); len(rows) != 2 || !strings.Contains(rows[0], " Dal No link cooked once") {
-		t.Errorf("Rodier kitchen lists %q, want the new dal, cooked once, first", rows)
+	if rows := listed(t, b.get("/recipes?space="+kitchen)); len(rows) != 2 || !strings.Contains(rows[0], " Dal cooked once") || !strings.HasSuffix(rows[0], " 4 stars") {
+		t.Errorf("Rodier kitchen lists %q, want the new dal, cooked once with 4 stars, first", rows)
 	}
 }
 
@@ -279,7 +279,7 @@ func TestGoingBackToASpaceChangeAfterSavingLogsAnotherCook(t *testing.T) {
 		b.post("/cooks/new", with(form.filled(t), url.Values{"title": {title}})).wantAt(t, "/recipes")
 	}
 	rows := listed(t, b.get("/recipes?space="+kitchen))
-	if len(rows) != 2 || !strings.Contains(rows[0], " Second dish No link cooked once") || !strings.Contains(rows[1], " First dish No link cooked once") {
+	if len(rows) != 2 || !strings.Contains(rows[0], " Second dish cooked once") || !strings.Contains(rows[1], " First dish cooked once") {
 		t.Errorf("Rodier kitchen lists %q, want both dishes, each cooked once", rows)
 	}
 }
@@ -463,7 +463,7 @@ func TestFormsLeaveLogACookOutOfTheTopBar(t *testing.T) {
 	b := signedUp(t, "Ada")
 	for _, path := range []string{"/recipes/new", "/spaces/new", "/cooks/new"} {
 		if link := logCookLink(t, b.get(path)); link != "" {
-			t.Errorf("%s has a second blue button, to %s, beside Save", path, link)
+			t.Errorf("%s has a second main button, to %s, beside Save", path, link)
 		}
 		blank := url.Values{"space": {"self"}, "shown_space": {"self"}, "tid": {string(tid.New())}, "stars": {"0"}}
 		again := b.post(path, blank)
@@ -471,7 +471,7 @@ func TestFormsLeaveLogACookOutOfTheTopBar(t *testing.T) {
 			t.Fatalf("a blank %s answers %d, want the form again with 422", path, again.status)
 		}
 		if link := logCookLink(t, again); link != "" {
-			t.Errorf("%s with errors has a second blue button, to %s, beside Save", path, link)
+			t.Errorf("%s with errors has a second main button, to %s, beside Save", path, link)
 		}
 	}
 }
@@ -636,16 +636,16 @@ func TestRecipesCountsCooksAcrossSpaces(t *testing.T) {
 		k.b.post("/cooks/new", with(k.b.openLogCook(t, c.recipe).filled(t), url.Values{"date": {c.date}})).wantAt(t, c.recipe)
 	}
 	want := []string{
-		k.kitchenDal + " Grandma's dal No link cooked twice · last 2 March 2025 Rodier kitchen",
-		k.myDal + " Grandma's dal No link not cooked yet Personal",
-		k.myChicken + " Chicken thighs with lemon bonappetit.com cooked 3 times · last 2 May 2025 Personal · Rodier kitchen",
+		k.kitchenDal + " Grandma's dal cooked twice · last 2 March 2025 Rodier kitchen",
+		k.myDal + " Grandma's dal not cooked yet Personal",
+		k.myChicken + " Chicken thighs with lemon cooked 3 times · last 2 May 2025 Personal · Rodier kitchen · bonappetit.com",
 	}
 	if got := listed(t, k.b.get("/recipes")); !slices.Equal(got, want) {
 		t.Errorf("rows:\n%q\nwant\n%q", got, want)
 	}
 	want = []string{
-		k.myDal + " Grandma's dal No link not cooked yet",
-		k.myChicken + " Chicken thighs with lemon bonappetit.com cooked twice · last 12 March 2025",
+		k.myDal + " Grandma's dal not cooked yet",
+		k.myChicken + " Chicken thighs with lemon cooked twice · last 12 March 2025 bonappetit.com",
 	}
 	if got := listed(t, k.b.get("/recipes?space=self")); !slices.Equal(got, want) {
 		t.Errorf("rows on ?space=self:\n%q\nwant only Personal's cooks:\n%q", got, want)
