@@ -98,12 +98,12 @@ clean:
 # DATABASE
 # ==================================================================================== #
 
-## db/start: start the database container
+## db/start: start the database container, and the S3 server the storage test uses
 .PHONY: db/start
 db/start:
 	docker compose up -d
 
-## db/stop: stop the database container
+## db/stop: stop the containers db/start started
 .PHONY: db/stop
 db/stop:
 	docker compose down

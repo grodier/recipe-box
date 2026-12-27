@@ -35,6 +35,7 @@ jobs:
           --health-retries 10
     env:
       RECIPEBOX_TEST_DB_DSN: postgres://recipebox:ci-password@localhost:5432/recipebox_test?sslmode=disable
+      RECIPEBOX_TEST_S3_URL: http://recipebox:dev-password@localhost:7070/recipebox-test # matches compose.yml
     steps:
       - uses: actions/checkout@v7
         with:
@@ -88,6 +89,10 @@ jobs:
         run: |
           npm ci
           npm run build
+
+      # Starts compose.yml's server, so its image and settings aren't repeated here.
+      - name: start S3
+        run: docker compose up -d --wait s3
 
       - name: gofmt
         run: |

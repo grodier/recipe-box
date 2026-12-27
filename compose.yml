@@ -11,5 +11,22 @@ services:
     volumes:
       - recipebox-postgres-data:/var/lib/postgresql/data
 
+  # An S3 server for the storage test, here and in CI. MinIO no longer has a
+  # public image. A folder in the data directory is a bucket.
+  s3:
+    image: versity/versitygw:v1.12.0
+    container_name: recipebox-s3
+    entrypoint: sh -c "mkdir -p /data/recipebox-test && exec versitygw --health /health posix /data"
+    environment:
+      ROOT_ACCESS_KEY: recipebox
+      ROOT_SECRET_KEY: dev-password
+    ports:
+      - "7070:7070"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:7070/health"]
+      interval: 1s
+      timeout: 5s
+      retries: 30
+
 volumes:
   recipebox-postgres-data:
