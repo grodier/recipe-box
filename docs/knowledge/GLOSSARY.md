@@ -13,13 +13,15 @@
 - **Photo**: a picture attached to a cook by a member. A recipe's gallery is its cooks' photos. Not in code yet.
 - **Calendar**: the cooks of every space you're in, by month or week, narrowed to one space from a menu, at `&space=<key>`. One day is always selected. A view at `/calendar?day=2026-12-14`, not a record. `&view=week` shows its week on a phone; a computer always shows both. `&year=2025` puts that year's twelve months, with their counts of cooks, in its place.
 - **Selected day**: the day highlighted on the calendar. Its cooks are listed below a phone's month; the week lists all seven days'. Today until you tap another. Not where the top bar's "Log a cook" starts, which is today.
-- **Discover**: the third tab: new articles from food sites the app follows (#103). Not in code yet.
-- **Settings**: your page, opened from your avatar: your spaces, "New shared space", password and Log out. Not "profile" or "account page". `/settings`.
-- **Invite**: a single-use link, valid 7 days, that joins a person to a shared space. It lets them sign up even if their email isn't on the sign-up list. Not in code yet.
+- **Discover**: the third tab: new articles from food sites the app follows. Not in code yet.
+- **Settings**: your page, opened from your avatar: your spaces, "New shared space" and Log out. Not "profile" or "account page". `/settings`. Your email and password aren't in code yet.
+- **Invite**: a single-use link, valid 7 days, that joins a person to a shared space. A copied one works for the first person to join with it; an emailed one only for an account with that address. It lets them sign up even if their email isn't on the sign-up list. An open invite is one not yet used, expired or canceled; any member can cancel it on the space's page. Not in code yet.
 - **Author**: the member who created a record. Every record has one, and only its author edits or deletes it. A recipe shows it as "added by"; a cook doesn't show it. `recipe.Recipe.AuthorID`; the database requires the author to be a member of the record's space.
 - **TID**: atproto timestamp ID, 13 characters, made by the client when a record is created. Identifies a record together with its author and record type, never alone. Not a DID. `tid.TID`.
 - **DID**: atproto account ID, linked to an account when atproto sign-in arrives. Not a TID. Not in code yet.
 - **Account**: one person's login: a name and one or more sign-in methods. Its ID is internal, never shown. A member is an account in a space. Not a "user" or "profile". `account.Account`, the `accounts` table.
 - **Sign-in method**: one way into an account (email and password now; Apple, Google, atproto later), identified by its kind and subject, e.g. kind `email`, subject the lowercased email. An account can have several. The `sign_in_methods` table.
+- **Confirmed email**: an address its owner has proven by using a link sent to it. Until then the app reminds you and holds nothing back. Not "verified". Not in code yet.
+- **Outbox**: the emails waiting to be sent, and those from the last 7 days with their text cleared. Not in code yet.
 - **Sign-up list**: the emails allowed to sign up without an invite, set on the server. Sign-up is invite-only otherwise. `RECIPEBOX_SIGNUP_EMAILS`, `server.Config.SignupEmails`.
 - **Log in / log out**: what a person does at /login and /logout. "Sign-in method" stays the name for the ways in. Not "sign in" in page text.
