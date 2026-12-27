@@ -141,7 +141,15 @@ const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Pag
     loggedIn: true,
     open: (page) => page.goto("/calendar?day=2026-12-16&view=week"),
   },
-  { name: "calendar-this-week", status: 200, loggedIn: true, open: (page) => page.goto("/calendar?view=week") },
+  {
+    name: "calendar-week-future-day",
+    status: 200,
+    loggedIn: true,
+    open: (page) => {
+      const inThreeDays = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      return page.goto(`/calendar?day=${inThreeDays}&view=week`);
+    },
+  },
   {
     name: "calendar-one-space",
     status: 200,

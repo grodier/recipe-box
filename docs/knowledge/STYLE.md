@@ -47,7 +47,7 @@ A green or grey edge marks what you tap or type in. A paler one only separates. 
 
 `make check` holds text to 4.5:1 contrast, and the edges of buttons, fields and stars to 3:1.
 
-A field with an error has a 2px red edge. A 2px bottle green line is under the Month or Week you're on, and above the selected month in the calendar's year. In the calendar's week, the selected day's date is white on a bottle green circle. If it's also today, the circle is butter with a 2px bottle green edge. A pressed button darkens and stays where it is.
+A field with an error has a 2px red edge. A 2px bottle green line is under the Month or Week you're on, and above the selected month in the calendar's year. A pressed button darkens and stays where it is.
 
 ## Rules
 
@@ -59,5 +59,5 @@ A field with an error has a 2px red edge. A 2px bottle green line is under the M
 6. A field with an error has `aria-invalid="true"` and an `aria-describedby` that points to its message.
 7. A new part goes on the parts page in the same change.
 8. A page's title is ink, even when it's a link: 25px on a narrow phone, 28px on others and 32px on anything wider. Its buttons go at its right, like "Add recipe" or the calendar's arrows, except Edit (rule 4). On a phone, the calendar's switch and Today go below. On Recipes and Calendar, the space they're narrowed to sits under the title, in green with a chevron, and opens a menu. Someone in one space has no such line.
-9. In the calendar's month, the selected day is a green circle with a white number, and today a butter one with an ink number. When today is selected, it stays butter and gets a 2px green ring.
+9. In the calendar's month and week, the selected day is a green circle with a white number, and today a butter one with an ink number. When today is selected, it stays butter and gets a 2px green ring.
 10. The calendar's title names what's on screen: a month, a week or a year. The arrows step it, so they sit beside it. Keep Today apart from them: with an arrow on each side, it reads as a day to step.
