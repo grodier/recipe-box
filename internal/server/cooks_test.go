@@ -428,19 +428,24 @@ func TestSavingToAnotherSpaceShowsEverySpaceOnTheCalendar(t *testing.T) {
 	}
 }
 
-func TestTodayIsTheDateInTheReadersTimeZone(t *testing.T) {
-	b := signedUpAt(t, "2026-12-23T01:00:00Z")
+func (b *browser) setTimeZone(t *testing.T, timeZone string) {
+	t.Helper()
 	address, err := url.Parse(b.srv.URL)
 	if err != nil {
 		t.Fatal(err)
 	}
+	b.client.Jar.SetCookies(address, []*http.Cookie{{Name: "timezone", Value: timeZone}})
+}
+
+func TestTodayIsTheDateInTheReadersTimeZone(t *testing.T) {
+	b := signedUpAt(t, "2026-12-23T01:00:00Z")
 	for _, tt := range []struct{ timeZone, want string }{
 		{"", "2026-12-23"},
 		{"America/New_York", "2026-12-22"},
 		{"Nowhere/Special", "2026-12-23"},
 	} {
 		if tt.timeZone != "" {
-			b.client.Jar.SetCookies(address, []*http.Cookie{{Name: "timezone", Value: tt.timeZone}})
+			b.setTimeZone(t, tt.timeZone)
 		}
 		if got := attr(b.get("/cooks/new").field(t, "date"), "value"); got != tt.want {
 			t.Errorf("at 01:00 UTC with time zone %q, today is %q, want %s", tt.timeZone, got, tt.want)
@@ -552,21 +557,73 @@ func TestLogACookFocusesOnlyTheFirstFieldWithAnError(t *testing.T) {
 	}
 }
 
-func TestLatestDateIsTodayInTheFirstTimeZoneToReachIt(t *testing.T) {
-	for _, tt := range []struct{ now, date, want string }{
-		{"2026-12-21T09:59:00Z", "2026-12-21", ""},
-		{"2026-12-21T09:59:00Z", "2026-12-22", "Pick today or an earlier day."},
-		{"2026-12-21T10:00:00Z", "2026-12-22", ""},
-		{"2026-12-21T23:59:00Z", "2026-12-23", "Pick today or an earlier day."},
+func TestTheLatestDateYouCanSaveIsYourToday(t *testing.T) {
+	for _, tt := range []struct{ now, timeZone, date, want string }{
+		{"2026-12-23T12:00:00Z", "America/New_York", "2026-12-24", "Pick today or an earlier day."},
+		{"2026-12-23T12:00:00Z", "America/New_York", "2026-12-23", ""},
+		{"2026-12-23T12:00:00Z", "Pacific/Auckland", "2026-12-24", ""},
+		{"2026-12-23T12:00:00Z", "", "2026-12-24", ""},
+		{"2026-12-23T12:00:00Z", "Nowhere/Special", "2026-12-24", ""},
+		{"2026-12-21T09:59:00Z", "", "2026-12-21", ""},
+		{"2026-12-21T09:59:00Z", "", "2026-12-22", "Pick today or an earlier day."},
+		{"2026-12-21T10:00:00Z", "", "2026-12-22", ""},
+		{"2026-12-21T23:59:00Z", "", "2026-12-23", "Pick today or an earlier day."},
 	} {
-		now, err := time.Parse(time.RFC3339, tt.now)
-		if err != nil {
-			t.Fatal(err)
+		t.Run(tt.now+" "+tt.timeZone+" "+tt.date, func(t *testing.T) {
+			b := signedUpAt(t, tt.now)
+			dal := b.postRecipe(t, "self", "Dal", "")
+			earlier := b.logCook(t, dal, url.Values{"date": {"2026-12-14"}})
+			if tt.timeZone != "" {
+				b.setTimeZone(t, tt.timeZone)
+			}
+			date := url.Values{"date": {tt.date}}
+			for _, save := range []struct {
+				form page
+				path string
+			}{
+				{b.openLogCook(t, dal), "/cooks/new"},
+				{b.get(earlier + "/edit"), earlier + "/edit"},
+			} {
+				p := b.post(save.path, with(save.form.filled(t), date))
+				if tt.want == "" {
+					if p.status != http.StatusOK || p.path == save.path {
+						t.Errorf("%s answers %d at %s, want it saved", save.path, p.status, p.path)
+					}
+					continue
+				}
+				if p.status != http.StatusUnprocessableEntity {
+					t.Errorf("%s answers %d at %s, want the form again with 422", save.path, p.status, p.path)
+					continue
+				}
+				if got := p.fieldError(t, "date"); got != tt.want {
+					t.Errorf("%s says %q, want %q", save.path, got, tt.want)
+				}
+			}
+		})
+	}
+}
+
+func TestDatesLeaveOutTheYearWhenItsTheReadersThisYear(t *testing.T) {
+	b := signedUpAt(t, "2027-01-01T01:00:00Z")
+	dal := b.postRecipe(t, "self", "Dal", "")
+	cook := b.logCook(t, dal, url.Values{"date": {"2026-12-31"}})
+	for _, tt := range []struct{ timeZone, want string }{
+		{"UTC", "31 December 2026"},
+		{"America/New_York", "31 December"},
+	} {
+		b.setTimeZone(t, tt.timeZone)
+		if got, want := screenReaderText(find(b.get(cook).doc(t), tag("h1"))), "Thursday "+tt.want; got != want {
+			t.Errorf("in %s the cook's page says %q, want %q", tt.timeZone, got, want)
 		}
-		page := logCookPage{Form: cookForm{Date: tt.date}}
-		page.checkForm(now)
-		if got := page.Form.FieldErrors["date"]; got != tt.want {
-			t.Errorf("at %s, %s gives %q, want %q", tt.now, tt.date, got, tt.want)
+		if got, want := listed(t, b.get("/recipes")), []string{dal + " Dal cooked once · " + tt.want}; !slices.Equal(got, want) {
+			t.Errorf("in %s Recipes lists %q, want %q", tt.timeZone, got, want)
+		}
+		recipe := b.get(dal)
+		if text := byline(t, recipe); !strings.HasSuffix(text, " cooked once · "+tt.want) {
+			t.Errorf("in %s the recipe's page says %q, want it cooked %s", tt.timeZone, text, tt.want)
+		}
+		if dates, _ := cooksOnRecipe(t, recipe); !slices.Equal(dates, []string{"Cooked " + tt.want}) {
+			t.Errorf("in %s the recipe's page lists %q, want it cooked %s", tt.timeZone, dates, tt.want)
 		}
 	}
 }

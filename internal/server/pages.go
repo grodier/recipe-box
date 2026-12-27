@@ -65,16 +65,30 @@ func (p appPage) AriaCurrent(l navLink) string {
 	}
 }
 
+func (s *Server) today(r *http.Request) time.Time {
+	return s.dateIn(readersTimeZone(r, time.UTC))
+}
+
+// Why: a reader whose time zone we don't know could be in the first one to
+// reach each day, UTC+14, and must still be able to log today.
+func (s *Server) latestCookDate(r *http.Request) time.Time {
+	return s.dateIn(readersTimeZone(r, time.FixedZone("UTC+14", 14*60*60)))
+}
+
+func (s *Server) dateIn(loc *time.Location) time.Time {
+	now := s.now().In(loc)
+	return time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+}
+
 // Why: the server can't see the reader's time zone, so a script on every page
 // saves it in this cookie.
-func (s *Server) today(r *http.Request) time.Time {
-	now := s.now().UTC()
+func readersTimeZone(r *http.Request, fallback *time.Location) *time.Location {
 	if c, err := r.Cookie("timezone"); err == nil {
 		if loc, err := time.LoadLocation(c.Value); err == nil {
-			now = now.In(loc)
+			return loc
 		}
 	}
-	return time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+	return fallback
 }
 
 func avatarLetter(name string) string {

@@ -45,7 +45,7 @@ func (s *Server) editCookFormHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	page.Form = editCookForm{noteForm: note, Date: r.PostForm.Get("date"), OpenedDate: r.PostForm.Get("opened_date")}
 	form := &page.Form
-	date := checkDate(&form.Validator, form.Date, s.now().UTC())
+	date := checkDate(&form.Validator, form.Date, s.latestCookDate(r))
 	if !form.Valid() {
 		s.render(w, r, http.StatusUnprocessableEntity, "edit_cook.html", page)
 		return
