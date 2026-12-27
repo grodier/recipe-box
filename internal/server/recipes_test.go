@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -313,11 +314,9 @@ func TestSavingTheSameFormTwiceMakesOneRecipe(t *testing.T) {
 	b := signedUp(t, "George")
 	id := b.openAddRecipe(t, "/recipes").formValue(t, "tid")
 
-	b.post("/recipes/new", url.Values{"space": {"self"}, "tid": {id}, "title": {"Miso butter noodles"}}).wantAt(t, "/spaces/self/recipes/"+id)
-	again := b.post("/recipes/new", url.Values{"space": {"self"}, "tid": {id}, "title": {"Miso noodles"}, "link": {"instagram.com/p/abc"}})
-	again.wantAt(t, "/spaces/self/recipes/"+id)
-	if h1 := find(again.doc(t), tag("h1")); strings.TrimSpace(textOf(h1)) != "Miso butter noodles" {
-		t.Errorf("the second save shows %q, want the recipe saved first", textOf(h1))
+	values := url.Values{"space": {"self"}, "tid": {id}, "title": {" Miso butter noodles "}, "link": {"instagram.com/p/abc"}}
+	for range 2 {
+		b.post("/recipes/new", values).wantAt(t, "/spaces/self/recipes/"+id)
 	}
 
 	var n int
@@ -326,6 +325,37 @@ func TestSavingTheSameFormTwiceMakesOneRecipe(t *testing.T) {
 	}
 	if n != 1 {
 		t.Errorf("saving the form twice made %d recipes, want 1", n)
+	}
+}
+
+func TestReusingASavedRecipesFormForADifferentRecipeAsksBeforeSaving(t *testing.T) {
+	b := signedUp(t, "George")
+	for name, change := range map[string]url.Values{
+		"title":   {"title": {"Miso noodles"}},
+		"link":    {"link": {"example.com/other"}},
+		"no link": {"link": {""}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			first := with(b.openAddRecipe(t, "/recipes").filled(t), url.Values{"title": {"Dal"}, "link": {"example.com/dal"}})
+			b.post("/recipes/new", first).wantAt(t, "/spaces/self/recipes/"+first.Get("tid"))
+
+			second := with(first, change)
+			p := b.post("/recipes/new", second)
+			if p.status != http.StatusConflict {
+				t.Fatalf("landed on %s with %d, want the form again with 409", p.path, p.status)
+			}
+			p.wantText(t, "You already saved a different recipe from this form, so save again to add this one too.")
+			again := p.filled(t)
+			if again.Get("tid") == first.Get("tid") {
+				t.Error("the form came back with the saved recipe's tid, want a fresh one")
+			}
+			if want := with(second, url.Values{"tid": again["tid"]}); !reflect.DeepEqual(again, want) {
+				t.Errorf("the form came back with %v, want what was typed: %v", again, want)
+			}
+
+			b.post("/recipes/new", again).wantAt(t, "/spaces/self/recipes/"+again.Get("tid"))
+			b.get("/spaces/self/recipes/"+first.Get("tid")).wantText(t, "Dal")
+		})
 	}
 }
 
