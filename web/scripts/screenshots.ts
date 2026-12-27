@@ -142,6 +142,15 @@ const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Pag
     open: (page) => page.goto("/calendar?day=2026-12-16&view=week"),
   },
   {
+    name: "calendar-week-future-day",
+    status: 200,
+    loggedIn: true,
+    open: (page) => {
+      const inThreeDays = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      return page.goto(`/calendar?day=${inThreeDays}&view=week`);
+    },
+  },
+  {
     name: "calendar-one-space",
     status: 200,
     loggedIn: true,
@@ -379,6 +388,12 @@ async function saveSampleCalendar(page: Page) {
     { date: "2026-12-12", space: "/spaces/self", recipe: "Miso butter noodles", stars: 4 },
     { date: "2026-12-14", space: "/spaces/self", recipe: "Chicken thighs with lemon", stars: 5 },
     { date: "2026-12-14", space: kitchen, title: "Weeknight dal", stars: 4 },
+    {
+      date: "2026-12-15",
+      space: kitchen,
+      title: "Slow-roasted tomato and white bean stew with crispy sage and lemon",
+      stars: 4,
+    },
     { date: "2026-12-18", space: "/spaces/self", recipe: "Grandma's dal", stars: 0 },
     { date: "2026-12-18", space: kitchen, title: "Kimchi fried rice", stars: 5 },
     { date: "2026-12-18", space: kitchen, title: "Pasta e ceci", stars: 0 },

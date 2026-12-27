@@ -121,9 +121,9 @@
 {{define "week"}}
   <section>
     <h2 class="section-label computer-only">{{.Month.SelectedWeek.Name}}</h2>
-    <ul class="week">
+    <ul>
       {{- range .Month.SelectedWeek.Days}}
-      <li class="week-day{{if .Selected}} week-day--selected{{end}}{{if .Future}} week-day--future{{end}}">
+      <li class="week-day{{if .Selected}} week-day--selected{{end}}{{if .Future}} week-day--future{{end}}{{if .Cooks}} week-day--cooked{{end}}">
         <a class="week-day__date" href="/calendar?day={{.Date.Format "2006-01-02"}}{{template "view-and-space" $}}"
           aria-label="{{template "day-label" .}}"{{if .Today}} aria-current="date"{{end}}>
           {{.Date.Format "Mon"}} <span class="day__number">{{.Date.Day}}</span>
@@ -148,10 +148,10 @@
 {{end}}
 
 {{define "calendar-cook"}}<a href="{{.Path}}">
-      <span class="cook-row">
-        <span class="cook-row__title">{{.Title}}</span>
+      <span class="calendar-cook">
+        <span class="calendar-cook__title">{{.Title}}</span>
         {{- if or .SpaceName .AverageStars}}
-        <span class="cook-row__meta">{{with .SpaceName}}<span class="cook-row__space">{{.}}</span> {{end}}{{with .AverageStars}}{{template "stars" .}}{{end}}</span>
+        <span class="calendar-cook__meta">{{with .SpaceName}}<span class="calendar-cook__space">{{.}}</span> {{end}}{{with .AverageStars}}{{template "stars" .}}{{end}}</span>
         {{- end}}
       </span>
     </a>{{end}}
