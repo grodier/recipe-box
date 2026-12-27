@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"slices"
@@ -103,7 +104,7 @@ func (s *Server) logCookFormHandler(w http.ResponseWriter, r *http.Request) {
 
 	if r.PostForm.Get("shown_space") != page.Space.Key {
 		// Why: with the same TID, a second cook saved after going Back would
-		// be dropped as a retry.
+		// be asked about instead of saved.
 		form.TID = tid.New()
 		page.SpaceNotice = "Showing " + page.Space.Name + "'s recipes. Not saved yet."
 		s.render(w, r, http.StatusOK, "log_cook.html", page)
@@ -123,13 +124,23 @@ func (s *Server) logCookFormHandler(w http.ResponseWriter, r *http.Request) {
 			s.serverError(w, r, err)
 			return
 		}
-		// Why: a double tap or a retry sends the same form twice.
+		message := "That didn't save. Please save again."
 		if err == nil && saved.AuthorID == page.Account.ID {
-			s.redirectWithCookSaved(w, r, page, saved.Date)
-			return
+			same, err := s.isSavedCook(r.Context(), saved, c, newRecipe, page.Form)
+			if err != nil {
+				s.serverError(w, r, err)
+				return
+			}
+			// Why: a double tap or a retry sends the same form twice, but going
+			// Back can send another cook with a TID already saved.
+			if same {
+				s.redirectWithCookSaved(w, r, page, saved.Date)
+				return
+			}
+			message = "You already saved a different cook from this form, so save again to log this one too."
 		}
 		form.TID = tid.New()
-		form.AddNonFieldError("That didn't save. Please save again.")
+		form.AddNonFieldError(message)
 		s.render(w, r, http.StatusConflict, "log_cook.html", page)
 		return
 	}
@@ -138,6 +149,27 @@ func (s *Server) logCookFormHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.redirectWithCookSaved(w, r, page, c.Date)
+}
+
+func (s *Server) isSavedCook(ctx context.Context, saved, c cook.Cook, newRecipe *recipe.Recipe, form cookForm) (bool, error) {
+	if saved.RecipeTID != c.RecipeTID || !saved.Date.Equal(c.Date) {
+		return false, nil
+	}
+	if newRecipe != nil {
+		savedRecipe, err := s.recipes.Get(ctx, saved.SpaceID, saved.RecipeTID)
+		if err != nil {
+			return false, err
+		}
+		if savedRecipe.Title != newRecipe.Title || savedRecipe.Link != newRecipe.Link {
+			return false, nil
+		}
+	}
+	reactions, err := s.cooks.ListReactions(ctx, []cook.Cook{saved})
+	if err != nil {
+		return false, err
+	}
+	yours := newCookReactions(reactions, c.AuthorID).Yours
+	return yours.Stars == form.Stars && yours.Note == form.Note, nil
 }
 
 func (s *Server) redirectWithCookSaved(w http.ResponseWriter, r *http.Request, page logCookPage, date time.Time) {

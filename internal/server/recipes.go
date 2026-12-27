@@ -208,14 +208,18 @@ func (s *Server) addRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
 			s.serverError(w, r, err)
 			return
 		}
-		// Why: the same person saving the same form again, after a double
-		// tap or a retry, gets the recipe they already saved.
+		message := "That didn't save. Please save again."
 		if saved.AuthorID == page.Account.ID {
-			http.Redirect(w, r, recipePath(page.Space.Key, id), http.StatusSeeOther)
-			return
+			// Why: a double tap or a retry sends the same form twice, but going
+			// Back can send another recipe with a TID already saved.
+			if saved.Title == form.Title && saved.Link == link {
+				http.Redirect(w, r, recipePath(page.Space.Key, id), http.StatusSeeOther)
+				return
+			}
+			message = "You already saved a different recipe from this form, so save again to add this one too."
 		}
 		form.TID = tid.New()
-		form.AddNonFieldError("That didn't save. Please save again.")
+		form.AddNonFieldError(message)
 		page.Form = form
 		s.render(w, r, http.StatusConflict, "add_recipe.html", page)
 		return
