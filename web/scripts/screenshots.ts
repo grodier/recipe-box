@@ -38,6 +38,18 @@ const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Pag
       return opened;
     },
   },
+  {
+    name: "recipes-one-space",
+    status: 200,
+    loggedIn: true,
+    open: async (page) => {
+      await page.goto("/recipes");
+      await page.locator("summary").click();
+      await page.getByRole("navigation", { name: "Spaces" }).getByRole("link", { name: "Rodier kitchen" }).click();
+      await page.waitForURL("**/recipes?space=*");
+      await page.waitForLoadState("load");
+    },
+  },
   { name: "add-recipe", status: 200, loggedIn: true, open: (page) => page.goto("/recipes/new") },
   {
     name: "add-recipe-error",
