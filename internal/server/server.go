@@ -114,7 +114,7 @@ func New(cfg Config, logger *slog.Logger, sessions *scs.SessionManager, stores S
 			signupEmails[e] = true
 		}
 	}
-	return &Server{
+	s := &Server{
 		config:       cfg,
 		signupEmails: signupEmails,
 		logger:       logger,
@@ -131,6 +131,8 @@ func New(cfg Config, logger *slog.Logger, sessions *scs.SessionManager, stores S
 		loginFailureLimiter: ratelimit.New(10, 15*time.Minute),
 		signupLimiter:       ratelimit.New(10, time.Hour),
 	}
+	sessions.ErrorFunc = s.serverError
+	return s
 }
 
 // Serve runs until ctx is canceled, then waits up to 30 seconds for requests

@@ -19,7 +19,7 @@ func (s *Server) deleteCookHandler(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) deleteCookFormHandler(w http.ResponseWriter, r *http.Request) {
 	if err := parseForm(w, r); err != nil {
-		formError(w, err)
+		s.formError(w, r, err)
 		return
 	}
 	from, sp := r.PostForm.Get("from"), currentSpace(r)

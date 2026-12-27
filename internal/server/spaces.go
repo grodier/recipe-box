@@ -158,12 +158,12 @@ func (s *Server) newSpaceHandler(w http.ResponseWriter, r *http.Request) {
 func (s *Server) newSpaceFormHandler(w http.ResponseWriter, r *http.Request) {
 	page := s.newAppPage(r, formUnder(navSettings))
 	if err := parseForm(w, r); err != nil {
-		formError(w, err)
+		s.formError(w, r, err)
 		return
 	}
 	id, err := tid.Parse(r.PostForm.Get("tid"))
 	if err != nil {
-		http.Error(w, "That form couldn't be read.", http.StatusBadRequest)
+		s.unreadableForm(w, r)
 		return
 	}
 	form := spaceForm{TID: id, Name: strings.TrimSpace(r.PostForm.Get("name")), Default: r.PostForm.Get("default") == "yes"}

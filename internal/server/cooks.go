@@ -72,18 +72,18 @@ func (s *Server) logCookHandler(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) logCookFormHandler(w http.ResponseWriter, r *http.Request) {
 	if err := parseForm(w, r); err != nil {
-		formError(w, err)
+		s.formError(w, r, err)
 		return
 	}
 	id, err := tid.Parse(r.PostForm.Get("tid"))
 	stars, ok := sentStars(r)
 	if err != nil || !ok || r.PostForm.Get("space") == "" {
-		http.Error(w, "That form couldn't be read.", http.StatusBadRequest)
+		s.unreadableForm(w, r)
 		return
 	}
 	page, err := s.newLogCookPage(r, r.PostForm.Get("from"), r.PostForm.Get("space"))
 	if errors.Is(err, space.ErrNotFound) {
-		http.Error(w, "That form couldn't be read.", http.StatusBadRequest)
+		s.unreadableForm(w, r)
 		return
 	}
 	if err != nil {
@@ -253,9 +253,15 @@ func (s *Server) cookError(w http.ResponseWriter, r *http.Request, err error) {
 	case errors.Is(err, cook.ErrNotFound):
 		s.notFound(w, r)
 	case errors.Is(err, errNotYourCook):
-		http.Error(w, "You can only edit or delete a cook you logged.", http.StatusForbidden)
+		s.renderError(w, r, http.StatusForbidden, errorPage{
+			Title:   "That cook isn't yours",
+			Message: "You can only edit or delete a cook you logged.",
+		})
 	case errors.Is(err, cook.ErrNotYourReaction):
-		http.Error(w, "You can only change your own note.", http.StatusForbidden)
+		s.renderError(w, r, http.StatusForbidden, errorPage{
+			Title:   "That note isn't yours",
+			Message: "You can only change your own note.",
+		})
 	default:
 		s.serverError(w, r, err)
 	}

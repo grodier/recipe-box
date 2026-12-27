@@ -13,12 +13,12 @@ import (
 
 func (s *Server) starsFormHandler(w http.ResponseWriter, r *http.Request) {
 	if err := parseForm(w, r); err != nil {
-		formError(w, err)
+		s.formError(w, r, err)
 		return
 	}
 	stars, ok := sentStars(r)
 	if !ok {
-		http.Error(w, "That form couldn't be read.", http.StatusBadRequest)
+		s.unreadableForm(w, r)
 		return
 	}
 	id, err := tid.Parse(chi.URLParam(r, "tid"))

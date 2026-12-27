@@ -63,12 +63,12 @@ func (s *Server) noteHandler(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) noteFormHandler(w http.ResponseWriter, r *http.Request) {
 	if err := parseForm(w, r); err != nil {
-		formError(w, err)
+		s.formError(w, r, err)
 		return
 	}
 	form, err := sentNote(r)
 	if err != nil {
-		http.Error(w, "That form couldn't be read.", http.StatusBadRequest)
+		s.unreadableForm(w, r)
 		return
 	}
 	page := notePage{Form: form}
