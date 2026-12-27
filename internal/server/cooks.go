@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"slices"
@@ -103,14 +104,14 @@ func (s *Server) logCookFormHandler(w http.ResponseWriter, r *http.Request) {
 
 	if r.PostForm.Get("shown_space") != page.Space.Key {
 		// Why: with the same TID, a second cook saved after going Back would
-		// be dropped as a retry.
+		// be asked about instead of saved.
 		form.TID = tid.New()
 		page.SpaceNotice = "Showing " + page.Space.Name + "'s recipes. Not saved yet."
 		s.render(w, r, http.StatusOK, "log_cook.html", page)
 		return
 	}
 
-	c, newRecipe, reaction := page.checkForm(s.now().UTC())
+	c, newRecipe, reaction := page.checkForm(s.latestAllowedDate(r))
 	if !form.Valid() {
 		s.render(w, r, http.StatusUnprocessableEntity, "log_cook.html", page)
 		return
@@ -123,13 +124,23 @@ func (s *Server) logCookFormHandler(w http.ResponseWriter, r *http.Request) {
 			s.serverError(w, r, err)
 			return
 		}
-		// Why: a double tap or a retry sends the same form twice.
+		message := "That didn't save. Please save again."
 		if err == nil && saved.AuthorID == page.Account.ID {
-			s.redirectWithCookSaved(w, r, page, saved.Date)
-			return
+			same, err := s.isSavedCook(r.Context(), saved, c, newRecipe, page.Form)
+			if err != nil {
+				s.serverError(w, r, err)
+				return
+			}
+			// Why: a double tap or a retry sends the same form twice, but going
+			// Back can send another cook with a TID already saved.
+			if same {
+				s.redirectWithCookSaved(w, r, page, saved.Date)
+				return
+			}
+			message = "This form already saved a cook, with different details. Save again to log this as another cook."
 		}
 		form.TID = tid.New()
-		form.AddNonFieldError("That didn't save. Please save again.")
+		form.AddNonFieldError(message)
 		s.render(w, r, http.StatusConflict, "log_cook.html", page)
 		return
 	}
@@ -140,15 +151,36 @@ func (s *Server) logCookFormHandler(w http.ResponseWriter, r *http.Request) {
 	s.redirectWithCookSaved(w, r, page, c.Date)
 }
 
+func (s *Server) isSavedCook(ctx context.Context, saved, c cook.Cook, newRecipe *recipe.Recipe, form cookForm) (bool, error) {
+	if saved.RecipeTID != c.RecipeTID || !saved.Date.Equal(c.Date) {
+		return false, nil
+	}
+	if newRecipe != nil {
+		savedRecipe, err := s.recipes.Get(ctx, saved.SpaceID, saved.RecipeTID)
+		if err != nil {
+			return false, err
+		}
+		if savedRecipe.Title != newRecipe.Title || savedRecipe.Link != newRecipe.Link {
+			return false, nil
+		}
+	}
+	reactions, err := s.cooks.ListReactions(ctx, []cook.Cook{saved})
+	if err != nil {
+		return false, err
+	}
+	yours := newCookReactions(reactions, c.AuthorID).Yours
+	return yours.Stars == form.Stars && yours.Note == form.Note, nil
+}
+
 func (s *Server) redirectWithCookSaved(w http.ResponseWriter, r *http.Request, page logCookPage, date time.Time) {
 	landing := page.From.pathOnDay(date, page.Space.Key)
 	s.sessions.Put(r.Context(), sessionSavedCookPath, cookPathFrom(page.Space.Key, page.Form.TID, landing))
 	http.Redirect(w, r, landing, http.StatusSeeOther)
 }
 
-func (p *logCookPage) checkForm(now time.Time) (cook.Cook, *recipe.Recipe, *cook.Reaction) {
+func (p *logCookPage) checkForm(latestAllowed time.Time) (cook.Cook, *recipe.Recipe, *cook.Reaction) {
 	form := &p.Form
-	date := checkDate(&form.Validator, form.Date, now)
+	date := checkDate(&form.Validator, form.Date, latestAllowed)
 	c := cook.Cook{
 		SpaceID: p.Space.ID, TID: form.TID, AuthorID: p.Account.ID, RecipeTID: form.RecipeTID, Date: date,
 	}
@@ -169,13 +201,11 @@ func (p *logCookPage) checkForm(now time.Time) (cook.Cook, *recipe.Recipe, *cook
 	return c, &recipe.Recipe{SpaceID: c.SpaceID, TID: form.TID, AuthorID: c.AuthorID, Title: form.Title, Link: link}, reaction
 }
 
-func checkDate(v *validator.Validator, value string, now time.Time) time.Time {
+func checkDate(v *validator.Validator, value string, latestAllowed time.Time) time.Time {
 	date, err := time.Parse(time.DateOnly, value)
 	v.CheckField(err == nil, "date", "Pick the day it was cooked.")
 	v.CheckField(date.Year() >= 1900, "date", "Check the year.")
-	// Why: a date has no time zone, and in the earliest one, UTC+14, today
-	// starts 14 hours before it does in UTC.
-	v.CheckField(!date.After(now.Add(14*time.Hour)), "date", "Pick today or an earlier day.")
+	v.CheckField(!date.After(latestAllowed), "date", "Pick today or an earlier day.")
 	return date
 }
 
@@ -225,7 +255,7 @@ func (s *Server) newCookPage(r *http.Request, from string, at navPlace) (cookPag
 		return cookPage{}, err
 	}
 	page.Reactions = newCookReactions(reactions, page.Account.ID)
-	day := shownDate(page.Cook.Date, s.now().UTC())
+	day := shownDate(page.Cook.Date, s.today(r))
 	page.Date = page.Cook.Date.Format("Monday ") + day
 	if calendar, ok := fromCalendar(from, []space.Space{page.Space}); ok {
 		page.From = calendar

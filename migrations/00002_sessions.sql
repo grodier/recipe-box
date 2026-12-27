@@ -1,4 +1,4 @@
--- The table scs's Postgres store reads and writes.
+-- Why: scs's Postgres store fixes these column names, and "sessions" is its default table.
 -- +goose Up
 CREATE TABLE sessions (
     token  TEXT PRIMARY KEY,

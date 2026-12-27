@@ -339,7 +339,12 @@ func TestNewSharedSpaceFieldErrors(t *testing.T) {
 func TestSavingTheSameSpaceFormTwiceMakesOneSpace(t *testing.T) {
 	b := signedUp(t, "Ada")
 	id := b.newSharedSpace(t, "Rodier kitchen")
-	b.post("/spaces/new", url.Values{"tid": {id}, "name": {"Rodier kitchen again"}}).wantAt(t, "/spaces/"+id)
+	for _, values := range []url.Values{
+		{"tid": {id}, "name": {" Rodier kitchen "}, "default": {"yes"}},
+		{"tid": {id}, "name": {"Rodier kitchen"}},
+	} {
+		b.post("/spaces/new", values).wantAt(t, "/spaces/"+id)
+	}
 
 	var n int
 	if err := psqltest.NewDB(t).QueryRow(`SELECT count(*) FROM spaces WHERE tid = $1`, id).Scan(&n); err != nil {
@@ -350,22 +355,24 @@ func TestSavingTheSameSpaceFormTwiceMakesOneSpace(t *testing.T) {
 	}
 }
 
+func TestReusingASavedSpacesFormForADifferentSpaceAsksBeforeSaving(t *testing.T) {
+	b := signedUp(t, "Ada")
+	first := b.newSharedSpace(t, "Rodier kitchen")
+
+	values := url.Values{"tid": {first}, "name": {"Book club"}, "default": {"yes"}}
+	again := b.post("/spaces/new", values).wantSaveAgain(t, values, "This form already saved a space, with a different name. Save again to add this as another space.")
+	deleteSpaceAfter(t, again.Get("tid"))
+	b.post("/spaces/new", again).wantAt(t, "/spaces/"+again.Get("tid"))
+	b.get("/spaces/"+first).wantText(t, "Rodier kitchen")
+}
+
 func TestSavingASpaceWithATIDSomeoneElseUsedAsksToSaveAgain(t *testing.T) {
 	alexs := signedUp(t, "Alex")
 	theirs := alexs.newSharedSpace(t, "Alex's kitchen")
 
 	b := signedUp(t, "Ada")
-	p := b.post("/spaces/new", url.Values{"tid": {theirs}, "name": {"Ada's kitchen"}})
-	if p.status != http.StatusConflict || p.path != "/spaces/new" {
-		t.Fatalf("landed on %s with %d, want the form again with 409:\n%s", p.path, p.status, p.body)
-	}
-	p.wantText(t, "That didn't save. Please save again.")
-	if fresh := p.formValue(t, "tid"); fresh == theirs {
-		t.Errorf("the form came back with the same tid, want a fresh one")
-	}
-	if p.formValue(t, "name") != "Ada's kitchen" {
-		t.Errorf("the form lost the name typed:\n%s", p.body)
-	}
+	values := url.Values{"tid": {theirs}, "name": {"Ada's kitchen"}}
+	b.post("/spaces/new", values).wantSaveAgain(t, values, "That didn't save. Please save again.")
 }
 
 func TestNewSharedSpaceRefusesAFormWithoutATID(t *testing.T) {

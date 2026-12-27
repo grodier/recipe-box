@@ -5,7 +5,10 @@ import (
 	"go/parser"
 	"go/token"
 	"io/fs"
+	"os"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -40,8 +43,8 @@ func TestCommentsOnlyOnPublicAPI(t *testing.T) {
 		for _, name := range unexportedWithComment(f) {
 			found = append(found, rel+":"+strconv.Itoa(fset.Position(name.Pos()).Line)+": comment on "+name.Name)
 		}
-		for _, c := range bodyComments(f) {
-			found = append(found, rel+":"+strconv.Itoa(fset.Position(c.Pos()).Line)+": comment in a function body")
+		for _, c := range innerComments(f) {
+			found = append(found, rel+":"+strconv.Itoa(fset.Position(c.Pos()).Line)+": comment in a function body or unexported type")
 		}
 		return nil
 	})
@@ -52,6 +55,82 @@ func TestCommentsOnlyOnPublicAPI(t *testing.T) {
 		t.Errorf("comments that aren't public API:\n\t%s\n\n"+
 			"Comments go only on public API. Delete these, or start one with \"// Why:\"\n"+
 			"when it says something the code can't.", strings.Join(found, "\n\t"))
+	}
+}
+
+func TestSQLAndCSSCommentsSayWhy(t *testing.T) {
+	repo := os.DirFS("../..")
+	var found []string
+	for _, check := range []struct {
+		files   string
+		pattern *regexp.Regexp
+	}{
+		{"migrations/*.sql", sqlComment},
+		{"web/src/*.css", cssComment},
+	} {
+		paths, err := fs.Glob(repo, check.files)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(paths) == 0 {
+			t.Errorf("no files match %s", check.files)
+		}
+		for _, path := range paths {
+			// Why: its notes say how the design tokens are used, which no name can.
+			if path == "web/src/tokens.css" {
+				continue
+			}
+			src, err := fs.ReadFile(repo, path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, line := range commentsWithoutWhy(check.pattern, string(src)) {
+				found = append(found, path+":"+strconv.Itoa(line))
+			}
+		}
+	}
+	if len(found) > 0 {
+		t.Errorf("SQL and CSS comments that don't start with \"Why:\":\n\t%s\n\n"+
+			"Delete these, or start one with \"Why:\" when it says something the code can't.", strings.Join(found, "\n\t"))
+	}
+}
+
+func TestSQLCommentsWithoutWhy(t *testing.T) {
+	src := `-- Says what the migration does.
+-- +goose Up
+-- Says what the table is.
+CREATE TABLE a (
+    -- Why: the reason stays,
+    -- on both lines.
+    b TEXT, -- trailing
+    c TEXT, -- Why: a trailing reason stays.
+    -- Says what d is.
+    d TEXT /* a block */
+);
+
+-- +goose Down
+DROP TABLE a;
+`
+	got := commentsWithoutWhy(sqlComment, src)
+	if want := []int{1, 3, 7, 9, 10}; !slices.Equal(got, want) {
+		t.Errorf("flagged lines %v, want %v", got, want)
+	}
+}
+
+func TestCSSCommentsWithoutWhy(t *testing.T) {
+	src := `/* Says what the rule does. */
+a {
+  --gap: 0; /* trailing */
+  color: red; /* Why: a trailing reason stays. */
+}
+/* Why: the reason stays,
+   on both lines. */
+/* Two
+   lines. */
+`
+	got := commentsWithoutWhy(cssComment, src)
+	if want := []int{1, 3, 8}; !slices.Equal(got, want) {
+		t.Errorf("flagged lines %v, want %v", got, want)
 	}
 }
 
@@ -105,7 +184,7 @@ func bare() {}
 	}
 }
 
-func TestBodyComments(t *testing.T) {
+func TestInnerComments(t *testing.T) {
 	src := `package p
 
 func f() {
@@ -122,6 +201,28 @@ func f() {
 var h = func() {
 	// in a top-level closure
 }
+
+type T struct {
+	// Fine on an exported type.
+	A int
+}
+
+type u struct {
+	// Says what the field is.
+	A int
+	b int // trailing
+	// Why: the reason stays.
+	c int
+	d struct {
+		// nested
+		e int
+	}
+}
+
+type i interface {
+	// Says what the method does.
+	M()
+}
 `
 	fset := token.NewFileSet()
 	f, err := parser.ParseFile(fset, "p.go", src, parser.ParseComments)
@@ -129,36 +230,42 @@ var h = func() {
 		t.Fatal(err)
 	}
 	var got []string
-	for _, c := range bodyComments(f) {
+	for _, c := range innerComments(f) {
 		got = append(got, strconv.Itoa(fset.Position(c.Pos()).Line))
 	}
-	want := []string{"4", "5", "9", "15"}
+	want := []string{"4", "5", "9", "15", "24", "26", "30", "36"}
 	if strings.Join(got, " ") != strings.Join(want, " ") {
 		t.Errorf("flagged lines %v, want %v", got, want)
 	}
 }
 
-// Why: a comment inside a function can't be public API, so it must give a
-// reason; the comments of an unexported declaration are checked separately.
-func bodyComments(f *ast.File) []*ast.CommentGroup {
-	var bodies []*ast.BlockStmt
+// Why: a comment inside a function or an unexported type can't be public API,
+// so it must give a reason; the comments of an unexported declaration are
+// checked separately.
+func innerComments(f *ast.File) []*ast.CommentGroup {
+	var scopes []ast.Node
 	ast.Inspect(f, func(n ast.Node) bool {
-		switch fn := n.(type) {
+		switch n := n.(type) {
 		case *ast.FuncDecl:
-			if fn.Body != nil {
-				bodies = append(bodies, fn.Body)
+			if n.Body != nil {
+				scopes = append(scopes, n.Body)
 			}
 			return false
 		case *ast.FuncLit:
-			bodies = append(bodies, fn.Body)
+			scopes = append(scopes, n.Body)
 			return false
+		case *ast.TypeSpec:
+			if !n.Name.IsExported() {
+				scopes = append(scopes, n.Type)
+				return false
+			}
 		}
 		return true
 	})
 	var out []*ast.CommentGroup
 	for _, c := range f.Comments {
-		for _, b := range bodies {
-			if c.Pos() > b.Lbrace && c.End() < b.Rbrace {
+		for _, s := range scopes {
+			if c.Pos() > s.Pos() && c.End() < s.End() {
 				if !allowed(c) {
 					out = append(out, c)
 				}
@@ -167,6 +274,24 @@ func bodyComments(f *ast.File) []*ast.CommentGroup {
 		}
 	}
 	return out
+}
+
+var (
+	gooseLine  = regexp.MustCompile(`(?m)^-- \+goose.*$`)
+	sqlComment = regexp.MustCompile(`(?ms)^[ \t]*--[^\n]*(?:\n[ \t]*--[^\n]*)*|--[^\n]*|/\*.*?\*/`)
+	cssComment = regexp.MustCompile(`(?s)/\*.*?\*/`)
+	saysWhy    = regexp.MustCompile(`^[ \t]*(?:--|/\*)\s*Why:`)
+)
+
+func commentsWithoutWhy(pattern *regexp.Regexp, src string) []int {
+	src = gooseLine.ReplaceAllString(src, "")
+	var lines []int
+	for _, m := range pattern.FindAllStringIndex(src, -1) {
+		if !saysWhy.MatchString(src[m[0]:m[1]]) {
+			lines = append(lines, 1+strings.Count(src[:m[0]], "\n"))
+		}
+	}
+	return lines
 }
 
 func unexportedWithComment(f *ast.File) []*ast.Ident {

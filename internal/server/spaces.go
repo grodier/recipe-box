@@ -176,19 +176,24 @@ func (s *Server) newSpaceFormHandler(w http.ResponseWriter, r *http.Request) {
 
 	err = s.spaces.CreateShared(r.Context(), page.Account.ID, id, form.Name, form.Default)
 	if errors.Is(err, space.ErrDuplicateTID) {
-		// Why: the same person saving the same form again, after a double
-		// tap or a retry, gets the space they already made.
-		_, err := s.spaceByKey(r, string(id))
-		if err == nil {
-			http.Redirect(w, r, spacePath(string(id)), http.StatusSeeOther)
-			return
-		}
-		if !errors.Is(err, space.ErrNotFound) {
+		saved, err := s.spaceByKey(r, string(id))
+		if err != nil && !errors.Is(err, space.ErrNotFound) {
 			s.serverError(w, r, err)
 			return
 		}
+		message := "That didn't save. Please save again."
+		if err == nil {
+			// Why: a double tap or a retry sends the same form twice, but going
+			// Back can send another space with a TID already saved. The tick isn't
+			// compared: saving again would make a second space with this name.
+			if saved.Name == form.Name {
+				http.Redirect(w, r, spacePath(string(id)), http.StatusSeeOther)
+				return
+			}
+			message = "This form already saved a space, with a different name. Save again to add this as another space."
+		}
 		form.TID = tid.New()
-		form.AddNonFieldError("That didn't save. Please save again.")
+		form.AddNonFieldError(message)
 		s.render(w, r, http.StatusConflict, "new_space.html", newSpacePage{appPage: page, Form: form})
 		return
 	}

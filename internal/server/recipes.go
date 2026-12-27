@@ -55,11 +55,11 @@ func (s *Server) recipesHandler(w http.ResponseWriter, r *http.Request) {
 		appPage:       page,
 		SpaceMenu:     newSpaceMenu(r.URL, spaces, page.Space),
 		OnlyYouCanSee: len(shown) == 1 && shown[0].Kind == space.Personal,
-		Recipes:       recipeRows(recipes, shown, s.now().UTC()),
+		Recipes:       recipeRows(recipes, shown, s.today(r)),
 	})
 }
 
-func recipeRows(recipes []recipe.Recipe, spaces []space.Space, now time.Time) []recipeRow {
+func recipeRows(recipes []recipe.Recipe, spaces []space.Space, today time.Time) []recipeRow {
 	place := make(map[string]int, len(spaces))
 	for i, sp := range spaces {
 		place[sp.ID] = i
@@ -109,7 +109,7 @@ func recipeRows(recipes []recipe.Recipe, spaces []space.Space, now time.Time) []
 			}
 		}
 		rows[i] = recipeRow{Path: recipePath(spaces[place[open.SpaceID]].Key, open.TID), Title: open.Title, Site: site(open.Link)}
-		rows[i].CookCountText, rows[i].LastCookedText = cookedText(cookCount, shownDate(lastCooked, now))
+		rows[i].CookCountText, rows[i].LastCookedText = cookedText(cookCount, shownDate(lastCooked, today))
 		rows[i].AverageStars = formatAverage(starTotal, ratingCount)
 		if len(spaces) > 1 {
 			rows[i].SpaceNames = strings.Join(names, " · ")
@@ -208,14 +208,18 @@ func (s *Server) addRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
 			s.serverError(w, r, err)
 			return
 		}
-		// Why: the same person saving the same form again, after a double
-		// tap or a retry, gets the recipe they already saved.
+		message := "That didn't save. Please save again."
 		if saved.AuthorID == page.Account.ID {
-			http.Redirect(w, r, recipePath(page.Space.Key, id), http.StatusSeeOther)
-			return
+			// Why: a double tap or a retry sends the same form twice, but going
+			// Back can send another recipe with a TID already saved.
+			if saved.Title == form.Title && saved.Link == link {
+				http.Redirect(w, r, recipePath(page.Space.Key, id), http.StatusSeeOther)
+				return
+			}
+			message = "This form already saved a recipe, with different details. Save again to add this as another recipe."
 		}
 		form.TID = tid.New()
-		form.AddNonFieldError("That didn't save. Please save again.")
+		form.AddNonFieldError(message)
 		page.Form = form
 		s.render(w, r, http.StatusConflict, "add_recipe.html", page)
 		return
@@ -295,21 +299,21 @@ func (s *Server) recipeHandler(w http.ResponseWriter, r *http.Request) {
 	for _, reaction := range reactions {
 		byCook[reaction.CookTID] = append(byCook[reaction.CookTID], reaction)
 	}
-	now := s.now().UTC()
+	today := s.today(r)
 	rows := make([]recipeCook, len(cooks))
 	for i, c := range cooks {
 		rows[i] = recipeCook{
 			Path:      cookPath(page.Space.Key, c.TID),
-			Date:      shownDate(c.Date, now),
+			Date:      shownDate(c.Date, today),
 			Reactions: newCookReactions(byCook[c.TID], page.Account.ID),
 		}
 	}
-	countText, lastText := cookedText(rec.CookCount, shownDate(rec.LastCooked, now))
+	countText, lastText := cookedText(rec.CookCount, shownDate(rec.LastCooked, today))
 	s.render(w, r, http.StatusOK, "recipe.html", recipePage{
 		appPage:        page,
 		Recipe:         rec,
 		Site:           site(rec.Link),
-		AddedDate:      shownDate(rec.CreatedAt.UTC(), now),
+		AddedDate:      shownDate(rec.CreatedAt.UTC(), s.now().UTC()),
 		AverageStars:   formatAverage(rec.StarTotal, rec.RatingCount),
 		CookCountText:  countText,
 		LastCookedText: lastText,
@@ -325,8 +329,8 @@ func site(link string) string {
 	return strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.")
 }
 
-func shownDate(t, now time.Time) string {
-	if t.Year() == now.Year() {
+func shownDate(t, today time.Time) string {
+	if t.Year() == today.Year() {
 		return t.Format("2 January")
 	}
 	return t.Format("2 January 2006")

@@ -299,7 +299,8 @@ func TestCalendarWeekLogsACookOnAnyDayButAFutureOne(t *testing.T) {
 	for _, date := range []string{"2026-12-21", "2026-12-24"} {
 		b.logCook(t, recipe, url.Values{"date": {date}})
 	}
-	week := b.get("/calendar?day=2026-12-21&view=week")
+	const calendar = "/calendar?day=2026-12-21&view=week"
+	week := b.get(calendar)
 	var labels []string
 	for _, a := range findAll(find(week.doc(t), tag("main")), tag("a")) {
 		if label := attr(a, "aria-label"); strings.HasPrefix(label, "Log ") {
@@ -314,6 +315,9 @@ func TestCalendarWeekLogsACookOnAnyDayButAFutureOne(t *testing.T) {
 		form := b.get(mainLink(t, week, name))
 		if got := form.formValue(t, "date"); got != date {
 			t.Errorf("%s starts on %q, want %s", name, got, date)
+		}
+		if got := cancelLink(t, form); got != calendar {
+			t.Errorf("Cancel from %s goes to %q, want the week", name, got)
 		}
 		if _, to := b.unfollowed(http.MethodPost, "/cooks/new", with(form.filled(t), url.Values{"title": {"Soup"}})); to != "/calendar?day="+date+"&view=week" {
 			t.Errorf("Save from %s goes to %q, want that day in its week", name, to)
@@ -382,6 +386,7 @@ func TestACooksWayBackIsItsOwnDayAndNeverOffTheSite(t *testing.T) {
 	for from, calendar := range map[string]string{
 		"/calendar":                          "/calendar?day=2025-12-14",
 		"/calendar?day=2026-12-01&view=week": "/calendar?day=2025-12-14&view=week",
+		"/calendar?day=2026-12-01&year=2025": "/calendar?day=2025-12-14",
 	} {
 		open(from).wantBackToDay(t, "14 December 2025", calendar)
 	}

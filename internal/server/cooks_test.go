@@ -48,7 +48,7 @@ func (p page) filled(t *testing.T) url.Values {
 	for _, n := range findAll(form, func(n *xhtml.Node) bool { return attr(n, "name") != "" }) {
 		name := attr(n, "name")
 		switch {
-		case attr(n, "type") == "radio" && !has(n, "checked"):
+		case (attr(n, "type") == "radio" || attr(n, "type") == "checkbox") && !has(n, "checked"):
 		case n.Data == "textarea":
 			values.Add(name, crlf.Replace(textOf(n)))
 		case n.Data == "select":
@@ -71,6 +71,22 @@ func with(values url.Values, changes url.Values) url.Values {
 	values = maps.Clone(values)
 	maps.Copy(values, changes)
 	return values
+}
+
+func (p page) wantSaveAgain(t *testing.T, sent url.Values, message string) url.Values {
+	t.Helper()
+	if p.status != http.StatusConflict {
+		t.Fatalf("landed on %s with %d, want the form again with 409", p.path, p.status)
+	}
+	p.wantText(t, message)
+	again := p.filled(t)
+	if _, err := tid.Parse(again.Get("tid")); err != nil || again.Get("tid") == sent.Get("tid") {
+		t.Errorf("the form came back with tid %q, want a fresh one", again.Get("tid"))
+	}
+	if want := with(sent, url.Values{"tid": again["tid"]}); !reflect.DeepEqual(again, want) {
+		t.Errorf("the form came back with %v, want what was typed: %v", again, want)
+	}
+	return again
 }
 
 func savedCookLink(t *testing.T, p page) string {
@@ -206,7 +222,8 @@ func TestLogACookWithANewRecipe(t *testing.T) {
 
 func TestSavingTheSameCookFormTwiceMakesOneCookAndOneRecipe(t *testing.T) {
 	b := signedUp(t, "George")
-	values := with(b.openLogCook(t, "/recipes").filled(t), url.Values{"title": {"Dal"}})
+	values := with(b.openLogCook(t, "/recipes").filled(t), url.Values{
+		"title": {" Dal "}, "link": {"example.com/dal"}, "stars": {"4"}, "note": {" Used red lentils.\r\nToo salty. "}})
 	for range 2 {
 		p := b.post("/cooks/new", values)
 		p.wantAt(t, "/recipes")
@@ -214,6 +231,64 @@ func TestSavingTheSameCookFormTwiceMakesOneCookAndOneRecipe(t *testing.T) {
 	}
 	if rows := listed(t, b.get("/recipes")); len(rows) != 1 || !strings.Contains(rows[0], " Dal cooked once · ") {
 		t.Errorf("saving the form twice leaves %q on Recipes, want one dal, cooked once", rows)
+	}
+}
+
+func TestSavingTheSameCookOfAPickedRecipeTwiceMakesOneCook(t *testing.T) {
+	b := signedUp(t, "George")
+	dal := b.postRecipe(t, "self", "Dal", "")
+	values := with(b.openLogCook(t, dal).filled(t), url.Values{"date": {"2025-03-12"}})
+	for range 2 {
+		p := b.post("/cooks/new", values)
+		p.wantAt(t, dal)
+		if rows, _ := cooksOnRecipe(t, p); len(rows) != 1 {
+			t.Errorf("the recipe lists cooks %q, want one", rows)
+		}
+	}
+}
+
+func TestReusingASavedCooksFormForADifferentCookAsksBeforeSaving(t *testing.T) {
+	b := signedUp(t, "George")
+	soup := strings.TrimPrefix(b.postRecipe(t, "self", "Soup", ""), "/spaces/self/recipes/")
+	for name, change := range map[string]url.Values{
+		"title":         {"title": {"Noodles"}},
+		"link":          {"link": {"example.com/other"}},
+		"no link":       {"link": {""}},
+		"picked recipe": {"recipe": {soup}},
+		"date":          {"date": {"2025-03-13"}},
+		"stars":         {"stars": {"5"}},
+		"no stars":      {"stars": {"0"}},
+		"note":          {"note": {"Just right."}},
+		"no note":       {"note": {""}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			first := with(b.openLogCook(t, "/recipes").filled(t), url.Values{
+				"title": {"Dal"}, "link": {"example.com/dal"}, "date": {"2025-03-12"}, "stars": {"4"}, "note": {"Too salty."}})
+			b.post("/cooks/new", first).wantAt(t, "/recipes")
+
+			second := with(first, change)
+			again := b.post("/cooks/new", second).wantSaveAgain(t, second, "This form already saved a cook, with different details. Save again to log this as another cook.")
+
+			saved := b.post("/cooks/new", again)
+			saved.wantAt(t, "/recipes")
+			b.get(savedCookLink(t, saved)).wantAt(t, "/spaces/self/cooks/"+again.Get("tid"))
+			b.get("/spaces/self/cooks/"+first.Get("tid")).wantText(t, "Too salty.")
+		})
+	}
+}
+
+func TestResendingACookFormAfterChangingTheCookAsksBeforeSaving(t *testing.T) {
+	b := signedUp(t, "George")
+	values := with(b.openLogCook(t, "/recipes").filled(t), url.Values{"title": {"Dal"}})
+	b.post("/cooks/new", values).wantAt(t, "/recipes")
+	cookPath := "/spaces/self/cooks/" + values.Get("tid")
+	b.post(cookPath+"/stars", url.Values{"stars": {"5"}}).wantAt(t, cookPath)
+
+	if p := b.post("/cooks/new", values); p.status != http.StatusConflict {
+		t.Errorf("landed on %s with %d, want the form again with 409", p.path, p.status)
+	}
+	if rows := listed(t, b.get("/recipes")); len(rows) != 1 || !strings.HasSuffix(rows[0], " 5 stars") {
+		t.Errorf("Recipes lists %q, want one dal, still with 5 stars", rows)
 	}
 }
 
@@ -288,11 +363,9 @@ func TestLogACookWithARecipesTIDAsksToSaveAgain(t *testing.T) {
 	b := signedUp(t, "George")
 	dal := b.postRecipe(t, "self", "Dal", "")
 	taken := strings.TrimPrefix(dal, "/spaces/self/recipes/")
-	p := b.post("/cooks/new", with(b.openLogCook(t, "/recipes").filled(t), url.Values{"title": {"Soup"}, "tid": {taken}}))
-	if p.status != http.StatusConflict {
-		t.Fatalf("landed on %s with %d, want the form again with 409", p.path, p.status)
-	}
-	b.post("/cooks/new", p.filled(t)).wantAt(t, "/recipes")
+	values := with(b.openLogCook(t, "/recipes").filled(t), url.Values{"title": {"Soup"}, "tid": {taken}})
+	again := b.post("/cooks/new", values).wantSaveAgain(t, values, "That didn't save. Please save again.")
+	b.post("/cooks/new", again).wantAt(t, "/recipes")
 }
 
 func TestLogACookGoesBackWhereItWasOpened(t *testing.T) {
@@ -419,28 +492,31 @@ func TestSavingToAnotherSpaceShowsEverySpaceOnTheCalendar(t *testing.T) {
 	form := b.openLogCook(t, "/calendar?day=2026-12-14&space="+kitchen+"&view=week")
 	moved := b.post("/cooks/new", with(form.filled(t), url.Values{"space": {"self"}}))
 	values := with(moved.filled(t), url.Values{"title": {"Dal"}, "date": {"2025-03-12"}})
-	if _, to := b.unfollowed(http.MethodPost, "/cooks/new", values); to != "/calendar?day=2025-03-12&view=week" {
-		t.Errorf("Save goes to %q, want every space's week with the day saved", to)
-	}
-	values.Set("date", "2025-04-01")
-	if _, to := b.unfollowed(http.MethodPost, "/cooks/new", values); to != "/calendar?day=2025-03-12&view=week" {
-		t.Errorf("saving the form again with a new date goes to %q, want the day the cook is on", to)
+	for range 2 {
+		if _, to := b.unfollowed(http.MethodPost, "/cooks/new", values); to != "/calendar?day=2025-03-12&view=week" {
+			t.Errorf("Save goes to %q, want every space's week with the day saved", to)
+		}
 	}
 }
 
-func TestTodayIsTheDateInTheReadersTimeZone(t *testing.T) {
-	b := signedUpAt(t, "2026-12-23T01:00:00Z")
+func (b *browser) setTimeZone(t *testing.T, timeZone string) {
+	t.Helper()
 	address, err := url.Parse(b.srv.URL)
 	if err != nil {
 		t.Fatal(err)
 	}
+	b.client.Jar.SetCookies(address, []*http.Cookie{{Name: "timezone", Value: timeZone}})
+}
+
+func TestTodayIsTheDateInTheReadersTimeZone(t *testing.T) {
+	b := signedUpAt(t, "2026-12-23T01:00:00Z")
 	for _, tt := range []struct{ timeZone, want string }{
 		{"", "2026-12-23"},
 		{"America/New_York", "2026-12-22"},
 		{"Nowhere/Special", "2026-12-23"},
 	} {
 		if tt.timeZone != "" {
-			b.client.Jar.SetCookies(address, []*http.Cookie{{Name: "timezone", Value: tt.timeZone}})
+			b.setTimeZone(t, tt.timeZone)
 		}
 		if got := attr(b.get("/cooks/new").field(t, "date"), "value"); got != tt.want {
 			t.Errorf("at 01:00 UTC with time zone %q, today is %q, want %s", tt.timeZone, got, tt.want)
@@ -552,21 +628,73 @@ func TestLogACookFocusesOnlyTheFirstFieldWithAnError(t *testing.T) {
 	}
 }
 
-func TestLatestDateIsTodayInTheFirstTimeZoneToReachIt(t *testing.T) {
-	for _, tt := range []struct{ now, date, want string }{
-		{"2026-12-21T09:59:00Z", "2026-12-21", ""},
-		{"2026-12-21T09:59:00Z", "2026-12-22", "Pick today or an earlier day."},
-		{"2026-12-21T10:00:00Z", "2026-12-22", ""},
-		{"2026-12-21T23:59:00Z", "2026-12-23", "Pick today or an earlier day."},
+func TestTheLatestDateYouCanSaveIsYourToday(t *testing.T) {
+	for _, tt := range []struct{ now, timeZone, date, want string }{
+		{"2026-12-23T12:00:00Z", "America/New_York", "2026-12-24", "Pick today or an earlier day."},
+		{"2026-12-23T12:00:00Z", "America/New_York", "2026-12-23", ""},
+		{"2026-12-23T12:00:00Z", "Pacific/Auckland", "2026-12-24", ""},
+		{"2026-12-23T12:00:00Z", "", "2026-12-24", ""},
+		{"2026-12-23T12:00:00Z", "Nowhere/Special", "2026-12-24", ""},
+		{"2026-12-21T09:59:00Z", "", "2026-12-21", ""},
+		{"2026-12-21T09:59:00Z", "", "2026-12-22", "Pick today or an earlier day."},
+		{"2026-12-21T10:00:00Z", "", "2026-12-22", ""},
+		{"2026-12-21T23:59:00Z", "", "2026-12-23", "Pick today or an earlier day."},
 	} {
-		now, err := time.Parse(time.RFC3339, tt.now)
-		if err != nil {
-			t.Fatal(err)
+		t.Run(tt.now+" "+tt.timeZone+" "+tt.date, func(t *testing.T) {
+			b := signedUpAt(t, tt.now)
+			dal := b.postRecipe(t, "self", "Dal", "")
+			earlier := b.logCook(t, dal, url.Values{"date": {"2026-12-14"}})
+			if tt.timeZone != "" {
+				b.setTimeZone(t, tt.timeZone)
+			}
+			date := url.Values{"date": {tt.date}}
+			for _, save := range []struct {
+				form page
+				path string
+			}{
+				{b.openLogCook(t, dal), "/cooks/new"},
+				{b.get(earlier + "/edit"), earlier + "/edit"},
+			} {
+				p := b.post(save.path, with(save.form.filled(t), date))
+				if tt.want == "" {
+					if p.status != http.StatusOK || p.path == save.path {
+						t.Errorf("%s answers %d at %s, want it saved", save.path, p.status, p.path)
+					}
+					continue
+				}
+				if p.status != http.StatusUnprocessableEntity {
+					t.Errorf("%s answers %d at %s, want the form again with 422", save.path, p.status, p.path)
+					continue
+				}
+				if got := p.fieldError(t, "date"); got != tt.want {
+					t.Errorf("%s says %q, want %q", save.path, got, tt.want)
+				}
+			}
+		})
+	}
+}
+
+func TestDatesLeaveOutTheYearWhenItsTheReadersThisYear(t *testing.T) {
+	b := signedUpAt(t, "2027-01-01T01:00:00Z")
+	dal := b.postRecipe(t, "self", "Dal", "")
+	cook := b.logCook(t, dal, url.Values{"date": {"2026-12-31"}})
+	for _, tt := range []struct{ timeZone, want string }{
+		{"UTC", "31 December 2026"},
+		{"America/New_York", "31 December"},
+	} {
+		b.setTimeZone(t, tt.timeZone)
+		if got, want := screenReaderText(find(b.get(cook).doc(t), tag("h1"))), "Thursday "+tt.want; got != want {
+			t.Errorf("in %s the cook's page says %q, want %q", tt.timeZone, got, want)
 		}
-		page := logCookPage{Form: cookForm{Date: tt.date}}
-		page.checkForm(now)
-		if got := page.Form.FieldErrors["date"]; got != tt.want {
-			t.Errorf("at %s, %s gives %q, want %q", tt.now, tt.date, got, tt.want)
+		if got, want := listed(t, b.get("/recipes")), []string{dal + " Dal cooked once · " + tt.want}; !slices.Equal(got, want) {
+			t.Errorf("in %s Recipes lists %q, want %q", tt.timeZone, got, want)
+		}
+		recipe := b.get(dal)
+		if text := byline(t, recipe); !strings.HasSuffix(text, " cooked once · "+tt.want) {
+			t.Errorf("in %s the recipe's page says %q, want it cooked %s", tt.timeZone, text, tt.want)
+		}
+		if dates, _ := cooksOnRecipe(t, recipe); !slices.Equal(dates, []string{"Cooked " + tt.want}) {
+			t.Errorf("in %s the recipe's page lists %q, want it cooked %s", tt.timeZone, dates, tt.want)
 		}
 	}
 }
@@ -617,14 +745,7 @@ func TestSavingACookWithATIDSomeoneElseUsedAsksToSaveAgain(t *testing.T) {
 	b.post("/signup", url.Values{"name": {"George"}, "email": {email}, "password": {pw}})
 	values := with(b.openLogCook(t, "/recipes").filled(t), url.Values{"title": {"Dal"}})
 
-	p := b.post("/cooks/new", values)
-	if p.status != http.StatusConflict {
-		t.Fatalf("landed on %s with %d, want the form again with 409", p.path, p.status)
-	}
-	p.wantText(t, "That didn't save. Please save again.")
-	if again := p.filled(t); again.Get("tid") == values.Get("tid") || again.Get("title") != "Dal" {
-		t.Errorf("the form came back with tid %q and title %q, want a fresh tid and what was typed", again.Get("tid"), again.Get("title"))
-	}
+	b.post("/cooks/new", values).wantSaveAgain(t, values, "That didn't save. Please save again.")
 }
 
 func TestRecipesCountsCooksAcrossSpaces(t *testing.T) {

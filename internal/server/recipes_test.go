@@ -313,11 +313,9 @@ func TestSavingTheSameFormTwiceMakesOneRecipe(t *testing.T) {
 	b := signedUp(t, "George")
 	id := b.openAddRecipe(t, "/recipes").formValue(t, "tid")
 
-	b.post("/recipes/new", url.Values{"space": {"self"}, "tid": {id}, "title": {"Miso butter noodles"}}).wantAt(t, "/spaces/self/recipes/"+id)
-	again := b.post("/recipes/new", url.Values{"space": {"self"}, "tid": {id}, "title": {"Miso noodles"}, "link": {"instagram.com/p/abc"}})
-	again.wantAt(t, "/spaces/self/recipes/"+id)
-	if h1 := find(again.doc(t), tag("h1")); strings.TrimSpace(textOf(h1)) != "Miso butter noodles" {
-		t.Errorf("the second save shows %q, want the recipe saved first", textOf(h1))
+	values := url.Values{"space": {"self"}, "tid": {id}, "title": {" Miso butter noodles "}, "link": {"instagram.com/p/abc"}}
+	for range 2 {
+		b.post("/recipes/new", values).wantAt(t, "/spaces/self/recipes/"+id)
 	}
 
 	var n int
@@ -326,6 +324,26 @@ func TestSavingTheSameFormTwiceMakesOneRecipe(t *testing.T) {
 	}
 	if n != 1 {
 		t.Errorf("saving the form twice made %d recipes, want 1", n)
+	}
+}
+
+func TestReusingASavedRecipesFormForADifferentRecipeAsksBeforeSaving(t *testing.T) {
+	b := signedUp(t, "George")
+	for name, change := range map[string]url.Values{
+		"title":   {"title": {"Miso noodles"}},
+		"link":    {"link": {"example.com/other"}},
+		"no link": {"link": {""}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			first := with(b.openAddRecipe(t, "/recipes").filled(t), url.Values{"title": {"Dal"}, "link": {"example.com/dal"}})
+			b.post("/recipes/new", first).wantAt(t, "/spaces/self/recipes/"+first.Get("tid"))
+
+			second := with(first, change)
+			again := b.post("/recipes/new", second).wantSaveAgain(t, second, "This form already saved a recipe, with different details. Save again to add this as another recipe.")
+
+			b.post("/recipes/new", again).wantAt(t, "/spaces/self/recipes/"+again.Get("tid"))
+			b.get("/spaces/self/recipes/"+first.Get("tid")).wantText(t, "Dal")
+		})
 	}
 }
 
@@ -354,21 +372,8 @@ func TestSavingWithATIDSomeoneElseUsedAsksToSaveAgain(t *testing.T) {
 	b := newBrowserWith(t, Config{Env: "development", SignupEmails: email},
 		browserOptions{recipes: func(s RecipeStore) RecipeStore { return someoneElsesTID{s} }})
 	b.post("/signup", url.Values{"name": {"George"}, "email": {email}, "password": {pw}})
-	id := b.openAddRecipe(t, "/recipes").formValue(t, "tid")
-
-	p := b.post("/recipes/new", url.Values{"space": {"self"}, "tid": {id}, "title": {"Dal"}, "link": {"example.com/dal"}})
-	if p.status != http.StatusConflict || p.path != "/recipes/new" {
-		t.Fatalf("landed on %s with %d, want the form again with 409:\n%s", p.path, p.status, p.body)
-	}
-	p.wantText(t, "That didn't save. Please save again.")
-	if fresh := p.formValue(t, "tid"); fresh == id {
-		t.Errorf("the form came back with the same tid %q, want a fresh one", id)
-	} else if _, err := tid.Parse(fresh); err != nil {
-		t.Errorf("the form's fresh tid %q isn't a TID", fresh)
-	}
-	if p.formValue(t, "title") != "Dal" || p.formValue(t, "link") != "example.com/dal" {
-		t.Errorf("the form lost what was typed:\n%s", p.body)
-	}
+	values := with(b.openAddRecipe(t, "/recipes").filled(t), url.Values{"title": {"Dal"}, "link": {"example.com/dal"}})
+	b.post("/recipes/new", values).wantSaveAgain(t, values, "That didn't save. Please save again.")
 }
 
 func TestAddRecipeRefusesAFormWithoutATID(t *testing.T) {
