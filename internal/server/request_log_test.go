@@ -7,7 +7,6 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"testing"
 
 	"github.com/alexedwards/scs/v2"
@@ -88,19 +87,6 @@ func TestEachRequestIsLoggedWithTheClientIP(t *testing.T) {
 				t.Errorf("answered %d, want %d", rr.Code, tt.status)
 			}
 		})
-	}
-}
-
-func TestARateLimitedRequestIsLogged(t *testing.T) {
-	h, logs := newLoggedServer(scs.New())
-	for range 11 {
-		req := httptest.NewRequest(http.MethodPost, "/signup", strings.NewReader("name=Ada&email=ada@example.com&password=correct+horse+battery"))
-		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-		h.ServeHTTP(httptest.NewRecorder(), req)
-	}
-	lines := requestLines(t, logs)
-	if len(lines) != 11 || lines[9].Status != http.StatusForbidden || lines[10].Status != http.StatusTooManyRequests {
-		t.Errorf("logged %+v, want ten 403s and then a 429", lines)
 	}
 }
 

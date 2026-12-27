@@ -141,7 +141,7 @@ Anything else means the count is wrong:
 - `203.0.113.9`: one hop too many. The app trusts what the client sent, so anyone can dodge the per-IP limits.
 - A Cloudflare address ([their ranges](https://www.cloudflare.com/ips/)): one hop too few. Nothing warns about this one, because the address is public.
 - A private address (such as `10.…`), with the warning `client IP from X-Forwarded-For is not a public address; check -proxy-hops` (logged once after each start): two or more too few, because Render added hops inside its network.
-- A private address without that warning: the count is `0`, so the app ignores the header.
+- A private address without that warning: the app didn't use the header. The count is `0`, or two or more too many.
 
 To fix it, change `RECIPEBOX_PROXY_HOPS` on the service's **Environment** page (saving redeploys) and repeat the check. Then put the value that works in `main.tf`, or the next apply undoes it.
 If no value up to `3`, the most the app takes, works, set `0`: every visitor then shares one limit, but nobody can forge an address.

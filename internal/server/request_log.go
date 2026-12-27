@@ -13,7 +13,7 @@ func (s *Server) logRequests(next http.Handler) http.Handler {
 		ww := middleware.NewWrapResponseWriter(w, r.ProtoMajor)
 		defer func() {
 			s.logger.Info("request",
-				"ip", s.clientIP(r), "proto", r.Proto, "method", r.Method, "uri", r.RequestURI,
+				"ip", s.clientIP(r), "proto", r.Proto, "method", r.Method, "uri", r.URL.RequestURI(),
 				"status", ww.Status(), "size", ww.BytesWritten(), "duration", time.Since(start))
 		}()
 		next.ServeHTTP(ww, r)
