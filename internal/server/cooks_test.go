@@ -48,7 +48,7 @@ func (p page) filled(t *testing.T) url.Values {
 	for _, n := range findAll(form, func(n *xhtml.Node) bool { return attr(n, "name") != "" }) {
 		name := attr(n, "name")
 		switch {
-		case attr(n, "type") == "radio" && !has(n, "checked"):
+		case (attr(n, "type") == "radio" || attr(n, "type") == "checkbox") && !has(n, "checked"):
 		case n.Data == "textarea":
 			values.Add(name, crlf.Replace(textOf(n)))
 		case n.Data == "select":
@@ -71,6 +71,22 @@ func with(values url.Values, changes url.Values) url.Values {
 	values = maps.Clone(values)
 	maps.Copy(values, changes)
 	return values
+}
+
+func (p page) wantSaveAgain(t *testing.T, sent url.Values, message string) url.Values {
+	t.Helper()
+	if p.status != http.StatusConflict {
+		t.Fatalf("landed on %s with %d, want the form again with 409", p.path, p.status)
+	}
+	p.wantText(t, message)
+	again := p.filled(t)
+	if _, err := tid.Parse(again.Get("tid")); err != nil || again.Get("tid") == sent.Get("tid") {
+		t.Errorf("the form came back with tid %q, want a fresh one", again.Get("tid"))
+	}
+	if want := with(sent, url.Values{"tid": again["tid"]}); !reflect.DeepEqual(again, want) {
+		t.Errorf("the form came back with %v, want what was typed: %v", again, want)
+	}
+	return again
 }
 
 func savedCookLink(t *testing.T, p page) string {
@@ -251,18 +267,7 @@ func TestReusingASavedCooksFormForADifferentCookAsksBeforeSaving(t *testing.T) {
 			b.post("/cooks/new", first).wantAt(t, "/recipes")
 
 			second := with(first, change)
-			p := b.post("/cooks/new", second)
-			if p.status != http.StatusConflict {
-				t.Fatalf("landed on %s with %d, want the form again with 409", p.path, p.status)
-			}
-			p.wantText(t, "You already saved a different cook from this form, so save again to log this one too.")
-			again := p.filled(t)
-			if again.Get("tid") == first.Get("tid") {
-				t.Error("the form came back with the saved cook's tid, want a fresh one")
-			}
-			if want := with(second, url.Values{"tid": again["tid"]}); !reflect.DeepEqual(again, want) {
-				t.Errorf("the form came back with %v, want what was typed: %v", again, want)
-			}
+			again := b.post("/cooks/new", second).wantSaveAgain(t, second, "This form already saved a cook, with different details. Save again to log this as another cook.")
 
 			saved := b.post("/cooks/new", again)
 			saved.wantAt(t, "/recipes")
@@ -358,11 +363,9 @@ func TestLogACookWithARecipesTIDAsksToSaveAgain(t *testing.T) {
 	b := signedUp(t, "George")
 	dal := b.postRecipe(t, "self", "Dal", "")
 	taken := strings.TrimPrefix(dal, "/spaces/self/recipes/")
-	p := b.post("/cooks/new", with(b.openLogCook(t, "/recipes").filled(t), url.Values{"title": {"Soup"}, "tid": {taken}}))
-	if p.status != http.StatusConflict {
-		t.Fatalf("landed on %s with %d, want the form again with 409", p.path, p.status)
-	}
-	b.post("/cooks/new", p.filled(t)).wantAt(t, "/recipes")
+	values := with(b.openLogCook(t, "/recipes").filled(t), url.Values{"title": {"Soup"}, "tid": {taken}})
+	again := b.post("/cooks/new", values).wantSaveAgain(t, values, "That didn't save. Please save again.")
+	b.post("/cooks/new", again).wantAt(t, "/recipes")
 }
 
 func TestLogACookGoesBackWhereItWasOpened(t *testing.T) {
@@ -742,14 +745,7 @@ func TestSavingACookWithATIDSomeoneElseUsedAsksToSaveAgain(t *testing.T) {
 	b.post("/signup", url.Values{"name": {"George"}, "email": {email}, "password": {pw}})
 	values := with(b.openLogCook(t, "/recipes").filled(t), url.Values{"title": {"Dal"}})
 
-	p := b.post("/cooks/new", values)
-	if p.status != http.StatusConflict {
-		t.Fatalf("landed on %s with %d, want the form again with 409", p.path, p.status)
-	}
-	p.wantText(t, "That didn't save. Please save again.")
-	if again := p.filled(t); again.Get("tid") == values.Get("tid") || again.Get("title") != "Dal" {
-		t.Errorf("the form came back with tid %q and title %q, want a fresh tid and what was typed", again.Get("tid"), again.Get("title"))
-	}
+	b.post("/cooks/new", values).wantSaveAgain(t, values, "That didn't save. Please save again.")
 }
 
 func TestRecipesCountsCooksAcrossSpaces(t *testing.T) {
