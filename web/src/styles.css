@@ -223,8 +223,7 @@ input[type="checkbox"]:checked {
   outline-offset: 0;
 }
 
-/* Why: small controls, so their tap area reaches past their edge, to at least 44px.
-   --tap-area is an inset, so negative grows it. */
+/* Why: small controls, so their tap area reaches past their edge, to at least 44px. */
 :is(h1 a, .byline a, .page--app > .alert a, .page--narrow a, .switch a, .space-menu summary) {
   position: relative;
 
@@ -662,7 +661,7 @@ fieldset.field {
   --tap-area: calc(-1 * var(--space-xs)) 0 calc(-1 * var(--space-m));
 }
 
-/* Why: at large text sizes, the space stays under the title and the buttons follow. */
+/* Why: at large text sizes the buttons wrap, and would split the title from its space. */
 @media (max-width: 15rem) {
   .page-head > :not(h1, .space-menu) {
     order: 1;
@@ -737,7 +736,6 @@ fieldset.field {
   }
 }
 
-/* Why: the top inset clears the iPhone notch when the app is full-screen. */
 .topbar {
   position: sticky;
   top: 0;
@@ -829,7 +827,6 @@ fieldset.field {
   }
 }
 
-/* Why: below 768px this bar is fixed to the foot, so the page pads its foot to keep the last row clear of it. */
 .tabbar {
   position: fixed;
   right: 0;

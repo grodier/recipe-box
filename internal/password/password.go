@@ -18,19 +18,19 @@ import (
 var ErrInvalidHash = errors.New("password: invalid hash")
 
 type params struct {
-	memory  uint32 // Why: argon2.IDKey takes KiB.
-	time    uint32
-	threads uint8
-	saltLen uint32
-	keyLen  uint32
+	memoryKiB uint32
+	time      uint32
+	threads   uint8
+	saltLen   uint32
+	keyLen    uint32
 }
 
 var owaspMinimum = params{
-	memory:  19 * 1024,
-	time:    2,
-	threads: 1,
-	saltLen: 16,
-	keyLen:  32,
+	memoryKiB: 19 * 1024,
+	time:      2,
+	threads:   1,
+	saltLen:   16,
+	keyLen:    32,
 }
 
 // Why: each Argon2 run allocates 19 MiB, so at most GOMAXPROCS run at once,
@@ -40,7 +40,7 @@ var argon2Slots = make(chan struct{}, runtime.GOMAXPROCS(0))
 func idKey(pw, salt []byte, p params, keyLen uint32) []byte {
 	argon2Slots <- struct{}{}
 	defer func() { <-argon2Slots }()
-	return argon2.IDKey(pw, salt, p.time, p.memory, p.threads, keyLen)
+	return argon2.IDKey(pw, salt, p.time, p.memoryKiB, p.threads, keyLen)
 }
 
 // Hash returns an encoded Argon2id hash of pw, normalized to Unicode NFKC
@@ -58,7 +58,7 @@ func hashWith(pw string, p params) (string, error) {
 	key := idKey([]byte(pw), salt, p, p.keyLen)
 
 	return fmt.Sprintf("$argon2id$v=%d$m=%d,t=%d,p=%d$%s$%s",
-		argon2.Version, p.memory, p.time, p.threads,
+		argon2.Version, p.memoryKiB, p.time, p.threads,
 		base64.RawStdEncoding.EncodeToString(salt),
 		base64.RawStdEncoding.EncodeToString(key)), nil
 }
@@ -82,10 +82,10 @@ func Verify(pw, encoded string) (bool, error) {
 	}
 
 	var p params
-	if _, err := fmt.Sscanf(parts[3], "m=%d,t=%d,p=%d", &p.memory, &p.time, &p.threads); err != nil {
+	if _, err := fmt.Sscanf(parts[3], "m=%d,t=%d,p=%d", &p.memoryKiB, &p.time, &p.threads); err != nil {
 		return false, ErrInvalidHash
 	}
-	if p.memory == 0 || p.time == 0 || p.threads == 0 {
+	if p.memoryKiB == 0 || p.time == 0 || p.threads == 0 {
 		return false, ErrInvalidHash
 	}
 

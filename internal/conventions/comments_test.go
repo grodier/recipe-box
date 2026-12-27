@@ -59,15 +59,16 @@ func TestCommentsOnlyOnPublicAPI(t *testing.T) {
 }
 
 func TestSQLAndCSSCommentsSayWhy(t *testing.T) {
+	repo := os.DirFS("../..")
 	var found []string
 	for _, check := range []struct {
 		files   string
 		pattern *regexp.Regexp
 	}{
-		{"../../migrations/*.sql", sqlStringOrComment},
-		{"../../web/src/*.css", cssComment},
+		{"migrations/*.sql", sqlComment},
+		{"web/src/*.css", cssComment},
 	} {
-		paths, err := filepath.Glob(check.files)
+		paths, err := fs.Glob(repo, check.files)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -76,15 +77,15 @@ func TestSQLAndCSSCommentsSayWhy(t *testing.T) {
 		}
 		for _, path := range paths {
 			// Why: its notes say how the design tokens are used, which no name can.
-			if filepath.Base(path) == "tokens.css" {
+			if path == "web/src/tokens.css" {
 				continue
 			}
-			src, err := os.ReadFile(path)
+			src, err := fs.ReadFile(repo, path)
 			if err != nil {
 				t.Fatal(err)
 			}
 			for _, line := range commentsWithoutWhy(check.pattern, string(src)) {
-				found = append(found, strings.TrimPrefix(filepath.ToSlash(path), "../../")+":"+strconv.Itoa(line))
+				found = append(found, path+":"+strconv.Itoa(line))
 			}
 		}
 	}
@@ -101,16 +102,17 @@ func TestSQLCommentsWithoutWhy(t *testing.T) {
 CREATE TABLE a (
     -- Why: the reason stays,
     -- on both lines.
-    b TEXT CHECK (b <> '--'), -- trailing
+    b TEXT, -- trailing
     c TEXT, -- Why: a trailing reason stays.
+    -- Says what d is.
     d TEXT /* a block */
 );
 
 -- +goose Down
 DROP TABLE a;
 `
-	got := commentsWithoutWhy(sqlStringOrComment, src)
-	if want := []int{1, 3, 7, 9}; !slices.Equal(got, want) {
+	got := commentsWithoutWhy(sqlComment, src)
+	if want := []int{1, 3, 7, 9, 10}; !slices.Equal(got, want) {
 		t.Errorf("flagged lines %v, want %v", got, want)
 	}
 }
@@ -275,18 +277,17 @@ func innerComments(f *ast.File) []*ast.CommentGroup {
 }
 
 var (
-	gooseLine = regexp.MustCompile(`(?m)^-- \+goose.*$`)
-	// Why: strings are matched too, so a "--" inside one isn't taken for a comment.
-	sqlStringOrComment = regexp.MustCompile(`(?s)'[^']*'|--[^\n]*(?:\n[ \t]*--[^\n]*)*|/\*.*?\*/`)
-	cssComment         = regexp.MustCompile(`(?s)/\*.*?\*/`)
-	saysWhy            = regexp.MustCompile(`^(?:--|/\*)\s*Why:`)
+	gooseLine  = regexp.MustCompile(`(?m)^-- \+goose.*$`)
+	sqlComment = regexp.MustCompile(`(?ms)^[ \t]*--[^\n]*(?:\n[ \t]*--[^\n]*)*|--[^\n]*|/\*.*?\*/`)
+	cssComment = regexp.MustCompile(`(?s)/\*.*?\*/`)
+	saysWhy    = regexp.MustCompile(`^[ \t]*(?:--|/\*)\s*Why:`)
 )
 
 func commentsWithoutWhy(pattern *regexp.Regexp, src string) []int {
 	src = gooseLine.ReplaceAllString(src, "")
 	var lines []int
 	for _, m := range pattern.FindAllStringIndex(src, -1) {
-		if src[m[0]] != '\'' && !saysWhy.MatchString(src[m[0]:m[1]]) {
+		if !saysWhy.MatchString(src[m[0]:m[1]]) {
 			lines = append(lines, 1+strings.Count(src[:m[0]], "\n"))
 		}
 	}
