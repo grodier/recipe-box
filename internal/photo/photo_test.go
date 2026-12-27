@@ -226,6 +226,7 @@ func TestResizeRefusesTooManyPixels(t *testing.T) {
 		message string
 	}{
 		{"a phone's 48-megapixel JPEG passes", withJPEGSize(t, baseline, 8064, 6048), unreadable},
+		{"35-megapixel greyscale JPEG passes", withJPEGSize(t, jpegOf(t, image.NewGray(image.Rect(0, 0, 16, 16))), 7000, 5000), unreadable},
 		{"60-megapixel JPEG", withJPEGSize(t, baseline, 10000, 6000), message},
 		{"progressive 12-megapixel JPEG passes", withJPEGSize(t, progressive, 4000, 3000), unreadable},
 		{"progressive 24-megapixel JPEG", withJPEGSize(t, progressive, 6000, 4000), message},
@@ -248,6 +249,11 @@ func TestResizeRefusesTooManyScans(t *testing.T) {
 	full, _ := resize(t, withRepeatedLastScan(progressive, 50))
 	checkPhoto(t, "50 more scans", full, 40, 20, nil)
 	checkRefused(t, bytes.NewReader(withRepeatedLastScan(progressive, 101)), "This photo couldn't be read. Try another copy.")
+
+	baseline := jpegOf(t, filled(40, 20, red))
+	full, _ = resize(t, withRepeatedLastScan(baseline, 3))
+	checkPhoto(t, "4 baseline scans", full, 40, 20, nil)
+	checkRefused(t, bytes.NewReader(withRepeatedLastScan(baseline, 4)), "This photo couldn't be read. Try another copy.")
 }
 
 func TestResizeRefusesTooManyBytes(t *testing.T) {

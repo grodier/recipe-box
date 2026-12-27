@@ -24,11 +24,15 @@ const (
 	// Why: decoding takes up to 24 bytes a pixel, and production has 512 MB in
 	// all.
 	maxPixels = 13_000_000
-	// Why: these take 3 bytes a pixel, and phones make them with 50 megapixels.
+	// Why: these take at most 3 bytes a pixel, and phones make them with 50
+	// megapixels.
 	maxPlainJPEGPixels = 52_000_000
-	// Why: a scan can cost a few bytes and still visit every pixel, so a small
-	// file could keep the decoder busy for hours. Real ones have about 10.
+	// Why: a progressive JPEG's scan can cost a few bytes and still visit every
+	// pixel, so a small file could keep the decoder busy for hours. Real ones
+	// have about 10.
 	maxScans = 100
+	// Why: any other JPEG needs at most one scan for each of its colors.
+	maxPlainJPEGScans = 4
 )
 
 // A RefusedError is why a photo can't be used, worded for the person who
@@ -36,7 +40,7 @@ const (
 type RefusedError string
 
 const (
-	errType          RefusedError = "Photos must be JPEG, PNG or WebP"
+	errWrongType     RefusedError = "Photos must be JPEG, PNG or WebP"
 	errTooManyBytes  RefusedError = "Photos must not be larger than 25 MB"
 	errTooManyPixels RefusedError = "This photo has too many pixels. Try a smaller copy."
 	errUnreadable    RefusedError = "This photo couldn't be read. Try another copy."
@@ -77,7 +81,7 @@ func Resize(r io.Reader) (full, thumbnail []byte, err error) {
 func decode(data []byte) (*image.RGBA, error) {
 	config, format, err := image.DecodeConfig(bytes.NewReader(data))
 	if errors.Is(err, image.ErrFormat) {
-		return nil, errType
+		return nil, errWrongType
 	}
 	if err != nil || config.Width < 1 || config.Height < 1 {
 		return nil, errUnreadable
@@ -90,10 +94,10 @@ func decode(data []byte) (*image.RGBA, error) {
 		var progressive bool
 		var scans int
 		exif, progressive, scans = scanJPEG(data)
-		if scans > maxScans {
+		if scans > maxScans || !progressive && scans > maxPlainJPEGScans {
 			return nil, errUnreadable
 		}
-		if !progressive && config.ColorModel == color.YCbCrModel {
+		if !progressive && (config.ColorModel == color.YCbCrModel || config.ColorModel == color.GrayModel) {
 			limit = maxPlainJPEGPixels
 		}
 	case "png":
@@ -101,7 +105,7 @@ func decode(data []byte) (*image.RGBA, error) {
 	case "webp":
 		exif = webpEXIF(data)
 	default:
-		return nil, errType
+		return nil, errWrongType
 	}
 	if int64(config.Width)*int64(config.Height) > int64(limit) {
 		return nil, errTooManyPixels
