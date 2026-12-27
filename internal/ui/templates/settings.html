@@ -26,6 +26,6 @@
     <li><a href="/spaces/{{.Key}}"><span class="rows__name">{{.Name}}</span>
       {{- if .Default}}<span class="chip" aria-hidden="true">default</span><span class="visually-hidden">, your default space</span>{{end -}}</a></li>
     {{- end}}
-    <li><a class="rows__new" href="/spaces/new">{{template "icon-plus"}}New shared space</a></li>
+    <li><a class="add-link" href="/spaces/new">{{template "icon-plus"}}New shared space</a></li>
   </ul>
 {{end}}
