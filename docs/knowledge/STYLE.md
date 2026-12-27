@@ -47,11 +47,11 @@ A green or grey edge marks what you tap or type in. A paler one only separates. 
 
 `make check` holds text to 4.5:1 contrast, and the edges of buttons, fields and stars to 3:1.
 
-A field with an error has a 2px red edge. A 2px bottle green line is under the Month or Week you're on, and above the selected month in the calendar's year. A pressed button darkens and stays where it is.
+A field with an error has a 2px red edge. A 2px bottle green line is under the tab you're on in a computer's top bar, under the Month or Week you're on, and above the selected month in the calendar's year. A pressed button darkens and stays where it is.
 
 ## Rules
 
-1. One solid green button per screen: "Log a cook" in the top bar, or Save on a form, where the top bar leaves "Log a cook" out. Every other button is white with a green edge, except Edit (rule 4), the calendar's arrows, the stars you tap to rate, and a quiet link: underlined text, for something you may never do, like "Use today" under a date.
+1. One solid green button per screen: "Log a cook" in the top bar, or Save on a form, where the top bar leaves "Log a cook" out. Every other button is white with a green edge, except Edit (rule 4), the calendar's arrows, a link that adds something, like "Add a note" (a plus and green words), the stars you tap to rate, and a quiet link: underlined text, for something you may never do, like "Use today" under a date.
 2. Corners are 6px, `--radius`, on buttons, fields, menus, messages, chips and the butter behind this month. They're 4px, `--radius-small`, on photos, checkboxes and a menu's choices. Avatars, stars, today and the selected day are round.
 3. A page under a parent page, such as a recipe under Recipes, starts with a back link to that parent, naming it. A cook opened from the calendar starts with a link back to its day instead. Pages the tab bar or top bar links to, like Recipes, Calendar, Discover and Settings, have none: the bars are always there, and a back link to one fixed page would point the wrong way for someone who came from another.
 4. Changing what a page shows is one button at the top right, level with the back link: a pencil and "Edit". It opens one form with everything you can change there. When that's only your own part, it says so, like "Edit note". With nothing to change, there's no button. Never put one Edit beside another.
