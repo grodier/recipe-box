@@ -11,6 +11,8 @@ import (
 	"testing"
 
 	"github.com/alexedwards/scs/v2"
+
+	xhtml "golang.org/x/net/html"
 )
 
 // Why: it has no database, so its tests stay off pages that need an account.
@@ -121,5 +123,23 @@ func TestUnreadableForm(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestEveryPageNamesTabIconsThatOpen(t *testing.T) {
+	h := newTestServer(t)
+	doc, err := xhtml.Parse(get(t, h, "/login").Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	icons := findAll(doc, func(n *xhtml.Node) bool { return n.Data == "link" && attr(n, "rel") == "icon" })
+	if len(icons) != 2 {
+		t.Fatalf("Log in names %d tab icons, want an SVG and a PNG", len(icons))
+	}
+	for _, icon := range icons {
+		rr := get(t, h, attr(icon, "href"))
+		if got, want := rr.Header().Get("Content-Type"), attr(icon, "type"); rr.Code != http.StatusOK || got != want {
+			t.Errorf("%s answers %d as %q, want 200 as %q", attr(icon, "href"), rr.Code, got, want)
+		}
 	}
 }
