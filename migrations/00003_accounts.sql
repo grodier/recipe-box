@@ -1,6 +1,5 @@
--- Accounts and their sign-in methods. A method is identified by its kind and
--- subject, so Apple, Google and atproto can later join an account with no
--- password.
+-- Why: a sign-in method is identified by its kind and subject, so Apple, Google
+-- and atproto can later join an account with no password.
 -- +goose Up
 CREATE TABLE accounts (
     id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -15,8 +14,8 @@ CREATE TABLE sign_in_methods (
     password_hash TEXT,
     created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
     PRIMARY KEY (kind, subject),
-    -- The subject of an email method is the trimmed, lowercased address, so
-    -- the same address in another letter case is the same method.
+    -- Why: the subject of an email method is the trimmed, lowercased address,
+    -- so the same address in another letter case is the same method.
     CONSTRAINT email_method CHECK (
         kind <> 'email'
         OR (subject = lower(btrim(subject)) AND password_hash IS NOT NULL)

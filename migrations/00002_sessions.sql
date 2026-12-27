@@ -1,4 +1,4 @@
--- The table scs's Postgres store reads and writes.
+-- Why: scs's Postgres store fixes the names of this table and its columns.
 -- +goose Up
 CREATE TABLE sessions (
     token  TEXT PRIMARY KEY,

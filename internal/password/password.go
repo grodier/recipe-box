@@ -18,7 +18,7 @@ import (
 var ErrInvalidHash = errors.New("password: invalid hash")
 
 type params struct {
-	memory  uint32 // KiB
+	memory  uint32 // Why: argon2.IDKey takes KiB.
 	time    uint32
 	threads uint8
 	saltLen uint32

@@ -1,4 +1,4 @@
-/* Vite inlines this @import, so pages still load one stylesheet. */
+/* Why: Vite inlines this @import, so pages still load one stylesheet. */
 @import "./tokens.css";
 
 html {
@@ -48,10 +48,10 @@ h1 {
 h1 a {
   color: inherit;
   text-decoration-color: var(--line-strong);
-  --tap-area: 0 0 -0.875rem; /* Down only: just above it is the back link. */
+  --tap-area: 0 0 -0.875rem; /* Why: down only: just above it is the back link. */
 }
 
-/* So "September 2026" and the arrows share a line at 360px. In vw too, so "September" fits
+/* Why: lets "September 2026" and the arrows share a line at 360px. In vw too, so "September" fits
    at the largest text sizes. */
 @media (max-width: 24rem) {
   h1 {
@@ -123,7 +123,7 @@ textarea {
   border-radius: var(--radius);
   background-color: var(--bg);
   color: var(--text);
-  /* 16px or more, so iPhone doesn't zoom in. */
+  /* Why: 16px or more, so iPhone doesn't zoom in. */
   font-size: var(--text-base);
   line-height: 1.4;
   appearance: none;
@@ -218,12 +218,12 @@ input[type="checkbox"]:checked {
   outline-offset: -3px;
 }
 
-/* Around the cell, so the ring stays clear of today's and the selected day's circles. */
+/* Why: around the cell, so the ring stays clear of today's and the selected day's circles. */
 .day:focus-visible {
   outline-offset: 0;
 }
 
-/* Small controls whose tap area reaches past their edge, to at least 44px.
+/* Why: small controls, so their tap area reaches past their edge, to at least 44px.
    --tap-area is an inset, so negative grows it. */
 :is(h1 a, .byline a, .page--app > .alert a, .page--narrow a, .switch a, .space-menu summary) {
   position: relative;
@@ -235,7 +235,7 @@ input[type="checkbox"]:checked {
   }
 }
 
-/* Mostly down: just above it is the field. */
+/* Why: mostly down, because just above it is the field. */
 .error a {
   --tap-area: -0.5rem -0.25rem -1.125rem;
 }
@@ -272,7 +272,7 @@ input[type="checkbox"]:checked {
   margin: 0;
 }
 
-/* A plain list, not :is(), so a later single class can still change one. */
+/* Why: a plain list, not :is(), so a later single class can still change one. */
 .btn,
 .topbar__brand,
 .topbar__links a,
@@ -285,7 +285,7 @@ input[type="checkbox"]:checked {
   text-decoration: none;
 }
 
-/* Box sizing is set so a link with .btn matches a <button>. */
+/* Why: box sizing is set so a link with .btn matches a <button>. */
 .btn,
 .back,
 .page-edit {
@@ -299,7 +299,7 @@ input[type="checkbox"]:checked {
   justify-content: center;
   min-height: var(--tap);
   padding: 0 var(--space-xl);
-  border: 1px solid transparent; /* High-contrast mode drops the green and shows this instead. */
+  border: 1px solid transparent; /* Why: high-contrast mode drops the green and shows this instead. */
   background: var(--accent);
   color: var(--accent-text);
   font-size: var(--text-base);
@@ -364,7 +364,7 @@ input[type="checkbox"]:checked {
 .page-edit {
   gap: var(--space-xs);
   min-height: var(--tap);
-  padding: 0 var(--space-s); /* Room for the hover fill; the negative margins line the words up with the page. */
+  padding: 0 var(--space-s); /* Why: room for the hover fill; the negative margins line the words up with the page. */
   font-weight: 500;
   text-decoration: none;
 }
@@ -390,7 +390,7 @@ input[type="checkbox"]:checked {
   margin: -0.625rem 0 0.375rem;
 }
 
-/* In rem, so at large text sizes Edit takes its own line instead of squeezing the name. */
+/* Why: in rem, so at large text sizes Edit takes its own line instead of squeezing the name. */
 .back-row > .back {
   flex: 1 1 8rem;
   min-width: 0;
@@ -439,7 +439,7 @@ input[type="checkbox"]:checked {
   margin-top: var(--space-l);
 }
 
-/* Tighter than Log a cook, so Save usually shows above the tab bar on a short phone. */
+/* Why: tighter than Log a cook, so Save usually shows above the tab bar on a short phone. */
 .form--tight {
   gap: var(--space-l);
   margin-block: var(--space-l) var(--space-2xl);
@@ -541,7 +541,7 @@ fieldset.field {
 .rate__star {
   border-radius: var(--radius-round);
   color: var(--bg);
-  font-size: min(var(--text-2xl), 14vw); /* So five fit at the largest text sizes. */
+  font-size: min(var(--text-2xl), 14vw); /* Why: lets five fit at the largest text sizes. */
   line-height: 1;
   -webkit-text-stroke: 1.5px var(--line-strong);
 }
@@ -614,7 +614,7 @@ fieldset.field {
   margin-bottom: var(--space-l);
 }
 
-/* In rem, so at large text sizes the buttons take their own line instead of squeezing the title.
+/* Why: in rem, so at large text sizes the buttons take their own line instead of squeezing the title.
    The padding keeps the title's first line level with them when it wraps. */
 .page-head > h1 {
   flex: 1 1 8rem;
@@ -627,10 +627,10 @@ fieldset.field {
   padding-right: var(--chevron-room);
   border-radius: var(--radius-small);
   text-decoration: none;
-  --tap-area: -1rem 0 0; /* Up only: just below it is the space menu. */
+  --tap-area: -1rem 0 0; /* Why: up only: just below it is the space menu. */
 }
 
-/* Adds no width, so it never wraps away from the last word. */
+/* Why: adds no width, so it never wraps away from the last word. */
 :is(.page-head__name, .space-menu summary) .icon {
   display: inline-block;
   margin: -4px calc(-1 * var(--chevron-room)) -4px 2px;
@@ -662,18 +662,18 @@ fieldset.field {
   --tap-area: calc(-1 * var(--space-xs)) 0 calc(-1 * var(--space-m));
 }
 
-/* At large text sizes, the space stays under the title and the buttons follow. */
+/* Why: at large text sizes, the space stays under the title and the buttons follow. */
 @media (max-width: 15rem) {
   .page-head > :not(h1, .space-menu) {
     order: 1;
   }
 
   .space-menu summary {
-    --tap-area: 0; /* The line is over 44px here, and would cover the buttons. */
+    --tap-area: 0; /* Why: the line is over 44px here, and would cover the buttons. */
   }
 }
 
-/* Part of the summary, so a tap on the faded page closes the menu. */
+/* Why: part of the summary, so a tap on the faded page closes the menu. */
 .space-menu[open] summary::before {
   content: "";
   position: fixed;
@@ -696,7 +696,7 @@ fieldset.field {
   background: var(--bg);
 }
 
-/* Lets the page scroll far enough to lift a long menu's end clear of the tab bar. */
+/* Why: lets the page scroll far enough to lift a long menu's end clear of the tab bar. */
 .space-menu nav::after {
   content: "";
   position: absolute;
@@ -737,7 +737,7 @@ fieldset.field {
   }
 }
 
-/* The top inset clears the iPhone notch when the app is full-screen. */
+/* Why: the top inset clears the iPhone notch when the app is full-screen. */
 .topbar {
   position: sticky;
   top: 0;
@@ -805,7 +805,7 @@ fieldset.field {
   outline-offset: 2px;
 }
 
-/* What doesn't fit goes; each link's aria-label still names it. */
+/* Why: what doesn't fit goes; each link's aria-label still names it. */
 @media (max-width: 22.4375rem), (min-width: 48rem) and (max-width: 63.9375rem) {
   .topbar__brand span {
     display: none;
@@ -817,7 +817,7 @@ fieldset.field {
     display: none;
   }
 
-  /* Lines the avatar up with the page, not its wider tap area. */
+  /* Why: lines the avatar up with the page, not its wider tap area. */
   .topbar__account {
     margin-right: -3px;
   }
@@ -829,7 +829,7 @@ fieldset.field {
   }
 }
 
-/* Below 768px this bar is fixed to the foot, so the page pads its foot to keep the last row clear of it. */
+/* Why: below 768px this bar is fixed to the foot, so the page pads its foot to keep the last row clear of it. */
 .tabbar {
   position: fixed;
   right: 0;
@@ -862,13 +862,13 @@ fieldset.field {
   font-weight: 600;
 }
 
-/* :where makes this weaker than the computer layout's padding, where the tab bar is hidden. */
+/* Why: :where makes this weaker than the computer layout's padding, where the tab bar is hidden. */
 :where(.page--app:has(> .tabbar)) > main {
   padding-bottom: var(--tabbar-room);
 }
 
 @media (min-width: 48rem) {
-  /* The logo, three tabs and you need more room than the column, so the bar spans the window. */
+  /* Why: the logo, three tabs and you need more room than the column, so the bar spans the window. */
   .page--app > .topbar {
     gap: var(--space-xl);
     margin: 0;
@@ -883,7 +883,7 @@ fieldset.field {
     display: none;
   }
 
-  /* The parts page's bars sit in the column, so they lose the names. */
+  /* Why: the parts page's bars sit in the column, so they lose the names. */
   .parts .topbar :is(.topbar__brand span, .topbar__name) {
     display: none;
   }
@@ -1052,7 +1052,7 @@ fieldset.field {
   max-width: 40%;
 }
 
-/* baseline, so the week's rows line up by the word Log and not the icon. */
+/* Why: baseline, so the week's rows line up by the word Log and not the icon. */
 a.add-link {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -1067,7 +1067,7 @@ a.add-link {
 
 .add-link .icon {
   align-self: center;
-  margin-left: -0.25rem; /* Lines the plus up with the words above. */
+  margin-left: -0.25rem; /* Why: lines the plus up with the words above. */
 }
 
 .rows__none {
@@ -1176,7 +1176,7 @@ a.add-link {
 }
 
 .switch a[aria-current] {
-  padding-top: 2px; /* As tall as the line, so the word stays level with the other. */
+  padding-top: 2px; /* Why: as tall as the line, so the word stays level with the other. */
   border-bottom: 2px solid var(--accent);
   color: var(--text);
 }
@@ -1185,7 +1185,7 @@ a.add-link {
   margin-top: var(--space-l);
 }
 
-/* Both lines on every row, so each column starts and ends with a line. */
+/* Why: both lines on every row, so each column starts and ends with a line. */
 .list > li {
   border-block: var(--hairline);
   break-inside: avoid;
@@ -1256,7 +1256,7 @@ a.add-link {
   }
 }
 
-/* The negative margin gives back the space the 44px tap target adds to its line. */
+/* Why: the negative margin gives back the space the 44px tap target adds to its line. */
 .quiet-link {
   display: inline-flex;
   align-items: center;
@@ -1304,7 +1304,7 @@ details:not([open]) > summary .when-open {
   overflow-wrap: anywhere;
 }
 
-/* The tap target reaches down only: just above it are the stars you tap. */
+/* Why: the tap target reaches down only: just above it are the stars you tap. */
 .given-stars .quiet-link {
   align-items: flex-start;
   margin-block: 0 -1.25rem;
@@ -1349,7 +1349,7 @@ details:not([open]) > summary .when-open {
   overflow-wrap: anywhere;
 }
 
-/* Browsers that can't lay out details as a column leave the summary on top. */
+/* Why: browsers that can't lay out details as a column leave the summary on top. */
 .notes__more[open] {
   display: flex;
   flex-direction: column;
@@ -1378,13 +1378,13 @@ details:not([open]) > summary .when-open {
   gap: var(--space-xs);
 }
 
-/* Lines the arrow up with the page, not its wider tap area. */
+/* Why: lines the arrow up with the page, not its wider tap area. */
 @media (max-width: 47.9375rem) {
   .calendar-head__arrows {
     margin-right: -12px;
   }
 
-  /* Closer in, so the screen's edge doesn't cut the ring. */
+  /* Why: closer in, so the screen's edge doesn't cut the ring. */
   .calendar-head__arrows a:focus-visible {
     outline-offset: 0;
   }
@@ -1425,12 +1425,12 @@ details:not([open]) > summary .when-open {
 }
 
 .year__month--selected {
-  padding-bottom: 1px; /* Offsets the thicker line, so the name stays level with its neighbours. */
+  padding-bottom: 1px; /* Why: offsets the thicker line, so the name stays level with its neighbours. */
   border-top: 2px solid var(--accent);
 }
 
 .year__name {
-  margin-left: -6px; /* Lines the name up with its line, not the butter around it. */
+  margin-left: -6px; /* Why: lines the name up with its line, not the butter around it. */
   padding: 0 6px;
   border-radius: var(--radius);
   font-family: var(--font-read);
@@ -1443,7 +1443,7 @@ details:not([open]) > summary .when-open {
   font-weight: 400;
 }
 
-/* So each day stays about 44px wide. */
+/* Why: keeps each day about 44px wide. */
 @media (max-width: 22.4375rem) {
   .month {
     margin-inline: calc(-1 * var(--space-s));
@@ -1461,11 +1461,11 @@ details:not([open]) > summary .when-open {
 .month th {
   padding: var(--space-xs) 0;
   color: var(--muted);
-  font-size: min(var(--text-xs), 5.5vw); /* So the day names stay apart at large text sizes. */
+  font-size: min(var(--text-xs), 5.5vw); /* Why: keeps the day names apart at large text sizes. */
   font-weight: 400;
 }
 
-/* The height lets a day's link fill its cell, however tall the week's other days are. */
+/* Why: the height lets a day's link fill its cell, however tall the week's other days are. */
 .month td {
   height: 1px;
   padding: 0;
@@ -1532,7 +1532,7 @@ details:not([open]) > summary .when-open {
 .year__month[aria-current="date"] .year__name {
   background: var(--today);
   color: var(--text);
-  outline: 2px solid transparent; /* High-contrast mode drops the butter and shows this instead. */
+  outline: 2px solid transparent; /* Why: high-contrast mode drops the butter and shows this instead. */
   outline-offset: -2px;
 }
 
@@ -1574,7 +1574,7 @@ details:not([open]) > summary .when-open {
   display: grid;
   justify-items: start;
   gap: 2px;
-  margin-left: -0.25rem; /* Room for the circle, so the focus ring stays clear of it. */
+  margin-left: -0.25rem; /* Why: room for the circle, so the focus ring stays clear of it. */
   padding: var(--space-xs) 0 var(--space-xs) 0.25rem;
   color: var(--muted);
   font-size: var(--text-xs);
@@ -1655,7 +1655,7 @@ details:not([open]) > summary .when-open {
     gap: var(--space-m);
   }
 
-  /* A set width, so the arrows stay under the pointer as the name changes length. */
+  /* Why: a set width, so the arrows stay under the pointer as the name changes length. */
   .calendar-head .page-head {
     flex: 0 1 25rem;
     margin: 0;
@@ -1695,7 +1695,7 @@ details:not([open]) > summary .when-open {
     line-height: var(--tap);
   }
 
-  /* Level with the space line, or with the title when there's none. */
+  /* Why: keeps the label level with the space line, or with the title when there's none. */
   .calendar-head:has(.space-menu) + .calendar .section-label {
     line-height: 1.75rem;
   }
@@ -1730,7 +1730,7 @@ details:not([open]) > summary .when-open {
     justify-items: start;
   }
 
-  /* Lines the number up with its dishes, not the circle around it. */
+  /* Why: lines the number up with its dishes, not the circle around it. */
   .day:is(.day--selected, [aria-current="date"]) .day__number {
     margin-left: -6px;
   }

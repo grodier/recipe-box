@@ -1,4 +1,4 @@
--- The first migration creates nothing: tables arrive with the slices that use them.
+-- Why: the first migration creates nothing, because tables arrive with the slices that use them.
 -- +goose Up
 SELECT 1;
 
