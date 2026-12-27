@@ -102,6 +102,34 @@ func TestEditCookSavesYourNoteAndTheDateTogether(t *testing.T) {
 	}
 }
 
+func TestEditCookSavesANoteOnADayThatIsStillTomorrowWhereYouAre(t *testing.T) {
+	b := signedUpAt(t, "2026-12-23T12:00:00Z")
+	b.setTimeZone(t, "Pacific/Auckland")
+	path := b.logCook(t, b.postRecipe(t, "self", "Dal", ""), url.Values{"date": {"2026-12-24"}})
+	b.setTimeZone(t, "America/New_York")
+	form := b.get(path + "/edit").filled(t)
+
+	saved := b.post(path+"/edit", with(form, url.Values{"note": {"Too salty."}}))
+	saved.wantAt(t, path)
+	if got, want := notes(t, saved), "Too salty. George (you)"; got != want {
+		t.Errorf("the notes say %q, want %q", got, want)
+	}
+
+	form = b.get(path + "/edit").filled(t)
+	refused := b.post(path+"/edit", with(form, url.Values{"date": {"2026-12-25"}}))
+	if refused.status != http.StatusUnprocessableEntity {
+		t.Fatalf("moving it to the 25th answers %d at %s, want the form again with 422", refused.status, refused.path)
+	}
+	if got, want := refused.fieldError(t, "date"), "Pick today or an earlier day."; got != want {
+		t.Errorf("moving it to the 25th says %q, want %q", got, want)
+	}
+
+	b.post(path+"/edit", with(form, url.Values{"date": {"2026-12-25"}, "opened_date": {"2026-12-25"}}))
+	if got := b.get(path+"/edit").formValue(t, "date"); got != "2026-12-24" {
+		t.Errorf("a form claiming it opened on the 25th moved the cook to %s, want it kept on the 24th", got)
+	}
+}
+
 func TestEditCookDoesntReplaceANoteSavedOnAnotherDeviceUnseen(t *testing.T) {
 	b := signedUp(t, "George")
 	path := b.logCook(t, b.postRecipe(t, "self", "Dal", ""), url.Values{"date": {"2025-12-14"}, "note": {"Resting."}})

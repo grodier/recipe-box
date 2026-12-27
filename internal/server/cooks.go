@@ -110,7 +110,7 @@ func (s *Server) logCookFormHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	c, newRecipe, reaction := page.checkForm(s.latestCookDate(r))
+	c, newRecipe, reaction := page.checkForm(s.latestAllowedDate(r))
 	if !form.Valid() {
 		s.render(w, r, http.StatusUnprocessableEntity, "log_cook.html", page)
 		return
@@ -146,9 +146,9 @@ func (s *Server) redirectWithCookSaved(w http.ResponseWriter, r *http.Request, p
 	http.Redirect(w, r, landing, http.StatusSeeOther)
 }
 
-func (p *logCookPage) checkForm(latest time.Time) (cook.Cook, *recipe.Recipe, *cook.Reaction) {
+func (p *logCookPage) checkForm(latestAllowed time.Time) (cook.Cook, *recipe.Recipe, *cook.Reaction) {
 	form := &p.Form
-	date := checkDate(&form.Validator, form.Date, latest)
+	date := checkDate(&form.Validator, form.Date, latestAllowed)
 	c := cook.Cook{
 		SpaceID: p.Space.ID, TID: form.TID, AuthorID: p.Account.ID, RecipeTID: form.RecipeTID, Date: date,
 	}
@@ -169,11 +169,11 @@ func (p *logCookPage) checkForm(latest time.Time) (cook.Cook, *recipe.Recipe, *c
 	return c, &recipe.Recipe{SpaceID: c.SpaceID, TID: form.TID, AuthorID: c.AuthorID, Title: form.Title, Link: link}, reaction
 }
 
-func checkDate(v *validator.Validator, value string, latest time.Time) time.Time {
+func checkDate(v *validator.Validator, value string, latestAllowed time.Time) time.Time {
 	date, err := time.Parse(time.DateOnly, value)
 	v.CheckField(err == nil, "date", "Pick the day it was cooked.")
 	v.CheckField(date.Year() >= 1900, "date", "Check the year.")
-	v.CheckField(!date.After(latest), "date", "Pick today or an earlier day.")
+	v.CheckField(!date.After(latestAllowed), "date", "Pick today or an earlier day.")
 	return date
 }
 

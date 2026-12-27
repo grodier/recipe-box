@@ -325,8 +325,8 @@ func site(link string) string {
 	return strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.")
 }
 
-func shownDate(t, now time.Time) string {
-	if t.Year() == now.Year() {
+func shownDate(t, today time.Time) string {
+	if t.Year() == today.Year() {
 		return t.Format("2 January")
 	}
 	return t.Format("2 January 2006")
