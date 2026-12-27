@@ -25,6 +25,7 @@ const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Pag
   },
   // Invite-only has no address: it's the reply to signing up with an email not on the list.
   { name: "invite-only", status: 403, loggedIn: false, open: (page) => signUp(page, "outsider@example.com") },
+  { name: "not-found-logged-out", status: 404, loggedIn: false, open: (page) => page.goto("/no-such-page") },
   { name: "parts", status: 200, loggedIn: false, open: (page) => page.goto("/dev/parts") },
   { name: "recipes", status: 200, loggedIn: true, open: (page) => page.goto("/recipes") },
   {
@@ -185,6 +186,7 @@ const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Pag
     open: (page) => page.goto("/calendar?day=2025-07-01&view=week"),
   },
   { name: "calendar-empty-day", status: 200, loggedIn: true, open: (page) => page.goto("/calendar?day=2026-12-16") },
+  { name: "not-found", status: 404, loggedIn: true, open: (page) => page.goto("/no-such-page") },
   { name: "discover", status: 200, loggedIn: true, open: (page) => page.goto("/discover") },
 ];
 

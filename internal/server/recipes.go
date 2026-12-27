@@ -41,7 +41,7 @@ func (s *Server) recipesHandler(w http.ResponseWriter, r *http.Request) {
 	if q := r.URL.Query(); q.Has("space") {
 		page.Space, err = findSpace(spaces, q.Get("space"))
 		if err != nil {
-			http.NotFound(w, r)
+			s.notFound(w, r)
 			return
 		}
 		shown = []space.Space{page.Space}
@@ -269,12 +269,12 @@ func (s *Server) recipeHandler(w http.ResponseWriter, r *http.Request) {
 	page := s.newAppPage(r, pageUnder(navRecipes))
 	id, err := tid.Parse(chi.URLParam(r, "tid"))
 	if err != nil {
-		http.NotFound(w, r)
+		s.notFound(w, r)
 		return
 	}
 	rec, err := s.recipes.Get(r.Context(), page.Space.ID, id)
 	if errors.Is(err, recipe.ErrNotFound) {
-		http.NotFound(w, r)
+		s.notFound(w, r)
 		return
 	}
 	if err != nil {

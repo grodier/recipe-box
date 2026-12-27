@@ -23,7 +23,7 @@ func (s *Server) starsFormHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	id, err := tid.Parse(chi.URLParam(r, "tid"))
 	if err != nil {
-		http.NotFound(w, r)
+		s.notFound(w, r)
 		return
 	}
 	sp := currentSpace(r)

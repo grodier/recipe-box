@@ -40,6 +40,14 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, status int, page
 	_, _ = buf.WriteTo(w)
 }
 
+func (s *Server) notFound(w http.ResponseWriter, r *http.Request) {
+	// Why: not newAppPage, which shows "Cook saved" only once: a browser asking
+	// for an icon that isn't there would use it up.
+	a, _ := currentAccount(r)
+	w.Header().Set("Cache-Control", "no-store")
+	s.render(w, r, http.StatusNotFound, "not_found.html", appPage{Account: a, Address: "/recipes"})
+}
+
 func (s *Server) serverError(w http.ResponseWriter, r *http.Request, err error) {
 	s.logger.Error(err.Error(), "method", r.Method, "uri", r.URL.RequestURI())
 	http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
