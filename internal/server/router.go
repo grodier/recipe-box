@@ -9,6 +9,7 @@ import (
 
 func (s *Server) Handler() http.Handler {
 	r := chi.NewRouter()
+	r.Use(s.logRequests)
 	r.Use(middleware.GetHead)
 
 	cop := http.NewCrossOriginProtection()
