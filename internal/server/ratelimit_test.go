@@ -201,7 +201,7 @@ func TestNonPublicClientIPWarnsOnce(t *testing.T) {
 	if n := strings.Count(logs.String(), warning); n != 1 {
 		t.Fatalf("%d warnings, want 1; log:\n%s", n, logs.String())
 	}
-	if !strings.Contains(logs.String(), "ip=10.0.0.5") || !strings.Contains(logs.String(), "proxy_hops=1") {
+	if !strings.Contains(logs.String(), "ip=10.0.0.5 entries=1 proxy_hops=1") {
 		t.Errorf("warning doesn't name the address and hops; log:\n%s", logs.String())
 	}
 }

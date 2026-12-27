@@ -127,18 +127,21 @@ pg_restore --clean --if-exists --no-owner --no-privileges -d "$RECIPEBOX_DB_DSN"
 
 ## Checking the client IP
 
-The service sets `RECIPEBOX_PROXY_HOPS=2`: requests come through Cloudflare, then Render's proxy, and each appends one `X-Forwarded-For` entry (see [ADR 0002](../docs/knowledge/adr/0002-in-memory-rate-limits-client-ip-by-proxy-hops.md)).
-The app has no request log to read the client IP from, so check with the log-in limit: 20 attempts per IP in 10 minutes.
-Each attempt below forges a different address, with a different email so the per-email limit doesn't trip first:
+The service sets `RECIPEBOX_PROXY_HOPS=2`: requests come through Cloudflare, then Render's proxy, and each appends one `X-Forwarded-For` entry, so a request arrives with `<whatever the client sent>, <client>, <Cloudflare>` (see [ADR 0002](../docs/knowledge/adr/0002-in-memory-rate-limits-client-ip-by-proxy-hops.md)).
+To check that the app picks the client's address, open `/login` with a forged header, then print your own public IP:
 
 ```sh
-url=https://<the service's onrender.com host>/login
-for i in $(seq 21); do
-  curl -s -o /dev/null -w '%{http_code}\n' -H "X-Forwarded-For: 203.0.113.$i" -d "email=nobody$i@example.com&password=wrong" "$url"
-done
+curl -4 -s -o /dev/null -H 'X-Forwarded-For: 203.0.113.9' https://<the service's onrender.com host>/login
+curl -4 https://api.ipify.org
 ```
 
-The last line must be `429`: the app ignored the forged addresses and counted every attempt as yours.
-That also locks your own IP out of logging in for 10 minutes.
-If all 21 are `422`, the hop count is one too many and anyone can dodge the limit: set `RECIPEBOX_PROXY_HOPS` to `1` on the **Environment** page, repeat, then put the value that works in `main.tf`.
-One hop too few has no clear sign here; the warning `client IP from X-Forwarded-For is not a public address` in Render's logs catches it when the extra hop is inside Render.
+In Render's logs, find the `request` line that has `/login` as its `uri`. Its `ip` must be **your own public IP**.
+Anything else means the count is wrong:
+
+- `203.0.113.9`: one hop too many. The app trusts what the client sent, so anyone can dodge the per-IP limits.
+- A Cloudflare address ([their ranges](https://www.cloudflare.com/ips/)): one hop too few. Nothing warns about this one, because the address is public.
+- A private address (such as `10.…`), with the warning `client IP from X-Forwarded-For is not a public address; check -proxy-hops` (logged once after each start): two or more too few, because Render added hops inside its network.
+- A private address without that warning: the app didn't use the header. The count is `0`, or two or more too many.
+
+To fix it, change `RECIPEBOX_PROXY_HOPS` on the service's **Environment** page (saving redeploys) and repeat the check. Then put the value that works in `main.tf`, or the next apply undoes it.
+If no value up to `3`, the most the app takes, works, set `0`: every visitor then shares one limit, but nobody can forge an address.
