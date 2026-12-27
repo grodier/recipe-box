@@ -104,7 +104,7 @@ func (s *Server) logCookFormHandler(w http.ResponseWriter, r *http.Request) {
 
 	if r.PostForm.Get("shown_space") != page.Space.Key {
 		// Why: with the same TID, a second cook saved after going Back would
-		// be dropped as a retry.
+		// be asked about instead of saved.
 		form.TID = tid.New()
 		page.SpaceNotice = "Showing " + page.Space.Name + "'s recipes. Not saved yet."
 		s.render(w, r, http.StatusOK, "log_cook.html", page)
