@@ -81,7 +81,7 @@ func TestNormalizesPasswords(t *testing.T) {
 
 func TestVerifyOtherParams(t *testing.T) {
 	p := owaspMinimum
-	p.memory = 8 * 1024
+	p.memoryKiB = 8 * 1024
 	h, err := hashWith("pw", p)
 	if err != nil {
 		t.Fatal(err)

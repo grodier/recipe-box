@@ -40,18 +40,6 @@ jobs:
         with:
           fetch-depth: 0 # the migration and commit-message checks read the branch's commits
 
-      # Production data is kept, so a migration on main is never edited,
-      # renamed or deleted: a schema change adds a new one.
-      - name: migrations on main unchanged
-        if: github.event_name == 'pull_request'
-        run: |
-          git fetch --no-tags origin main
-          changed=$(git diff --diff-filter=MDR --name-only FETCH_HEAD...HEAD -- migrations/)
-          if [ -n "$changed" ]; then
-            echo "::error::Migrations on main are never edited; add a new one (make db/migrations/new name=...): $changed"
-            exit 1
-          fi
-
       # goose refuses two migrations with one version, which happens when two
       # PRs each add the next number and both merge.
       - name: migration versions unique

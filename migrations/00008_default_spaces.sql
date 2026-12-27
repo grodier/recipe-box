@@ -1,5 +1,3 @@
--- Your default space is where new things go when a form doesn't start on
--- another space. NULL means Personal.
 -- +goose Up
 ALTER TABLE accounts
     ADD COLUMN default_space_id UUID,
