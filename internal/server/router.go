@@ -60,5 +60,7 @@ func (s *Server) Handler() http.Handler {
 		})
 	})
 	r.With(s.authenticate).NotFound(s.notFound)
+	// Why: an address only a form posts to, like /logout, isn't a page to open.
+	r.With(s.authenticate).MethodNotAllowed(s.notFound)
 	return r
 }

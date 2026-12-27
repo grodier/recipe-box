@@ -186,6 +186,18 @@ const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Pag
     open: (page) => page.goto("/calendar?day=2025-07-01&view=week"),
   },
   { name: "calendar-empty-day", status: 200, loggedIn: true, open: (page) => page.goto("/calendar?day=2026-12-16") },
+  {
+    name: "unreadable-form",
+    status: 400,
+    loggedIn: true,
+    open: async (page) => {
+      await page.goto("/recipes/new");
+      await page.locator("input[name=tid]").evaluate((tid) => tid.setAttribute("value", "x"));
+      await page.getByRole("button", { name: "Save" }).click({ noWaitAfter: true });
+      await page.waitForURL("**/recipes/new");
+      await page.getByRole("heading", { name: "That form couldn't be read" }).waitFor();
+    },
+  },
   { name: "not-found", status: 404, loggedIn: true, open: (page) => page.goto("/no-such-page") },
   { name: "discover", status: 200, loggedIn: true, open: (page) => page.goto("/discover") },
 ];

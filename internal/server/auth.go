@@ -66,14 +66,6 @@ func parseForm(w http.ResponseWriter, r *http.Request) error {
 	return r.ParseForm()
 }
 
-func formError(w http.ResponseWriter, err error) {
-	if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
-		http.Error(w, "That form was too large.", http.StatusRequestEntityTooLarge)
-		return
-	}
-	http.Error(w, "That form couldn't be read.", http.StatusBadRequest)
-}
-
 func (s *Server) logIn(r *http.Request, accountID string) error {
 	if err := s.sessions.RenewToken(r.Context()); err != nil {
 		return err
@@ -102,7 +94,7 @@ func (s *Server) signupHandler(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) signupFormHandler(w http.ResponseWriter, r *http.Request) {
 	if err := parseForm(w, r); err != nil {
-		formError(w, err)
+		s.formError(w, r, err)
 		return
 	}
 	form := signupForm{
@@ -161,7 +153,7 @@ func (s *Server) loginHandler(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) loginFormHandler(w http.ResponseWriter, r *http.Request) {
 	if err := parseForm(w, r); err != nil {
-		formError(w, err)
+		s.formError(w, r, err)
 		return
 	}
 	form := loginForm{

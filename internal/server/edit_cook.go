@@ -28,7 +28,7 @@ func (s *Server) editCookHandler(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) editCookFormHandler(w http.ResponseWriter, r *http.Request) {
 	if err := parseForm(w, r); err != nil {
-		formError(w, err)
+		s.formError(w, r, err)
 		return
 	}
 	var page editCookPage
@@ -40,7 +40,7 @@ func (s *Server) editCookFormHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	note, err := sentNote(r)
 	if err != nil {
-		http.Error(w, "That form couldn't be read.", http.StatusBadRequest)
+		s.unreadableForm(w, r)
 		return
 	}
 	page.Form = editCookForm{noteForm: note, Date: r.PostForm.Get("date"), OpenedDate: r.PostForm.Get("opened_date")}

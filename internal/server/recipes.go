@@ -164,12 +164,12 @@ func (s *Server) addRecipeHandler(w http.ResponseWriter, r *http.Request) {
 func (s *Server) addRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
 	page := addRecipePage{appPage: s.newAppPage(r, formUnder(navRecipes))}
 	if err := parseForm(w, r); err != nil {
-		formError(w, err)
+		s.formError(w, r, err)
 		return
 	}
 	id, err := tid.Parse(r.PostForm.Get("tid"))
 	if err != nil {
-		http.Error(w, "That form couldn't be read.", http.StatusBadRequest)
+		s.unreadableForm(w, r)
 		return
 	}
 	page.Spaces, err = s.spaces.List(r.Context(), page.Account.ID)
@@ -179,7 +179,7 @@ func (s *Server) addRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	page.Space, err = findSpace(page.Spaces, r.PostForm.Get("space"))
 	if err != nil {
-		http.Error(w, "That form couldn't be read.", http.StatusBadRequest)
+		s.unreadableForm(w, r)
 		return
 	}
 	page.From, err = s.findFromPage(r.Context(), r.PostForm.Get("from"), page.Spaces)
