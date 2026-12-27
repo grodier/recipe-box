@@ -46,6 +46,8 @@ check/git:
 	test -z "$$dups" || { echo "Migration version used twice: $$dups (the later one takes the next free number)"; exit 1; }
 	@git rev-parse -q --verify origin/main >/dev/null || git fetch -q --no-tags origin main:refs/remotes/origin/main 2>/dev/null || true
 	@if ! git merge-base origin/main HEAD >/dev/null 2>&1; then echo "note: no merge base with origin/main, so the migrations-on-main and commit-message checks are skipped"; exit 0; fi; \
+	edited=$$(git diff --diff-filter=MDR --name-only origin/main...HEAD -- migrations/); \
+	test -z "$$edited" || { echo "Migrations on main are never edited; add a new one: $$edited"; exit 1; }; \
 	if git log --format=%B origin/main..HEAD | grep -nE 'claude\.ai/code/session_|^Claude-Session:'; then \
 		echo "Commit messages link a Claude session; this repository is public. Reword them, e.g.:"; \
 		echo "  git rebase origin/main --exec 'git log -1 --format=%B | grep -v \"^Claude-Session:\" | git commit --amend -q -F -'"; \
