@@ -3,7 +3,7 @@
   <div class="notes">
     <ul>
       {{- if not .Reactions.Yours.Note}}
-      <li><a class="notes__add" href="/spaces/{{.Space.Key}}/cooks/{{.Cook.TID}}/note{{with .From.Path}}?from={{.}}{{end}}">Add a note</a></li>
+      <li><a class="add-link" href="/spaces/{{.Space.Key}}/cooks/{{.Cook.TID}}/note{{with .From.Path}}?from={{.}}{{end}}">{{template "icon-plus"}}Add a note</a></li>
       {{- end}}
       {{- range $notes.First}}
       <li>

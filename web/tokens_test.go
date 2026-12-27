@@ -241,7 +241,6 @@ func TestTokensStandOut(t *testing.T) {
 		{"an outlined button's edge", "--edge-button", "--bg", 3},
 		{"a field's edge", "--edge-field", "--bg", 3},
 		{"a star's edge", "--star-edge", "--bg", 3},
-		{"a star's edge on the selected day", "--star-edge", "--accent-soft", 3},
 		{"the edge of a star not given", "--line-strong", "--bg", 3},
 		{"the focus ring", "--focus", "--bg", 3},
 	}

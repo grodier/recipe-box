@@ -138,7 +138,7 @@
         <p class="week-day__none">Nothing logged.</p>
         {{- end}}
         {{- if not .Future}}
-        <a class="week-day__log" href="/cooks/new?date={{.Date.Format "2006-01-02"}}&amp;from={{$.Address}}"
+        <a class="add-link week-day__log" href="/cooks/new?date={{.Date.Format "2006-01-02"}}&amp;from={{$.Address}}"
           aria-label="Log {{if .Cooks}}another{{else}}a{{end}} cook on {{.Date.Format "Monday 2 January"}}">{{template "icon-plus"}}Log{{if .Cooks}} another cook{{end}}</a>
         {{- end}}
       </li>
@@ -166,7 +166,7 @@
     <li class="rows__item rows__none">{{if .Future}}You can log this day once it's cooked.{{else}}Nothing logged.{{end}}</li>
     {{- end}}
     {{- if not .Future}}
-    <li><a class="rows__new" href="/cooks/new?date={{.Date.Format "2006-01-02"}}&amp;from={{$.Address}}">{{template "icon-plus"}}Log a cook on this day</a></li>
+    <li><a class="add-link" href="/cooks/new?date={{.Date.Format "2006-01-02"}}&amp;from={{$.Address}}">{{template "icon-plus"}}Log a cook on this day</a></li>
     {{- end}}
   </ul>
   {{- end}}

@@ -91,7 +91,7 @@ a:hover :is(.rows__name, .calendar-cook__title, .list__title, .year__name) {
   text-decoration-thickness: 1px;
 }
 
-:is(.rows__new, .notes__add, .week-day__log):hover {
+.add-link:hover {
   text-decoration: underline;
 }
 
@@ -542,7 +542,7 @@ fieldset.field {
 .rate__star {
   border-radius: var(--radius-round);
   color: var(--bg);
-  font-size: var(--text-2xl);
+  font-size: min(var(--text-2xl), 14vw); /* So five fit at the largest text sizes. */
   line-height: 1;
   -webkit-text-stroke: 1.5px var(--line-strong);
 }
@@ -934,8 +934,7 @@ fieldset.field {
     right: var(--space-s);
     bottom: -1px;
     left: var(--space-s);
-    height: 4px;
-    border-radius: 2px 2px 0 0;
+    height: 2px;
     background: var(--accent);
   }
 }
@@ -979,7 +978,7 @@ fieldset.field {
   text-decoration: none;
 }
 
-:is(.rows a:not(.rows__new), .list__link)::after {
+:is(.rows a:not(.add-link), .list__link)::after {
   content: "";
   flex: none;
   width: 0.5rem;
@@ -1054,12 +1053,22 @@ fieldset.field {
   max-width: 40%;
 }
 
-.rows a.rows__new {
+/* baseline, so the week's rows line up by the word Log and not the icon. */
+a.add-link {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-content: center;
+  align-items: baseline;
+  gap: var(--space-xs);
+  min-height: 3rem;
   color: var(--accent);
+  font-weight: 500;
+  text-decoration: none;
 }
 
-:is(.rows__new, .week-day__cooks + .week-day__log) .icon {
-  margin-left: -0.25rem; /* Lines the plus up with the names above. */
+.add-link .icon {
+  align-self: center;
+  margin-left: -0.25rem; /* Lines the plus up with the words above. */
 }
 
 .rows__none {
@@ -1223,7 +1232,7 @@ fieldset.field {
   margin-bottom: 0.125rem;
   color: var(--text);
   font-family: var(--font-read);
-  font-size: var(--text-title);
+  font-size: var(--text-md);
   font-weight: 500;
   line-height: 1.25;
 }
@@ -1238,7 +1247,8 @@ fieldset.field {
 
 @media (min-width: 64rem) {
   .page--recipes {
-    --measure: 64rem;
+    --measure: 66rem;
+    --gutter: var(--space-2xl);
   }
 
   .page--recipes .list {
@@ -1281,7 +1291,7 @@ details:not([open]) > summary .when-open {
 }
 
 .rate__star {
-  width: var(--tap);
+  min-width: var(--tap);
   height: var(--tap);
   padding: 0;
   border: 0;
@@ -1326,7 +1336,7 @@ details:not([open]) > summary .when-open {
 .notes__text {
   margin: 0 0 0.375rem;
   font-family: var(--font-read);
-  font-size: 1.1875rem;
+  font-size: var(--text-md);
   font-weight: 450;
   line-height: 1.45;
   overflow-wrap: anywhere;
@@ -1338,28 +1348,6 @@ details:not([open]) > summary .when-open {
   color: var(--muted);
   font-size: var(--text-sm);
   overflow-wrap: anywhere;
-}
-
-.notes__add {
-  display: flex;
-  align-items: center;
-  gap: var(--space-m);
-  min-height: var(--tap);
-  color: var(--accent);
-  font-weight: 500;
-  text-decoration: none;
-}
-
-.notes__add::before {
-  content: "+";
-  content: "+" / "";
-  display: grid;
-  place-items: center;
-  box-sizing: border-box;
-  width: 2rem;
-  height: 2rem;
-  border: var(--edge-field);
-  border-radius: 50%;
 }
 
 /* Browsers that can't lay out details as a column leave the summary on top. */
@@ -1447,7 +1435,7 @@ details:not([open]) > summary .when-open {
   padding: 0 6px;
   border-radius: var(--radius);
   font-family: var(--font-read);
-  font-size: 1.1875rem;
+  font-size: var(--text-md);
 }
 
 .year__count {
@@ -1634,28 +1622,13 @@ details:not([open]) > summary .when-open {
   font-size: var(--text-sm);
 }
 
-/* baseline, so the row lines up by the word Log and not the icon. */
 .week-day__log {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-content: center;
-  align-items: baseline;
-  gap: var(--space-xs);
-  min-height: var(--tap);
-  color: var(--accent);
   font-size: var(--text-sm);
-  font-weight: 500;
-  text-decoration: none;
 }
 
 .week-day__cooks + .week-day__log {
   grid-column: 2 / -1;
-  min-height: 3rem;
   border-top: var(--hairline);
-}
-
-.week-day__log .icon {
-  align-self: center;
 }
 
 @media (max-width: 15rem) {
