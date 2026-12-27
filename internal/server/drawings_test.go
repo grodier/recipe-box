@@ -8,10 +8,11 @@ import (
 func TestDrawingsAreHiddenFromScreenReaders(t *testing.T) {
 	loggedOut := newBrowser(t, "")
 	for name, p := range map[string]page{
-		"Log in":      loggedOut.get("/login"),
-		"Sign up":     loggedOut.get("/signup"),
-		"Invite only": loggedOut.post("/signup", url.Values{"name": {"Ada"}, "email": {newEmail(t)}, "password": {pw}}),
-		"Discover":    signedUp(t, "Ada").get("/discover"),
+		"Log in":         loggedOut.get("/login"),
+		"Sign up":        loggedOut.get("/signup"),
+		"Page not found": loggedOut.get("/no-such-page"),
+		"Invite only":    loggedOut.post("/signup", url.Values{"name": {"Ada"}, "email": {newEmail(t)}, "password": {pw}}),
+		"Discover":       signedUp(t, "Ada").get("/discover"),
 	} {
 		p.wantText(t, "<title>"+name+" - Recipe box</title>")
 		drawings := findAll(find(p.doc(t), tag("main")), tag("svg"))

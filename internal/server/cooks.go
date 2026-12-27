@@ -251,7 +251,7 @@ func (s *Server) ownCookPage(r *http.Request, from string) (cookPage, error) {
 func (s *Server) cookError(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, cook.ErrNotFound):
-		http.NotFound(w, r)
+		s.notFound(w, r)
 	case errors.Is(err, errNotYourCook):
 		http.Error(w, "You can only edit or delete a cook you logged.", http.StatusForbidden)
 	case errors.Is(err, cook.ErrNotYourReaction):

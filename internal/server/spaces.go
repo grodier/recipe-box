@@ -113,7 +113,7 @@ func (s *Server) loadSpace(key func(*http.Request) string) func(http.Handler) ht
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			sp, err := s.spaceByKey(r, key(r))
 			if errors.Is(err, space.ErrNotFound) {
-				http.NotFound(w, r)
+				s.notFound(w, r)
 				return
 			}
 			if err != nil {

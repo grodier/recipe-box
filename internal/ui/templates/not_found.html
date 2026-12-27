@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  {{template "head" "Page not found"}}
+</head>
+<body class="{{if .Account.ID}}page--app{{else}}page--narrow{{end}}">
+  {{if .Account.ID}}{{template "topbar" .}}{{end}}
+  <main>
+    {{template "drawing-empty-box"}}
+    <h1>Page not found</h1>
+    <p>The link may be wrong, or the page may have been deleted.</p>
+    <p class="actions">
+      {{- if .Account.ID}}<a class="btn btn--secondary" href="/recipes">Go to Recipes</a>
+      {{- else}}<a class="btn btn--secondary" href="/login">Log in</a>{{end -}}
+    </p>
+  </main>
+  {{if .Account.ID}}{{template "tabbar" .}}{{end}}
+</body>
+</html>

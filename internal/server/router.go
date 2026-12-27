@@ -59,5 +59,6 @@ func (s *Server) Handler() http.Handler {
 			r.Get("/settings", s.settingsHandler)
 		})
 	})
+	r.With(s.authenticate).NotFound(s.notFound)
 	return r
 }
