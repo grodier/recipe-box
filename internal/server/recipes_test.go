@@ -330,9 +330,11 @@ func TestSavingTheSameFormTwiceMakesOneRecipe(t *testing.T) {
 func TestReusingASavedRecipesFormForADifferentRecipeAsksBeforeSaving(t *testing.T) {
 	b := signedUp(t, "George")
 	for name, change := range map[string]url.Values{
-		"title":   {"title": {"Miso noodles"}},
-		"link":    {"link": {"example.com/other"}},
-		"no link": {"link": {""}},
+		"title":       {"title": {"Miso noodles"}},
+		"link":        {"link": {"example.com/other"}},
+		"no link":     {"link": {""}},
+		"image":       {"image": {"https://example.com/dal.jpg"}},
+		"description": {"description": {"Smoky and quick."}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			first := with(b.openAddRecipe(t, "/recipes").filled(t), url.Values{"title": {"Dal"}, "link": {"example.com/dal"}})
@@ -368,10 +370,7 @@ func (s someoneElsesTID) Get(_ context.Context, spaceID string, id tid.TID) (rec
 }
 
 func TestSavingWithATIDSomeoneElseUsedAsksToSaveAgain(t *testing.T) {
-	email := newEmail(t)
-	b := newBrowserWith(t, Config{Env: "development", SignupEmails: email},
-		browserOptions{recipes: func(s RecipeStore) RecipeStore { return someoneElsesTID{s} }})
-	b.post("/signup", url.Values{"name": {"George"}, "email": {email}, "password": {pw}})
+	b := signedUpWith(t, browserOptions{recipes: func(s RecipeStore) RecipeStore { return someoneElsesTID{s} }})
 	values := with(b.openAddRecipe(t, "/recipes").filled(t), url.Values{"title": {"Dal"}, "link": {"example.com/dal"}})
 	b.post("/recipes/new", values).wantSaveAgain(t, values, "That didn't save. Please save again.")
 }

@@ -1,5 +1,4 @@
-// Package recipe holds what the stores and the server share about recipes: a
-// title and an optional link to where the dish came from, in one space.
+// Package recipe holds what the stores and the server share about recipes.
 package recipe
 
 import (
@@ -12,19 +11,19 @@ import (
 	"github.com/grodier/recipe-box/internal/tid"
 )
 
-// A Recipe is identified by its space and TID. It holds a link, never a copy
-// of the recipe.
 type Recipe struct {
 	SpaceID    string
 	TID        tid.TID
 	AuthorID   string
 	AuthorName string
 	Title      string
-	// Link is "" for a recipe without one.
-	Link       string
-	CreatedAt  time.Time
-	CookCount  int
-	LastCooked time.Time
+	// Link, Image and Description can be "". Image is a web address.
+	Link        string
+	Image       string
+	Description string
+	CreatedAt   time.Time
+	CookCount   int
+	LastCooked  time.Time
 	// StarTotal is a sum, not an average, so ratings of one dish in several
 	// spaces can be averaged together.
 	StarTotal   int

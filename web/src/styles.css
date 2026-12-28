@@ -199,6 +199,12 @@ input[type="checkbox"]:checked {
   overflow-wrap: anywhere;
 }
 
+.description {
+  font-family: var(--font-read);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
 .byline time {
   white-space: nowrap;
 }
@@ -240,6 +246,7 @@ input[type="checkbox"]:checked {
 }
 
 .parts > section {
+  display: flow-root;
   margin-top: var(--space-2xl);
 }
 
@@ -481,6 +488,19 @@ fieldset.field {
 .field > legend {
   margin-bottom: var(--space-s);
   padding: 0;
+}
+
+.field__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-s) var(--space-m);
+}
+
+.field__row > input {
+  flex: 1 1 12rem;
+  width: auto;
+  min-width: 0;
 }
 
 .day-in-words {
@@ -1145,13 +1165,36 @@ a.add-link {
   object-fit: cover;
 }
 
-.photo--thumb {
+.photo-tile {
+  flex: none;
   width: 4.5rem;
   height: 4.5rem;
+  border-radius: var(--radius-small);
+  background: var(--pot) center / 50% no-repeat var(--no-photo);
 }
 
-.photo--none {
-  background: var(--pot) center / 50% no-repeat var(--no-photo);
+.photo-tile > .photo {
+  width: 100%;
+  height: 100%;
+}
+
+.photo--lead {
+  width: 100%;
+  margin: var(--space-xs) 0 1.25rem;
+  aspect-ratio: 3 / 2;
+}
+
+@media (min-width: 40rem) {
+  .photo--lead {
+    float: right;
+    width: 17rem;
+    margin: 0 0 var(--space-xl) var(--space-2xl);
+    aspect-ratio: 1;
+  }
+
+  .photo--lead ~ .section-label {
+    clear: both;
+  }
 }
 
 .switch {
@@ -1207,7 +1250,7 @@ a.add-link {
     grid-template-columns: minmax(0, 1fr) auto;
   }
 
-  .list__link > .photo {
+  .list__link > .photo-tile {
     grid-column: 1 / -1;
   }
 }

@@ -58,6 +58,20 @@ const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Pag
     open: (page) => submit(page, "/recipes/new", { title: "", link: "Grandma's dal" }),
   },
   {
+    name: "add-recipe-unreadable-page",
+    status: 422,
+    loggedIn: true,
+    open: async (page) => {
+      await page.goto("/recipes/new");
+      await page.getByLabel(/^Link/).fill("https://recipes.invalid/dal");
+      await Promise.all([
+        page.waitForResponse((r) => r.request().method() === "POST"),
+        page.getByRole("button", { name: "Fetch details" }).click(),
+      ]);
+      await page.waitForLoadState("load");
+    },
+  },
+  {
     name: "recipe",
     status: 200,
     loggedIn: true,
@@ -263,6 +277,15 @@ try {
       viewport: { width, height: HEIGHT },
       colorScheme: "light",
     });
+    await context.route("https://img.example.com/*", (route) =>
+      route.fulfill({
+        contentType: "image/svg+xml",
+        body: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+  <rect width="400" height="300" fill="#c8553d"/><circle cx="200" cy="150" r="110" fill="#f2d0a4"/>
+  <circle cx="167" cy="182" r="20" fill="#588b8b"/><circle cx="182" cy="125" r="33" fill="#588b8b"/>
+  <circle cx="247" cy="167" r="33" fill="#588b8b"/></svg>`,
+      }),
+    );
     const page = await context.newPage();
     for (const p of PAGES.filter((p) => !p.loggedIn)) await capture(page, p, width);
     await logInSample(page);
@@ -316,11 +339,11 @@ function signUp(page: Page, email: string) {
 async function submit(page: Page, path: string, fields: Record<string, string>) {
   await page.goto(path);
   for (const [name, value] of Object.entries(fields)) {
-    await page.locator(`input[name="${name}"]`).fill(value);
+    await page.locator(`[name="${name}"]`).fill(value);
   }
   await Promise.all([
     page.waitForResponse((r) => r.request().method() === "POST"),
-    page.locator("form button[type=submit]").click(),
+    page.locator("form button[type=submit]").last().click(),
   ]);
   await page.waitForLoadState("load");
 }
@@ -341,14 +364,19 @@ async function logInSample(page: Page) {
 // Why: an earlier width or run may have saved them. Saving all four again
 // when one is missing keeps them the newest on Recipes.
 async function saveSampleRecipes(page: Page) {
-  const oldestFirst = [
-    { title: "Grandma's dal", link: "" },
+  const oldestFirst: Record<string, string>[] = [
+    { title: "Grandma's dal" },
     {
       title: "Sheet-pan gnocchi with peppers and a very long title that wraps",
       link: "https://smittenkitchen.com/gnocchi",
     },
     { title: "Miso butter noodles", link: "https://www.instagram.com/p/miso-noodles" },
-    { title: "Chicken thighs with lemon", link: "https://www.bonappetit.com/recipe/lemon-chicken" },
+    {
+      title: "Chicken thighs with lemon",
+      link: "https://www.bonappetit.com/recipe/lemon-chicken",
+      image: "https://img.example.com/chicken.svg",
+      description: "Crisp-skinned thighs, roasted over lemon slices that turn into the sauce.",
+    },
   ];
   await page.goto("/recipes?space=self");
   const saved = await Promise.all(oldestFirst.map((r) => page.getByRole("link", { name: r.title }).count()));

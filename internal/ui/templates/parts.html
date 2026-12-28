@@ -98,6 +98,13 @@
     </section>
 
     <section>
+      <h2>Lead photo</h2>
+      <p class="hint">Opens a recipe's page, above its title. On a computer it sits at the right.</p>
+      <img class="photo photo--lead" src="{{index .Photos 0}}" alt="" />
+      <h3>Chicken thighs with lemon</h3>
+    </section>
+
+    <section>
       <h2>Messages</h2>
       <div class="stack">
         <p class="alert alert--error" role="alert">That email and password don't match.</p>
@@ -109,10 +116,7 @@
     <section>
       <h2>Form fields</h2>
       <form class="form" novalidate>
-        <div class="field">
-          <label for="p-title">Title</label>
-          <input id="p-title" type="text" value="Chicken thighs with lemon" />
-        </div>
+        {{template "recipe-fields" .CookForm}}
         <p class="field"><span class="field__name">Recipe</span> Fixed, as on Log a cook from a recipe's page</p>
         {{template "date-field" .CookForm}}
         <div class="field">
@@ -194,7 +198,7 @@
       <p class="hint">The whole row is the link. A recipe with no photo has a faint pot in its place. When Recipes shows more than one space, each row names its spaces. On a computer, Recipes runs its list in two columns.</p>
       <ul class="list">
         <li><a class="list__link" href="/dev/parts">
-          <img class="photo photo--thumb" src="{{index .Photos 0}}" alt="" />
+          <span class="photo-tile"><img class="photo" src="{{index .Photos 0}}" alt="" /></span>
           <span class="list__text">
             <span class="list__title">Chicken thighs with lemon</span>
             <span class="list__cooks">cooked 3 times · last 12 March</span>
@@ -203,7 +207,7 @@
           </span>
         </a></li>
         <li><a class="list__link" href="/dev/parts">
-          <img class="photo photo--thumb" src="{{index .Photos 1}}" alt="" />
+          <span class="photo-tile"><img class="photo" src="{{index .Photos 1}}" alt="" /></span>
           <span class="list__text">
             <span class="list__title">Miso butter noodles</span>
             <span class="list__cooks">cooked once · 2 March</span>
@@ -212,7 +216,7 @@
           </span>
         </a></li>
         <li><a class="list__link" href="/dev/parts">
-          <img class="photo photo--thumb" src="{{index .Photos 2}}" alt="" />
+          <span class="photo-tile"><img class="photo" src="{{index .Photos 2}}" alt="" /></span>
           <span class="list__text">
             <span class="list__title">Sheet-pan gnocchi with peppers and a very long title that wraps</span>
             <span class="list__cooks">cooked twice · last 24 February</span>
@@ -221,7 +225,7 @@
           </span>
         </a></li>
         <li><a class="list__link" href="/dev/parts">
-          <span class="photo photo--thumb photo--none"></span>
+          <span class="photo-tile"></span>
           <span class="list__text">
             <span class="list__title">Crispy tofu tacos</span>
             <span class="list__cooks">not cooked yet</span>

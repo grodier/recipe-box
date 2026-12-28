@@ -28,6 +28,7 @@ type recipeRow struct {
 	Path, Title, Site, SpaceNames string
 	CookCountText, LastCookedText string
 	AverageStars                  string
+	Image                         string
 }
 
 func (s *Server) recipesHandler(w http.ResponseWriter, r *http.Request) {
@@ -108,7 +109,7 @@ func recipeRows(recipes []recipe.Recipe, spaces []space.Space, today time.Time) 
 				open = rec
 			}
 		}
-		rows[i] = recipeRow{Path: recipePath(spaces[place[open.SpaceID]].Key, open.TID), Title: open.Title, Site: site(open.Link)}
+		rows[i] = recipeRow{Path: recipePath(spaces[place[open.SpaceID]].Key, open.TID), Title: open.Title, Site: site(open.Link), Image: open.Image}
 		rows[i].CookCountText, rows[i].LastCookedText = cookedText(cookCount, shownDate(lastCooked, today))
 		rows[i].AverageStars = formatAverage(starTotal, ratingCount)
 		if len(spaces) > 1 {
@@ -131,8 +132,8 @@ func cookedText(count int, lastCooked string) (countText, lastText string) {
 }
 
 type recipeForm struct {
-	TID         tid.TID
-	Title, Link string
+	TID tid.TID
+	recipeFields
 	validator.Validator
 }
 
@@ -187,21 +188,22 @@ func (s *Server) addRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	form := recipeForm{
-		TID:   id,
-		Title: strings.TrimSpace(r.PostForm.Get("title")),
-		Link:  strings.TrimSpace(r.PostForm.Get("link")),
+	form := recipeForm{TID: id, recipeFields: sentRecipeFields(r)}
+	if r.PostForm.Has("fetch") {
+		s.fetchDetails(r.Context(), &form.Validator, &form.recipeFields)
+		page.Form = form
+		s.render(w, r, formStatus(form.Validator), "add_recipe.html", page)
+		return
 	}
-	link := checkRecipe(&form.Validator, form.Title, form.Link)
+	rec := checkRecipe(&form.Validator, form.recipeFields)
 	if !form.Valid() {
 		page.Form = form
 		s.render(w, r, http.StatusUnprocessableEntity, "add_recipe.html", page)
 		return
 	}
 
-	err = s.recipes.Create(r.Context(), recipe.Recipe{
-		SpaceID: page.Space.ID, TID: id, AuthorID: page.Account.ID, Title: form.Title, Link: link,
-	})
+	rec.SpaceID, rec.TID, rec.AuthorID = page.Space.ID, id, page.Account.ID
+	err = s.recipes.Create(r.Context(), rec)
 	if errors.Is(err, recipe.ErrDuplicateTID) {
 		saved, err := s.recipes.Get(r.Context(), page.Space.ID, id)
 		if err != nil {
@@ -212,7 +214,7 @@ func (s *Server) addRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
 		if saved.AuthorID == page.Account.ID {
 			// Why: a double tap or a retry sends the same form twice, but going
 			// Back can send another recipe with a TID already saved.
-			if saved.Title == form.Title && saved.Link == link {
+			if sameDetails(saved, rec) {
 				http.Redirect(w, r, recipePath(page.Space.Key, id), http.StatusSeeOther)
 				return
 			}
@@ -229,18 +231,6 @@ func (s *Server) addRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.Redirect(w, r, recipePath(page.Space.Key, id), http.StatusSeeOther)
-}
-
-func checkRecipe(v *validator.Validator, title, typedLink string) (link string) {
-	v.CheckField(validator.NotBlank(title), "title", "Give the recipe a title.")
-	v.CheckField(validator.MaxChars(title, 200), "title", "Make the title 200 characters or fewer.")
-	if typedLink == "" {
-		return ""
-	}
-	link, ok := recipe.ParseLink(typedLink)
-	v.CheckField(ok, "link", "That isn't a web address. Paste the link to the recipe.")
-	v.CheckField(validator.MaxChars(typedLink, 2000), "link", "That link is too long. Paste a link of 2,000 characters or fewer.")
-	return link
 }
 
 type recipePage struct {

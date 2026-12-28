@@ -45,7 +45,7 @@ func (p page) filled(t *testing.T) url.Values {
 	t.Helper()
 	values := url.Values{}
 	form := find(find(p.doc(t), tag("main")), tag("form"))
-	for _, n := range findAll(form, func(n *xhtml.Node) bool { return attr(n, "name") != "" }) {
+	for _, n := range findAll(form, func(n *xhtml.Node) bool { return attr(n, "name") != "" && n.Data != "button" }) {
 		name := attr(n, "name")
 		switch {
 		case (attr(n, "type") == "radio" || attr(n, "type") == "checkbox") && !has(n, "checked"):
@@ -458,10 +458,7 @@ func signedUpAt(t *testing.T, now string) *browser {
 	if err != nil {
 		t.Fatal(err)
 	}
-	email := newEmail(t)
-	b := newBrowserWith(t, Config{Env: "development", SignupEmails: email}, browserOptions{now: func() time.Time { return at }})
-	b.post("/signup", url.Values{"name": {"George"}, "email": {email}, "password": {pw}}).wantAt(t, "/recipes")
-	return b
+	return signedUpWith(t, browserOptions{now: func() time.Time { return at }})
 }
 
 func TestLogACookOpensOnTheDateAskedFor(t *testing.T) {
@@ -635,10 +632,10 @@ func TestLogACookFocusesOnlyTheFirstFieldWithAnError(t *testing.T) {
 	b := signedUp(t, "George")
 	long := strings.Repeat("a", 2001)
 	wrong := with(b.openLogCook(t, "/recipes").filled(t), url.Values{
-		"title": {""}, "link": {"Grandma's dal"}, "date": {""}, "note": {long},
+		"title": {""}, "link": {"Grandma's dal"}, "image": {"Grandma's dal"}, "description": {long}, "date": {""}, "note": {long},
 	})
 	for _, fix := range []struct{ field, value string }{
-		{"title", "Dal"}, {"link", ""}, {"date", "2025-03-12"}, {"note", ""},
+		{"link", ""}, {"title", "Dal"}, {"image", ""}, {"description", ""}, {"date", "2025-03-12"}, {"note", ""},
 	} {
 		focused := findAll(b.post("/cooks/new", wrong).doc(t), func(n *xhtml.Node) bool { return has(n, "autofocus") })
 		if len(focused) != 1 || attr(focused[0], "name") != fix.field {
@@ -759,10 +756,7 @@ func (someoneElsesCook) Get(_ context.Context, spaceID string, id tid.TID) (cook
 }
 
 func TestSavingACookWithATIDSomeoneElseUsedAsksToSaveAgain(t *testing.T) {
-	email := newEmail(t)
-	b := newBrowserWith(t, Config{Env: "development", SignupEmails: email},
-		browserOptions{cooks: func(s CookStore) CookStore { return someoneElsesCook{s} }})
-	b.post("/signup", url.Values{"name": {"George"}, "email": {email}, "password": {pw}})
+	b := signedUpWith(t, browserOptions{cooks: func(s CookStore) CookStore { return someoneElsesCook{s} }})
 	values := with(b.openLogCook(t, "/recipes").filled(t), url.Values{"title": {"Dal"}})
 
 	b.post("/cooks/new", values).wantSaveAgain(t, values, "That didn't save. Please save again.")
