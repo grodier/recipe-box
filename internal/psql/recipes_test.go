@@ -3,6 +3,7 @@ package psql
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"slices"
 	"strings"
 	"testing"
@@ -13,8 +14,10 @@ import (
 	"github.com/grodier/recipe-box/internal/recipe"
 	"github.com/grodier/recipe-box/internal/space"
 	"github.com/grodier/recipe-box/internal/tid"
+	"github.com/grodier/recipe-box/migrations"
 	"github.com/lib/pq"
 	"github.com/lib/pq/pqerror"
+	"github.com/pressly/goose/v3"
 )
 
 func newMember(t *testing.T, name string) (accountID string, personal space.Space) {
@@ -92,7 +95,7 @@ func TestRecipeStoreRefusesASecondRecipeWithTheSameTIDInASpace(t *testing.T) {
 		t.Errorf("the second save changed the title to %q, want %q kept", got.Title, first.Title)
 	}
 
-	_, err := db.Exec(`INSERT INTO recipes (space_id, tid, author_id, title) VALUES ($1, $2, $3, 'Copy')`,
+	_, err := db.Exec(`INSERT INTO recipes (space_id, tid, author_id) VALUES ($1, $2, $3)`,
 		samSpace.ID, first.TID, sam)
 	if e := pq.As(err, pqerror.UniqueViolation); e == nil || e.Constraint != "one_recipe_per_tid_in_a_space" {
 		t.Errorf("a raw insert with a TID already in the space got %v, want a unique violation of one_recipe_per_tid_in_a_space", err)
@@ -109,44 +112,223 @@ func TestRecipeRules(t *testing.T) {
 	db := psqltest.NewDB(t)
 	sam, samSpace := newMember(t, "Sam")
 	alex, _ := newMember(t, "Alex")
-	insert := func(author, tid, title string, link any) error {
-		_, err := db.Exec(`INSERT INTO recipes (space_id, tid, author_id, title, link) VALUES ($1, $2, $3, $4, $5)`,
-			samSpace.ID, tid, author, title, link)
+	insert := func(author, tid string) error {
+		_, err := db.Exec(`INSERT INTO recipes (space_id, tid, author_id) VALUES ($1, $2, $3)`, samSpace.ID, tid, author)
 		return err
 	}
+	wantRefused(t, insert(alex, string(tid.New())), pqerror.ForeignKeyViolation, "author_is_a_member",
+		"only a member adds recipes to a space")
+	wantRefused(t, insert(sam, "not-a-tid-at1"), pqerror.CheckViolation, "recipes_tid_check",
+		"a recipe's address needs a real TID")
+}
 
-	for name, tt := range map[string]struct {
-		err  error
-		code pqerror.Code
+func TestRecipeVersionRules(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	db := psqltest.NewDB(t)
+	sam, samSpace := newMember(t, "Sam")
+	alex, _ := newMember(t, "Alex")
+	dal := recipe.Recipe{SpaceID: samSpace.ID, TID: tid.New(), AuthorID: sam, Title: "Dal"}
+	soup := recipe.Recipe{SpaceID: samSpace.ID, TID: tid.New(), AuthorID: sam, Title: "Soup"}
+	for _, r := range []recipe.Recipe{dal, soup} {
+		if err := (&RecipeStore{DB: db}).Create(ctx, r); err != nil {
+			t.Fatal(err)
+		}
+	}
+	type version struct {
+		tid, author, title       string
+		replaces                 any
+		link, image, description any
+	}
+	save := func(change func(*version)) error {
+		v := version{tid: string(tid.New()), author: sam, title: "Smoky dal", replaces: dal.TID}
+		change(&v)
+		_, err := db.Exec(`
+			INSERT INTO recipe_versions (space_id, tid, author_id, recipe_tid, replaces_tid, title, link, image, description)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+			samSpace.ID, v.tid, v.author, dal.TID, v.replaces, v.title, v.link, v.image, v.description)
+		return err
+	}
+	tooLong := "https://example.com/" + strings.Repeat("a", 1989)
+
+	for _, tt := range []struct {
+		name       string
+		change     func(*version)
+		code       pqerror.Code
+		constraint string
 	}{
-		"author not a member of the space": {insert(alex, string(tid.New()), "Dal", nil), pqerror.ForeignKeyViolation},
-		"blank title":                      {insert(sam, string(tid.New()), "  ", nil), pqerror.CheckViolation},
-		"title over 200 characters":        {insert(sam, string(tid.New()), strings.Repeat("a", 201), nil), pqerror.CheckViolation},
-		"link over 2,008 characters":       {insert(sam, string(tid.New()), "Dal", "https://example.com/"+strings.Repeat("a", 1989)), pqerror.CheckViolation},
-		"TID that isn't one":               {insert(sam, "not-a-tid-at1", "Dal", nil), pqerror.CheckViolation},
-		"javascript: link":                 {insert(sam, string(tid.New()), "Dal", "javascript:alert(1)"), pqerror.CheckViolation},
-		"ftp: link":                        {insert(sam, string(tid.New()), "Dal", "ftp://example.com/dal"), pqerror.CheckViolation},
+		{"a second first version", func(v *version) { v.replaces = nil }, pqerror.UniqueViolation, "one_version_replaces_each"},
+		{"replacing another recipe's version", func(v *version) { v.replaces = soup.TID }, pqerror.ForeignKeyViolation, "replaced_version_is_the_same_recipes"},
+		{"replacing itself", func(v *version) { v.replaces = v.tid }, pqerror.CheckViolation, "version_never_replaces_itself"},
+		{"author not a member of the space", func(v *version) { v.author = alex }, pqerror.ForeignKeyViolation, "version_author_is_a_member"},
+		{"TID already in the space", func(v *version) { v.tid = string(soup.TID) }, pqerror.UniqueViolation, "one_version_per_tid_in_a_space"},
+		{"TID that isn't one", func(v *version) { v.tid = "not-a-tid-at1" }, pqerror.CheckViolation, "recipe_versions_tid_check"},
+		{"blank title", func(v *version) { v.title = "  " }, pqerror.CheckViolation, "recipe_versions_title_check"},
+		{"title over 200 characters", func(v *version) { v.title = strings.Repeat("a", 201) }, pqerror.CheckViolation, "recipe_versions_title_check"},
+		{"link over 2,008 characters", func(v *version) { v.link = tooLong }, pqerror.CheckViolation, "recipe_versions_link_check"},
+		{"javascript: link", func(v *version) { v.link = "javascript:alert(1)" }, pqerror.CheckViolation, "recipe_versions_link_check"},
+		{"ftp: link", func(v *version) { v.link = "ftp://example.com/dal" }, pqerror.CheckViolation, "recipe_versions_link_check"},
+		{"image over 2,008 characters", func(v *version) { v.image = tooLong }, pqerror.CheckViolation, "recipe_versions_image_check"},
+		{"javascript: image", func(v *version) { v.image = "javascript:alert(1)" }, pqerror.CheckViolation, "recipe_versions_image_check"},
+		{"blank description", func(v *version) { v.description = "  " }, pqerror.CheckViolation, "recipe_versions_description_check"},
+		{"description over 1,000 characters", func(v *version) { v.description = strings.Repeat("a\r\n", 500) + "a" }, pqerror.CheckViolation, "recipe_versions_description_check"},
 	} {
-		if pq.As(tt.err, tt.code) == nil {
-			t.Errorf("%s: got %v, want %s", name, tt.err, tt.code.Name())
-		}
+		wantRefused(t, save(tt.change), tt.code, tt.constraint, tt.name)
 	}
 
-	for name, details := range map[string][2]any{
-		"javascript: image":                 {"javascript:alert(1)", nil},
-		"image over 2,008 characters":       {"https://example.com/" + strings.Repeat("a", 1989), nil},
-		"blank description":                 {nil, "  "},
-		"description over 1,000 characters": {nil, strings.Repeat("a\r\n", 500) + "a"},
-	} {
-		_, err := db.Exec(`INSERT INTO recipes (space_id, tid, author_id, title, image, description) VALUES ($1, $2, $3, 'Dal', $4, $5)`,
-			samSpace.ID, tid.New(), sam, details[0], details[1])
-		if pq.As(err, pqerror.CheckViolation) == nil {
-			t.Errorf("%s: got %v, want %s", name, err, pqerror.CheckViolation.Name())
-		}
+	if err := save(func(v *version) { v.link = "HTTPS://example.com/dal" }); err != nil {
+		t.Errorf("replacing the first version, with an upper-case HTTPS link: got %v, want it saved", err)
+	}
+	wantRefused(t, save(func(*version) {}), pqerror.UniqueViolation, "one_version_replaces_each",
+		"a second save can't replace the same version")
+}
+
+func TestARecipeAndItsFirstVersionSaveTogether(t *testing.T) {
+	t.Parallel()
+	db := psqltest.NewDB(t)
+	sam, samSpace := newMember(t, "Sam")
+	blank := recipe.Recipe{SpaceID: samSpace.ID, TID: tid.New(), AuthorID: sam, Title: " "}
+	wantRefused(t, (&RecipeStore{DB: db}).Create(context.Background(), blank), pqerror.CheckViolation,
+		"recipe_versions_title_check", "a version needs a title")
+	var left int
+	if err := db.QueryRow(`SELECT count(*) FROM recipes WHERE space_id = $1`, samSpace.ID).Scan(&left); err != nil || left != 0 {
+		t.Errorf("a version that failed to save left %d recipes behind, %v, want 0", left, err)
+	}
+}
+
+func TestARecipeShowsTheVersionNothingHasReplaced(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	db := psqltest.NewDB(t)
+	recipes, cooks := &RecipeStore{DB: db}, &CookStore{DB: db}
+	sam, samSpace := newMember(t, "Sam")
+	id := tid.New()
+	dal := recipe.Recipe{SpaceID: samSpace.ID, TID: id, AuthorID: sam, Title: "Dal", Link: "https://example.com/dal"}
+	logged := cook.Cook{SpaceID: samSpace.ID, TID: id, AuthorID: sam, RecipeTID: id, Date: december(17)}
+	stars := cook.Reaction{SpaceID: samSpace.ID, TID: id, AuthorID: sam, CookTID: id, Stars: 4}
+	if err := cooks.Create(ctx, logged, &dal, &stars); err != nil {
+		t.Fatal(err)
+	}
+	psqltest.EditRecipe(t, db, id, "jzzzzzzzzzzzz", "Smoky dal")
+	psqltest.EditRecipe(t, db, id, "2222222222222", "Smoky dal with lime")
+	if _, err := db.Exec(`UPDATE recipe_versions SET created_at = '2001-01-01' WHERE space_id = $1 AND tid = '2222222222222'`, samSpace.ID); err != nil {
+		t.Fatal(err)
 	}
 
-	if err := insert(sam, string(tid.New()), "Dal", "HTTPS://example.com/dal"); err != nil {
-		t.Errorf("a raw insert of an upper-case HTTPS link got %v, want it saved", err)
+	got, err := recipes.Get(ctx, samSpace.ID, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := recipe.Recipe{SpaceID: samSpace.ID, TID: id, AuthorID: sam, AuthorName: "Sam", Title: "Smoky dal with lime",
+		CreatedAt: got.CreatedAt, CookCount: 1, LastCooked: got.LastCooked, StarTotal: 4, RatingCount: 1}
+	if got != want {
+		t.Errorf("Get() = %+v, want %+v", got, want)
+	}
+	if list, err := recipes.List(ctx, []string{samSpace.ID}); err != nil || !slices.Equal(list, []recipe.Recipe{want}) {
+		t.Errorf("List() = %+v, %v, want only %+v", list, err, want)
+	}
+	first, err := recipes.GetFirstVersion(ctx, samSpace.ID, id)
+	if err != nil || first.Title != "Dal" || first.Link != "https://example.com/dal" {
+		t.Errorf("GetFirstVersion() = %+v, %v, want the dal as it was added", first, err)
+	}
+
+	forRecipe, err := cooks.ListForRecipe(ctx, samSpace.ID, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	forDays, err := cooks.ListForDays(ctx, []string{samSpace.ID}, december(1), december(31))
+	if err != nil {
+		t.Fatal(err)
+	}
+	one, err := cooks.Get(ctx, samSpace.ID, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, got := range map[string][]cook.Cook{"the recipe's cooks": forRecipe, "the calendar": forDays, "the cook": {one}} {
+		if len(got) != 1 || got[0].RecipeTitle != "Smoky dal with lime" {
+			t.Errorf("%s: %+v, want one cook of Smoky dal with lime", name, got)
+		}
+	}
+}
+
+func TestDeletingARecipeDeletesItsVersions(t *testing.T) {
+	t.Parallel()
+	db := psqltest.NewDB(t)
+	sam, samSpace := newMember(t, "Sam")
+	dal := recipe.Recipe{SpaceID: samSpace.ID, TID: tid.New(), AuthorID: sam, Title: "Dal"}
+	if err := (&RecipeStore{DB: db}).Create(context.Background(), dal); err != nil {
+		t.Fatal(err)
+	}
+	psqltest.EditRecipe(t, db, dal.TID, tid.New(), "Smoky dal")
+	if _, err := db.Exec(`DELETE FROM recipes WHERE space_id = $1 AND tid = $2`, samSpace.ID, dal.TID); err != nil {
+		t.Fatal(err)
+	}
+	var left int
+	if err := db.QueryRow(`SELECT count(*) FROM recipe_versions WHERE space_id = $1`, samSpace.ID).Scan(&left); err != nil || left != 0 {
+		t.Errorf("deleting the recipe left %d versions, %v, want 0", left, err)
+	}
+}
+
+func TestVersionsMigrationKeepsEachRecipesDetailsAsItsFirstVersion(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	db, err := OpenDB(ctx, psqltest.NewSchemaDSN(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.Close() })
+	provider, err := goose.NewProvider(goose.DialectPostgres, db, migrations.FS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := provider.UpTo(ctx, 12); err != nil {
+		t.Fatalf("migrate to before versions: %v", err)
+	}
+	var ada, spaceID string
+	if err := db.QueryRow(`INSERT INTO accounts (name) VALUES ('Ada') RETURNING id`).Scan(&ada); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.QueryRow(`INSERT INTO spaces (kind, owner_id) VALUES ('personal', $1) RETURNING id`, ada).Scan(&spaceID); err != nil {
+		t.Fatal(err)
+	}
+	added := time.Date(2026, time.March, 12, 18, 30, 0, 0, time.UTC)
+	chicken := recipe.Recipe{SpaceID: spaceID, TID: "3jzfcijpj2z2a", AuthorID: ada, AuthorName: "Ada", CreatedAt: added.Add(time.Hour),
+		Title: "Chicken", Link: "https://example.com/chicken", Image: "https://example.com/chicken.jpg", Description: "Crisp.\r\nSharp."}
+	dal := recipe.Recipe{SpaceID: spaceID, TID: "3jzfcijpj2z2b", AuthorID: ada, AuthorName: "Ada", CreatedAt: added, Title: "Dal"}
+	if _, err := db.Exec(`
+		WITH member AS (INSERT INTO space_members (space_id, space_kind, account_id) VALUES ($1, 'personal', $2))
+		INSERT INTO recipes (space_id, tid, author_id, title, link, image, description, created_at) VALUES
+			($1, '3jzfcijpj2z2a', $2, 'Chicken', 'https://example.com/chicken', 'https://example.com/chicken.jpg', E'Crisp.\r\nSharp.', $3),
+			($1, '3jzfcijpj2z2b', $2, 'Dal', NULL, NULL, NULL, $4)`,
+		spaceID, ada, chicken.CreatedAt, dal.CreatedAt); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := Migrate(ctx, db, migrations.FS, slog.New(slog.DiscardHandler)); err != nil {
+		t.Fatal(err)
+	}
+
+	store := &RecipeStore{DB: db}
+	got, err := store.List(ctx, []string{spaceID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := range got {
+		got[i].CreatedAt = got[i].CreatedAt.UTC()
+	}
+	if want := []recipe.Recipe{chicken, dal}; !slices.Equal(got, want) {
+		t.Errorf("List() after the migration = %+v\nwant %+v", got, want)
+	}
+	for _, want := range []recipe.Recipe{chicken, dal} {
+		var author string
+		var saved time.Time
+		if err := db.QueryRow(`SELECT author_id, created_at FROM recipe_versions
+			WHERE space_id = $1 AND tid = $2 AND recipe_tid = $2 AND replaces_tid IS NULL`, spaceID, want.TID).Scan(&author, &saved); err != nil {
+			t.Fatalf("%s's first version: %v", want.Title, err)
+		}
+		if author != ada || !saved.Equal(want.CreatedAt) {
+			t.Errorf("%s's first version is by %s at %v, want by Ada when the recipe was added, %v", want.Title, author, saved, want.CreatedAt)
+		}
 	}
 }
 

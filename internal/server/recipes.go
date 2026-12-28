@@ -205,13 +205,13 @@ func (s *Server) addRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
 	rec.SpaceID, rec.TID, rec.AuthorID = page.Space.ID, id, page.Account.ID
 	err = s.recipes.Create(r.Context(), rec)
 	if errors.Is(err, recipe.ErrDuplicateTID) {
-		saved, err := s.recipes.Get(r.Context(), page.Space.ID, id)
-		if err != nil {
+		saved, err := s.recipes.GetFirstVersion(r.Context(), page.Space.ID, id)
+		if err != nil && !errors.Is(err, recipe.ErrNotFound) {
 			s.serverError(w, r, err)
 			return
 		}
 		message := "That didn't save. Please save again."
-		if saved.AuthorID == page.Account.ID {
+		if err == nil && saved.AuthorID == page.Account.ID {
 			// Why: a double tap or a retry sends the same form twice, but going
 			// Back can send another recipe with a TID already saved.
 			if sameDetails(saved, rec) {

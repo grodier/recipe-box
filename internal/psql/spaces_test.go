@@ -67,6 +67,14 @@ func TestSpaceStoreListsPersonalThenSharedSpacesByName(t *testing.T) {
 	}
 }
 
+func wantRefused(t *testing.T, err error, code pqerror.Code, constraint, why string) {
+	t.Helper()
+	e := pq.As(err, code)
+	if e == nil || e.Constraint != constraint {
+		t.Errorf("got error %v, want %s from %s: %s", err, code.Name(), constraint, why)
+	}
+}
+
 func TestPersonalSpaceRules(t *testing.T) {
 	t.Parallel()
 	db := psqltest.NewDB(t)
@@ -96,14 +104,6 @@ func TestPersonalSpaceRules(t *testing.T) {
 	}
 	if err := addMember(personal, "personal", owner); err != nil {
 		t.Fatalf("owner as member of their personal space: %v", err)
-	}
-
-	wantRefused := func(t *testing.T, err error, code pqerror.Code, constraint, why string) {
-		t.Helper()
-		e := pq.As(err, code)
-		if e == nil || e.Constraint != constraint {
-			t.Errorf("got error %v, want %s from %s: %s", err, code.Name(), constraint, why)
-		}
 	}
 
 	t.Run("second personal space for an account", func(t *testing.T) {
