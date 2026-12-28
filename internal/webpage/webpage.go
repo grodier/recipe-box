@@ -26,7 +26,8 @@ type Details struct {
 }
 
 // Read follows link wherever it redirects, so client must be from
-// fetch.NewClient: even a site the app chose can redirect into its own network.
+// fetch.NewClient: even a site the app chose can redirect into the app's own
+// network.
 func Read(ctx context.Context, client *http.Client, link string) (Details, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, link, nil)
 	if err != nil {

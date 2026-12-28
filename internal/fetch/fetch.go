@@ -45,7 +45,7 @@ func refusePrivate(_, address string, _ syscall.RawConn) error {
 	return nil
 }
 
-// Why: 64:ff9b, 2001::/32 and 2002 addresses can wrap a private IPv4 address.
+// Why: 64:ff9b, 2001::/32 and 2002::/16 addresses can wrap a private IPv4 one.
 var rangesNetipMisses = []netip.Prefix{
 	netip.MustParsePrefix("0.0.0.0/8"),
 	netip.MustParsePrefix("100.64.0.0/10"),

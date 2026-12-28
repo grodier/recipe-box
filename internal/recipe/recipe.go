@@ -11,7 +11,6 @@ import (
 	"github.com/grodier/recipe-box/internal/tid"
 )
 
-// A Recipe is identified by its space and TID.
 type Recipe struct {
 	SpaceID    string
 	TID        tid.TID
