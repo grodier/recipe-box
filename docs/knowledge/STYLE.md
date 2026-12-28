@@ -28,12 +28,13 @@ Pen lines in ink, over one patch of pale green that sits a little off them. Scre
 - The recipe box is the logo. It's small in the top bar, and larger, with more detail, above the title on Log in, Sign up and invite-only. The browser tab's icon, `web/public/favicon.svg`, is a plain version on a green tile, because pen lines blur at 16px. `favicon.png` is the same picture, for browsers that skip SVG icons.
 - A card and spoon is on Discover, above "Coming soon".
 - The recipe box with no cards in it is above the title on an error page, like Page not found.
-- A recipe never has one, except a pot in the pale green tile on Recipes, until a photo fills the tile. The pot, `--pot`, is lines alone, in a faint grey-green. It's only decoration, so it needn't reach 3:1.
+- A recipe never has one, except a pot in the pale green tile on Recipes, until a photo fills the tile. Until there are cook photos, that's the picture from the recipe's link. The pot, `--pot`, is lines alone, in a faint grey-green. It's only decoration, so it needn't reach 3:1.
 
 ## Layout
 
 - Lists, notes and forms sit straight on the page, with nothing drawn around them. Their left edge lines up with the title.
 - On a computer, Recipes is wider than a page you read, and its list runs in two columns, down the first and then the second.
+- A recipe's photo opens its page, above the title: full width on a phone, and a square at the right on a computer.
 - Nothing tilts, except lines inside a drawing.
 - Nothing overlaps text or a tap target, except an open menu. It fades the page behind it, and a tap on the faded page closes it.
 

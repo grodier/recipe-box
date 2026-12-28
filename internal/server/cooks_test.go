@@ -45,7 +45,7 @@ func (p page) filled(t *testing.T) url.Values {
 	t.Helper()
 	values := url.Values{}
 	form := find(find(p.doc(t), tag("main")), tag("form"))
-	for _, n := range findAll(form, func(n *xhtml.Node) bool { return attr(n, "name") != "" }) {
+	for _, n := range findAll(form, func(n *xhtml.Node) bool { return attr(n, "name") != "" && n.Data != "button" }) {
 		name := attr(n, "name")
 		switch {
 		case (attr(n, "type") == "radio" || attr(n, "type") == "checkbox") && !has(n, "checked"):
@@ -638,7 +638,7 @@ func TestLogACookFocusesOnlyTheFirstFieldWithAnError(t *testing.T) {
 		"title": {""}, "link": {"Grandma's dal"}, "date": {""}, "note": {long},
 	})
 	for _, fix := range []struct{ field, value string }{
-		{"title", "Dal"}, {"link", ""}, {"date", "2025-03-12"}, {"note", ""},
+		{"link", ""}, {"title", "Dal"}, {"date", "2025-03-12"}, {"note", ""},
 	} {
 		focused := findAll(b.post("/cooks/new", wrong).doc(t), func(n *xhtml.Node) bool { return has(n, "autofocus") })
 		if len(focused) != 1 || attr(focused[0], "name") != fix.field {

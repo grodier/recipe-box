@@ -56,7 +56,15 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 		Spaces:       spaces,
 		SpaceMenu:    menu,
 		LinkError:    "That isn't a web address. Paste the link to the recipe.",
-		CookForm:     cookForm{Date: "2026-12-14", Stars: 4},
+		CookForm: cookForm{
+			recipeFields: recipeFields{
+				Title:       "Chicken thighs with lemon",
+				Link:        "https://www.bonappetit.com/recipe/lemon-chicken",
+				Image:       "https://img.example.com/chicken.svg",
+				Description: "Crisp-skinned thighs, roasted over lemon slices that turn into the sauce.",
+			},
+			Date: "2026-12-14", Stars: 4,
+		},
 		CookPage: cookPage{
 			appPage:   appPage{Account: sam},
 			Reactions: kitchenReactions,

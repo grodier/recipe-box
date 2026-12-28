@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
+  removeBrokenPhotos,
   closeMenuFromKeyboard,
   dayInWords,
   enableTouchActive,
@@ -113,6 +114,21 @@ test("submitOnChange submits the form when the marked menu changes", () => {
   expect(submit).not.toHaveBeenCalled();
   space.dispatchEvent(new Event("change"));
   expect(submit).toHaveBeenCalledOnce();
+});
+
+test("removeBrokenPhotos removes a photo that already failed or fails later, and no other", () => {
+  const root = document.createElement("div");
+  root.innerHTML =
+    '<img class="photo" src="/gone.jpg"><img class="photo" src="/late.jpg"><img class="photo" src="/dal.jpg">';
+  const [gone, late, dal] = root.querySelectorAll("img");
+  const loaded = (img: HTMLImageElement, complete: boolean, naturalWidth: number) =>
+    Object.defineProperties(img, { complete: { value: complete }, naturalWidth: { value: naturalWidth } });
+  loaded(gone, true, 0);
+  loaded(late, false, 0);
+  loaded(dal, true, 400);
+  removeBrokenPhotos(root);
+  late.dispatchEvent(new Event("error"));
+  expect([...root.children]).toEqual([dal]);
 });
 
 describe("the open space menu", () => {

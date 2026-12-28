@@ -1,5 +1,6 @@
 // Package recipe holds what the stores and the server share about recipes: a
-// title and an optional link to where the dish came from, in one space.
+// title and an optional link to where the dish came from, in one space, with
+// the image and description its page gave.
 package recipe
 
 import (
@@ -21,10 +22,14 @@ type Recipe struct {
 	AuthorName string
 	Title      string
 	// Link is "" for a recipe without one.
-	Link       string
-	CreatedAt  time.Time
-	CookCount  int
-	LastCooked time.Time
+	Link string
+	// Image is the address of a picture on the link's site, or "".
+	Image string
+	// Description is what the link's page says about the dish, or "".
+	Description string
+	CreatedAt   time.Time
+	CookCount   int
+	LastCooked  time.Time
 	// StarTotal is a sum, not an average, so ratings of one dish in several
 	// spaces can be averaged together.
 	StarTotal   int

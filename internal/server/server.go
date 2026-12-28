@@ -18,6 +18,7 @@ import (
 	"github.com/grodier/recipe-box/internal/cook"
 	"github.com/grodier/recipe-box/internal/ratelimit"
 	"github.com/grodier/recipe-box/internal/recipe"
+	"github.com/grodier/recipe-box/internal/recipepage"
 	"github.com/grodier/recipe-box/internal/space"
 	"github.com/grodier/recipe-box/internal/tid"
 	"github.com/grodier/recipe-box/internal/ui"
@@ -93,6 +94,7 @@ type Server struct {
 	static       *assets.Assets
 	templates    *template.Template
 	now          func() time.Time
+	readPage     func(ctx context.Context, link string) (recipepage.Details, error)
 
 	loginLimiter        *ratelimit.Limiter
 	loginFailureLimiter *ratelimit.Limiter
@@ -126,6 +128,7 @@ func New(cfg Config, logger *slog.Logger, sessions *scs.SessionManager, stores S
 		static:       static,
 		templates:    template.Must(template.New("").Funcs(funcs).ParseFS(ui.Templates, "templates/*.html")),
 		now:          time.Now,
+		readPage:     recipepage.NewReader().Read,
 
 		loginLimiter:        ratelimit.New(20, 10*time.Minute),
 		loginFailureLimiter: ratelimit.New(10, 15*time.Minute),

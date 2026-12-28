@@ -15,16 +15,18 @@ type RecipeStore struct {
 	DB *sql.DB
 }
 
-// Create saves r with its SpaceID, TID, AuthorID, Title and Link, and returns
-// recipe.ErrDuplicateTID if the space already has a recipe with that TID.
+// Create saves r with its SpaceID, TID, AuthorID, Title, Link, Image and
+// Description, and returns recipe.ErrDuplicateTID if the space already has a
+// recipe with that TID.
 func (s *RecipeStore) Create(ctx context.Context, r recipe.Recipe) error {
 	return insertRecipe(ctx, s.DB, r)
 }
 
 func insertRecipe(ctx context.Context, db execer, r recipe.Recipe) error {
 	_, err := db.ExecContext(ctx,
-		`INSERT INTO recipes (space_id, tid, author_id, title, link) VALUES ($1, $2, $3, $4, NULLIF($5, ''))`,
-		r.SpaceID, r.TID, r.AuthorID, r.Title, r.Link)
+		`INSERT INTO recipes (space_id, tid, author_id, title, link, image, description)
+		VALUES ($1, $2, $3, $4, NULLIF($5, ''), NULLIF($6, ''), NULLIF($7, ''))`,
+		r.SpaceID, r.TID, r.AuthorID, r.Title, r.Link, r.Image, r.Description)
 	if e := pq.As(err, pqerror.UniqueViolation); e != nil && e.Constraint == "one_recipe_per_tid_in_a_space" {
 		return recipe.ErrDuplicateTID
 	}
@@ -57,7 +59,7 @@ func (s *RecipeStore) list(ctx context.Context, where string, args ...any) ([]re
 	// its recipe to the top; the server sets created_at. The TID only breaks a
 	// tie.
 	rows, err := s.DB.QueryContext(ctx, `
-		SELECT r.space_id, r.tid, r.author_id, a.name, r.title, r.link, r.created_at,
+		SELECT r.space_id, r.tid, r.author_id, a.name, r.title, r.link, r.image, r.description, r.created_at,
 			count(DISTINCT c.tid), max(c.cooked_on), COALESCE(sum(re.stars), 0), count(re.stars)
 		FROM recipes r
 		JOIN accounts a ON a.id = r.author_id
@@ -74,12 +76,13 @@ func (s *RecipeStore) list(ctx context.Context, where string, args ...any) ([]re
 	var recipes []recipe.Recipe
 	for rows.Next() {
 		var r recipe.Recipe
-		var link sql.NullString
+		var link, image, description sql.NullString
 		var lastCooked sql.NullTime
-		if err := rows.Scan(&r.SpaceID, &r.TID, &r.AuthorID, &r.AuthorName, &r.Title, &link, &r.CreatedAt, &r.CookCount, &lastCooked, &r.StarTotal, &r.RatingCount); err != nil {
+		if err := rows.Scan(&r.SpaceID, &r.TID, &r.AuthorID, &r.AuthorName, &r.Title, &link, &image, &description, &r.CreatedAt, &r.CookCount, &lastCooked, &r.StarTotal, &r.RatingCount); err != nil {
 			return nil, fmt.Errorf("list recipes: %w", err)
 		}
-		r.Link, r.LastCooked = link.String, lastCooked.Time
+		r.Link, r.Image, r.Description = link.String, image.String, description.String
+		r.LastCooked = lastCooked.Time
 		recipes = append(recipes, r)
 	}
 	if err := rows.Err(); err != nil {

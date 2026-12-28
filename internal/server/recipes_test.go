@@ -330,9 +330,11 @@ func TestSavingTheSameFormTwiceMakesOneRecipe(t *testing.T) {
 func TestReusingASavedRecipesFormForADifferentRecipeAsksBeforeSaving(t *testing.T) {
 	b := signedUp(t, "George")
 	for name, change := range map[string]url.Values{
-		"title":   {"title": {"Miso noodles"}},
-		"link":    {"link": {"example.com/other"}},
-		"no link": {"link": {""}},
+		"title":       {"title": {"Miso noodles"}},
+		"link":        {"link": {"example.com/other"}},
+		"no link":     {"link": {""}},
+		"image":       {"image": {"https://example.com/dal.jpg"}},
+		"description": {"description": {"Smoky and quick."}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			first := with(b.openAddRecipe(t, "/recipes").filled(t), url.Values{"title": {"Dal"}, "link": {"example.com/dal"}})

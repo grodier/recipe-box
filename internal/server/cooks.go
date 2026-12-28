@@ -17,12 +17,12 @@ import (
 )
 
 type cookForm struct {
-	TID         tid.TID
-	RecipeTID   tid.TID
-	Title, Link string
-	Date        string
-	Stars       int
-	Note        string
+	TID       tid.TID
+	RecipeTID tid.TID
+	recipeFields
+	Date  string
+	Stars int
+	Note  string
 	validator.Validator
 }
 
@@ -92,13 +92,12 @@ func (s *Server) logCookFormHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	page.Form = cookForm{
-		TID:       id,
-		RecipeTID: tid.TID(r.PostForm.Get("recipe")),
-		Title:     strings.TrimSpace(r.PostForm.Get("title")),
-		Link:      strings.TrimSpace(r.PostForm.Get("link")),
-		Date:      r.PostForm.Get("date"),
-		Stars:     stars,
-		Note:      strings.TrimSpace(r.PostForm.Get("note")),
+		TID:          id,
+		RecipeTID:    tid.TID(r.PostForm.Get("recipe")),
+		recipeFields: sentRecipeFields(r),
+		Date:         r.PostForm.Get("date"),
+		Stars:        stars,
+		Note:         strings.TrimSpace(r.PostForm.Get("note")),
 	}
 	form := &page.Form
 
@@ -108,6 +107,12 @@ func (s *Server) logCookFormHandler(w http.ResponseWriter, r *http.Request) {
 		form.TID = tid.New()
 		page.SpaceNotice = "Showing " + page.Space.Name + "'s recipes. Not saved yet."
 		s.render(w, r, http.StatusOK, "log_cook.html", page)
+		return
+	}
+
+	if r.PostForm.Has("fetch") {
+		s.fetchDetails(r.Context(), &form.Validator, &form.recipeFields)
+		s.render(w, r, formStatus(form.Validator), "log_cook.html", page)
 		return
 	}
 
@@ -145,7 +150,7 @@ func (s *Server) logCookFormHandler(w http.ResponseWriter, r *http.Request) {
 			// Why: the first save added the typed recipe, so saving it as new
 			// again would make a second copy.
 			if sameRecipe {
-				form.RecipeTID, form.Title, form.Link = saved.RecipeTID, "", ""
+				form.RecipeTID, form.recipeFields = saved.RecipeTID, recipeFields{}
 			}
 			message = "This form already saved a cook, with different details. Save again to log this as another cook."
 		}
@@ -169,7 +174,7 @@ func (s *Server) isSavedRecipe(ctx context.Context, saved, c cook.Cook, newRecip
 	if err != nil {
 		return false, err
 	}
-	return savedRecipe.Title == newRecipe.Title && savedRecipe.Link == newRecipe.Link, nil
+	return sameDetails(savedRecipe, *newRecipe), nil
 }
 
 func (s *Server) isSavedCook(ctx context.Context, saved, c cook.Cook, form cookForm) (bool, error) {
@@ -208,9 +213,10 @@ func (p *logCookPage) checkForm(latestAllowed time.Time) (cook.Cook, *recipe.Rec
 		form.CheckField(inSpace, "recipe", "That recipe isn't in this space any more. Pick another.")
 		return c, nil, reaction
 	}
-	link := checkRecipe(&form.Validator, form.Title, form.Link)
+	rec := checkRecipe(&form.Validator, form.recipeFields)
+	rec.SpaceID, rec.TID, rec.AuthorID = c.SpaceID, form.TID, c.AuthorID
 	c.RecipeTID = form.TID
-	return c, &recipe.Recipe{SpaceID: c.SpaceID, TID: form.TID, AuthorID: c.AuthorID, Title: form.Title, Link: link}, reaction
+	return c, &rec, reaction
 }
 
 func checkDate(v *validator.Validator, value string, latestAllowed time.Time) time.Time {

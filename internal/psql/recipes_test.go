@@ -40,7 +40,8 @@ func TestRecipeStoreCreateAndGet(t *testing.T) {
 	george, personal := newMember(t, "George")
 
 	withLink := recipe.Recipe{SpaceID: personal.ID, TID: tid.New(), AuthorID: george,
-		Title: "Chicken thighs with lemon", Link: "https://www.bonappetit.com/recipe/lemon-chicken"}
+		Title: "Chicken thighs with lemon", Link: "https://www.bonappetit.com/recipe/lemon-chicken",
+		Image: "https://img.example.com/chicken.jpg", Description: "Crisp skin, sharp sauce."}
 	noLink := recipe.Recipe{SpaceID: personal.ID, TID: tid.New(), AuthorID: george, Title: "Grandma's dal"}
 	before := time.Now().Add(-time.Minute)
 	for _, want := range []recipe.Recipe{withLink, noLink} {
@@ -128,6 +129,19 @@ func TestRecipeRules(t *testing.T) {
 	} {
 		if pq.As(tt.err, tt.code) == nil {
 			t.Errorf("%s: got %v, want %s", name, tt.err, tt.code.Name())
+		}
+	}
+
+	for name, details := range map[string][2]any{
+		"javascript: image":                 {"javascript:alert(1)", nil},
+		"image over 2,008 characters":       {"https://example.com/" + strings.Repeat("a", 1989), nil},
+		"blank description":                 {nil, "  "},
+		"description over 1,000 characters": {nil, strings.Repeat("a", 1001)},
+	} {
+		_, err := db.Exec(`INSERT INTO recipes (space_id, tid, author_id, title, image, description) VALUES ($1, $2, $3, 'Dal', $4, $5)`,
+			samSpace.ID, tid.New(), sam, details[0], details[1])
+		if pq.As(err, pqerror.CheckViolation) == nil {
+			t.Errorf("%s: got %v, want %s", name, err, pqerror.CheckViolation.Name())
 		}
 	}
 

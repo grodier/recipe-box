@@ -98,6 +98,13 @@
     </section>
 
     <section>
+      <h2>Lead photo</h2>
+      <p class="hint">Opens a recipe's page, above its title. On a computer it sits at the right.</p>
+      <img class="photo photo--lead" src="{{index .Photos 0}}" alt="" />
+      <h3>Chicken thighs with lemon</h3>
+    </section>
+
+    <section>
       <h2>Messages</h2>
       <div class="stack">
         <p class="alert alert--error" role="alert">That email and password don't match.</p>
@@ -109,10 +116,7 @@
     <section>
       <h2>Form fields</h2>
       <form class="form" novalidate>
-        <div class="field">
-          <label for="p-title">Title</label>
-          <input id="p-title" type="text" value="Chicken thighs with lemon" />
-        </div>
+        {{template "recipe-fields" .CookForm}}
         <p class="field"><span class="field__name">Recipe</span> Fixed, as on Log a cook from a recipe's page</p>
         {{template "date-field" .CookForm}}
         <div class="field">

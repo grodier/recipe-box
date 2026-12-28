@@ -33,6 +33,15 @@ export function saveTimeZone(doc: Document, timeZone: string): void {
   doc.cookie = `timezone=${timeZone}; path=/; max-age=31536000; samesite=lax`;
 }
 
+// Why: a photo on a recipe's own site can disappear. The tile's pot shows in
+// its place, not the browser's broken-image icon.
+export function removeBrokenPhotos(root: ParentNode): void {
+  for (const img of root.querySelectorAll<HTMLImageElement>("img.photo")) {
+    if (img.complete && img.naturalWidth === 0) img.remove();
+    else img.addEventListener("error", () => img.remove());
+  }
+}
+
 function dateFieldValue(now: Date): string {
   return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())).toISOString().slice(0, 10);
 }
@@ -102,3 +111,4 @@ saveTimeZone(document, Intl.DateTimeFormat().resolvedOptions().timeZone);
 showDayInWords(document, () => new Date());
 submitOnChange(document);
 closeMenuFromKeyboard(document);
+removeBrokenPhotos(document);

@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"fmt"
 	"html"
 	"io"
@@ -17,6 +18,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/grodier/recipe-box/internal/psql"
 	"github.com/grodier/recipe-box/internal/psql/psqltest"
+	"github.com/grodier/recipe-box/internal/recipepage"
 )
 
 type browser struct {
@@ -36,6 +38,7 @@ type browserOptions struct {
 	recipes  func(RecipeStore) RecipeStore
 	cooks    func(CookStore) CookStore
 	now      func() time.Time
+	readPage func(context.Context, string) (recipepage.Details, error)
 }
 
 // Why: /test/visit starts a session for a visitor who isn't logged in, so a
@@ -64,6 +67,9 @@ func newBrowserWith(t *testing.T, cfg Config, opts browserOptions) *browser {
 	s := New(cfg, slog.New(slog.NewTextHandler(logs, nil)), sm, Stores{Accounts: accounts, Spaces: &psql.SpaceStore{DB: db}, Recipes: recipes, Cooks: cooks})
 	if opts.now != nil {
 		s.now = opts.now
+	}
+	if opts.readPage != nil {
+		s.readPage = opts.readPage
 	}
 	r := s.Handler().(*chi.Mux)
 	r.Get("/test/visit", func(w http.ResponseWriter, r *http.Request) { sm.Put(r.Context(), "visited", true) })

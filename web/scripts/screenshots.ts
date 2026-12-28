@@ -58,6 +58,20 @@ const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Pag
     open: (page) => submit(page, "/recipes/new", { title: "", link: "Grandma's dal" }),
   },
   {
+    name: "add-recipe-unreadable-page",
+    status: 422,
+    loggedIn: true,
+    open: async (page) => {
+      await page.goto("/recipes/new");
+      await page.getByLabel("Link").fill("https://recipes.invalid/dal");
+      await Promise.all([
+        page.waitForResponse((r) => r.request().method() === "POST"),
+        page.getByRole("button", { name: "Fetch details" }).click(),
+      ]);
+      await page.waitForLoadState("load");
+    },
+  },
+  {
     name: "recipe",
     status: 200,
     loggedIn: true,
@@ -223,6 +237,11 @@ const SAMPLE = {
   password: "screenshots-sample-password",
 };
 
+const SAMPLE_PHOTO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+  <rect width="400" height="300" fill="#c8553d"/><circle cx="200" cy="150" r="110" fill="#f2d0a4"/>
+  <circle cx="167" cy="182" r="20" fill="#588b8b"/><circle cx="182" cy="125" r="33" fill="#588b8b"/>
+  <circle cx="247" cy="167" r="33" fill="#588b8b"/></svg>`;
+
 const root = join(import.meta.dirname, "..", "..");
 const outDir = join(root, "screenshots");
 const binary = join(root, "bin", "www");
@@ -263,6 +282,9 @@ try {
       viewport: { width, height: HEIGHT },
       colorScheme: "light",
     });
+    await context.route("https://img.example.com/*", (route) =>
+      route.fulfill({ contentType: "image/svg+xml", body: SAMPLE_PHOTO }),
+    );
     const page = await context.newPage();
     for (const p of PAGES.filter((p) => !p.loggedIn)) await capture(page, p, width);
     await logInSample(page);
@@ -320,7 +342,7 @@ async function submit(page: Page, path: string, fields: Record<string, string>) 
   }
   await Promise.all([
     page.waitForResponse((r) => r.request().method() === "POST"),
-    page.locator("form button[type=submit]").click(),
+    page.locator("form button[type=submit]").last().click(),
   ]);
   await page.waitForLoadState("load");
 }
@@ -348,12 +370,24 @@ async function saveSampleRecipes(page: Page) {
       link: "https://smittenkitchen.com/gnocchi",
     },
     { title: "Miso butter noodles", link: "https://www.instagram.com/p/miso-noodles" },
-    { title: "Chicken thighs with lemon", link: "https://www.bonappetit.com/recipe/lemon-chicken" },
   ];
+  const withDetails = {
+    title: "Chicken thighs with lemon",
+    link: "https://www.bonappetit.com/recipe/lemon-chicken",
+    image: "https://img.example.com/chicken.svg",
+    description: "Crisp-skinned thighs, roasted over lemon slices that turn into the sauce.",
+  };
   await page.goto("/recipes?space=self");
-  const saved = await Promise.all(oldestFirst.map((r) => page.getByRole("link", { name: r.title }).count()));
+  const saved = await Promise.all(
+    [...oldestFirst, withDetails].map((r) => page.getByRole("link", { name: r.title }).count()),
+  );
   if (saved.every((n) => n > 0)) return;
   for (const r of oldestFirst) await submit(page, "/recipes/new?from=/recipes?space=self", r);
+  // Why: the image and description fields show only after a fetch, and a sample
+  // page to fetch would be on this machine, which the app refuses to read.
+  await page.goto("/recipes/new");
+  const tid = await page.locator("input[name=tid]").inputValue();
+  await page.request.post("/recipes/new", { form: { ...withDetails, tid, space: "self" } });
 }
 
 // Why: an earlier width or run may have made the sample space.
