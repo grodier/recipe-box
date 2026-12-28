@@ -188,9 +188,8 @@ func TestARecipeAndItsFirstVersionSaveTogether(t *testing.T) {
 	db := psqltest.NewDB(t)
 	sam, samSpace := newMember(t, "Sam")
 	blank := recipe.Recipe{SpaceID: samSpace.ID, TID: tid.New(), AuthorID: sam, Title: " "}
-	if err := (&RecipeStore{DB: db}).Create(context.Background(), blank); err == nil {
-		t.Fatal("Create() with a blank title succeeded")
-	}
+	wantRefused(t, (&RecipeStore{DB: db}).Create(context.Background(), blank), pqerror.CheckViolation,
+		"recipe_versions_title_check", "a version needs a title")
 	var left int
 	if err := db.QueryRow(`SELECT count(*) FROM recipes WHERE space_id = $1`, samSpace.ID).Scan(&left); err != nil || left != 0 {
 		t.Errorf("a version that failed to save left %d recipes behind, %v, want 0", left, err)
