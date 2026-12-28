@@ -458,10 +458,7 @@ func signedUpAt(t *testing.T, now string) *browser {
 	if err != nil {
 		t.Fatal(err)
 	}
-	email := newEmail(t)
-	b := newBrowserWith(t, Config{Env: "development", SignupEmails: email}, browserOptions{now: func() time.Time { return at }})
-	b.post("/signup", url.Values{"name": {"George"}, "email": {email}, "password": {pw}}).wantAt(t, "/recipes")
-	return b
+	return signedUpWith(t, browserOptions{now: func() time.Time { return at }})
 }
 
 func TestLogACookOpensOnTheDateAskedFor(t *testing.T) {
@@ -635,10 +632,10 @@ func TestLogACookFocusesOnlyTheFirstFieldWithAnError(t *testing.T) {
 	b := signedUp(t, "George")
 	long := strings.Repeat("a", 2001)
 	wrong := with(b.openLogCook(t, "/recipes").filled(t), url.Values{
-		"title": {""}, "link": {"Grandma's dal"}, "date": {""}, "note": {long},
+		"title": {""}, "link": {"Grandma's dal"}, "image": {"Grandma's dal"}, "description": {long}, "date": {""}, "note": {long},
 	})
 	for _, fix := range []struct{ field, value string }{
-		{"link", ""}, {"title", "Dal"}, {"date", "2025-03-12"}, {"note", ""},
+		{"link", ""}, {"title", "Dal"}, {"image", ""}, {"description", ""}, {"date", "2025-03-12"}, {"note", ""},
 	} {
 		focused := findAll(b.post("/cooks/new", wrong).doc(t), func(n *xhtml.Node) bool { return has(n, "autofocus") })
 		if len(focused) != 1 || attr(focused[0], "name") != fix.field {

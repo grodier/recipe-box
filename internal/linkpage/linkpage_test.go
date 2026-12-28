@@ -1,8 +1,7 @@
-package recipepage
+package linkpage
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -57,6 +56,15 @@ func TestReadPrefersRecipeDataThenPreviewTagsThenPlainOnes(t *testing.T) {
 			Details{Title: "Lemon chicken", Image: "https://img.example.com/og.jpg", Description: "Preview description"},
 		},
 		"broken recipe data": {tags + `<script type="application/ld+json">{"@type": "Recipe", "name": </script>`, fromTags},
+		"recipe data without a name, before another recipe": {
+			tags + `<script type="application/ld+json">{"@type": "Recipe", "description": "Recipe description"}</script>
+			<script type="application/ld+json">{"@type": "Recipe", "name": "Related recipe"}</script>`,
+			Details{Title: "Lemon chicken - Bon Appétit", Image: "https://img.example.com/og.jpg", Description: "Recipe description"},
+		},
+		"recipe data too large to decode safely": {
+			tags + `<script type="application/ld+json">{"@type": "Recipe", "name": "Lemon chicken", "junk": [` + strings.Repeat(`{"":0},`, 80_000) + `0]}</script>`,
+			fromTags,
+		},
 		"data with odd types": {
 			tags + `<script type="application/ld+json">{"@type": "Recipe", "name": 7, "image": {"url": 7}, "description": ["a"]}</script>`,
 			fromTags,
@@ -76,7 +84,7 @@ func TestReadPrefersRecipeDataThenPreviewTagsThenPlainOnes(t *testing.T) {
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			got, err := newReader(nil).Read(context.Background(), servePage(t, tt.page))
+			got, err := read(context.Background(), newClient(nil), servePage(t, tt.page))
 			if err != nil || got != tt.want {
 				t.Errorf("Read() = %+v, %v\nwant %+v", got, err, tt.want)
 			}
@@ -93,7 +101,7 @@ func TestReadResolvesTheImageAgainstThePageItLandsOn(t *testing.T) {
 		w.Header().Set("Content-Type", "text/html")
 		_, _ = w.Write([]byte(`<title>Dal</title><meta property="og:image" content="dal.jpg">`))
 	})
-	got, err := newReader(nil).Read(context.Background(), site+"/short")
+	got, err := read(context.Background(), newClient(nil), site+"/short")
 	if want := site + "/recipes/dal.jpg"; err != nil || got.Image != want {
 		t.Errorf("Read() = %+v, %v, want the image at %s", got, err, want)
 	}
@@ -104,14 +112,14 @@ func TestReadDecodesOtherCharacterSets(t *testing.T) {
 		w.Header().Set("Content-Type", "text/html; charset=iso-8859-1")
 		_, _ = w.Write([]byte("<title>Cr\xe8me br\xfbl\xe9e</title>"))
 	})
-	if got, err := newReader(nil).Read(context.Background(), link); err != nil || got.Title != "Crème brûlée" {
+	if got, err := read(context.Background(), newClient(nil), link); err != nil || got.Title != "Crème brûlée" {
 		t.Errorf("Read() = %+v, %v, want the title Crème brûlée", got, err)
 	}
 }
 
 func TestReadStopsAfter3MB(t *testing.T) {
 	padding := strings.Repeat(" ", 3<<20)
-	got, err := newReader(nil).Read(context.Background(),
+	got, err := read(context.Background(), newClient(nil),
 		servePage(t, `<title>Dal</title>`+padding+`<meta name="description" content="Too far down">`))
 	if want := (Details{Title: "Dal"}); err != nil || got != want {
 		t.Errorf("Read() = %+v, %v, want %+v from the first 3 MB", got, err, want)
@@ -135,7 +143,7 @@ func TestReadFailsOnAPageItCantUse(t *testing.T) {
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			if got, err := newReader(nil).Read(context.Background(), serve(t, h)); err == nil {
+			if got, err := read(context.Background(), newClient(nil), serve(t, h)); err == nil {
 				t.Errorf("Read() = %+v, want an error", got)
 			}
 		})
@@ -148,19 +156,19 @@ func TestReadRefusesPrivateAddresses(t *testing.T) {
 	port := local[strings.LastIndex(local, ":"):]
 
 	for _, link := range []string{local, "http://localhost" + port, "http://[::ffff:127.0.0.1]" + port} {
-		if _, err := NewReader().Read(context.Background(), link); !errors.Is(err, errPrivateAddress) {
+		if _, err := Read(context.Background(), link); err == nil {
 			t.Errorf("Read(%s) error = %v, want it refused", link, err)
 		}
 	}
 
 	redirect := serve(t, func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, local, http.StatusFound) })
-	reader := newReader(func(network, address string, c syscall.RawConn) error {
+	client := newClient(func(network, address string, c syscall.RawConn) error {
 		if "http://"+address == redirect {
 			return nil
 		}
 		return refusePrivate(network, address, c)
 	})
-	if _, err := reader.Read(context.Background(), redirect); !errors.Is(err, errPrivateAddress) {
+	if _, err := read(context.Background(), client, redirect); err == nil {
 		t.Errorf("Read() of a page that redirects to localhost error = %v, want it refused", err)
 	}
 	if asked {

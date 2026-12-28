@@ -1,6 +1,6 @@
 // Package recipe holds what the stores and the server share about recipes: a
-// title and an optional link to where the dish came from, in one space, with
-// the image and description its page gave.
+// title in one space, with an optional link to where the dish came from, image
+// and description.
 package recipe
 
 import (
@@ -21,11 +21,10 @@ type Recipe struct {
 	AuthorID   string
 	AuthorName string
 	Title      string
-	// Link is "" for a recipe without one.
-	Link string
-	// Image is the address of a picture on the link's site, or "".
-	Image string
-	// Description is what the link's page says about the dish, or "".
+	// Link, Image and Description are "" when the recipe has none. Image is a
+	// picture's web address.
+	Link        string
+	Image       string
 	Description string
 	CreatedAt   time.Time
 	CookCount   int

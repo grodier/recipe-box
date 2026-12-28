@@ -33,8 +33,8 @@ export function saveTimeZone(doc: Document, timeZone: string): void {
   doc.cookie = `timezone=${timeZone}; path=/; max-age=31536000; samesite=lax`;
 }
 
-// Why: a photo on a recipe's own site can disappear. The tile's pot shows in
-// its place, not the browser's broken-image icon.
+// Why: photos are on other sites and can disappear. Without the broken image, a
+// tile shows its pot and a recipe's page shows no photo.
 export function removeBrokenPhotos(root: ParentNode): void {
   for (const img of root.querySelectorAll<HTMLImageElement>("img.photo")) {
     if (img.complete && img.naturalWidth === 0) img.remove();

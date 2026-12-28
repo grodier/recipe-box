@@ -16,9 +16,9 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/grodier/recipe-box/internal/linkpage"
 	"github.com/grodier/recipe-box/internal/psql"
 	"github.com/grodier/recipe-box/internal/psql/psqltest"
-	"github.com/grodier/recipe-box/internal/recipepage"
 )
 
 type browser struct {
@@ -38,7 +38,7 @@ type browserOptions struct {
 	recipes  func(RecipeStore) RecipeStore
 	cooks    func(CookStore) CookStore
 	now      func() time.Time
-	readPage func(context.Context, string) (recipepage.Details, error)
+	readPage func(context.Context, string) (linkpage.Details, error)
 }
 
 // Why: /test/visit starts a session for a visitor who isn't logged in, so a

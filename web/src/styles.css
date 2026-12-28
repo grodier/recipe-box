@@ -245,6 +245,7 @@ input[type="checkbox"]:checked {
 }
 
 .parts > section {
+  display: flow-root;
   margin-top: var(--space-2xl);
 }
 
@@ -1163,16 +1164,16 @@ a.add-link {
   object-fit: cover;
 }
 
-.photo--thumb {
+.photo-tile {
+  display: block;
+  flex: none;
   width: 4.5rem;
   height: 4.5rem;
-}
-
-.photo--none {
+  border-radius: var(--radius-small);
   background: var(--pot) center / 50% no-repeat var(--no-photo);
 }
 
-.photo--none > img {
+.photo-tile > .photo {
   width: 100%;
   height: 100%;
 }
@@ -1249,7 +1250,7 @@ a.add-link {
     grid-template-columns: minmax(0, 1fr) auto;
   }
 
-  .list__link > .photo {
+  .list__link > .photo-tile {
     grid-column: 1 / -1;
   }
 }

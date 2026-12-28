@@ -10,15 +10,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/grodier/recipe-box/internal/recipepage"
+	"github.com/grodier/recipe-box/internal/linkpage"
 
 	xhtml "golang.org/x/net/html"
 )
 
-func signedUpReading(t *testing.T, readPage func(context.Context, string) (recipepage.Details, error)) *browser {
+func signedUpWith(t *testing.T, opts browserOptions) *browser {
 	t.Helper()
 	email := newEmail(t)
-	b := newBrowserWith(t, Config{Env: "development", SignupEmails: email}, browserOptions{readPage: readPage})
+	b := newBrowserWith(t, Config{Env: "development", SignupEmails: email}, opts)
 	b.post("/signup", url.Values{"name": {"George"}, "email": {email}, "password": {pw}}).wantAt(t, "/recipes")
 	return b
 }
@@ -34,10 +34,10 @@ func (p page) images(t *testing.T) []string {
 
 func TestFetchDetailsFillsInTheFormAndSaves(t *testing.T) {
 	var asked string
-	b := signedUpReading(t, func(_ context.Context, link string) (recipepage.Details, error) {
+	b := signedUpWith(t, browserOptions{readPage: func(_ context.Context, link string) (linkpage.Details, error) {
 		asked = link
-		return recipepage.Details{Title: "Lemon chicken", Image: "https://img.example.com/chicken.jpg", Description: "Crisp skin, sharp sauce."}, nil
-	})
+		return linkpage.Details{Title: "Lemon chicken", Image: "https://img.example.com/chicken.jpg", Description: "Crisp skin, sharp sauce."}, nil
+	}})
 	fetched := url.Values{"title": {"Lemon chicken"}, "image": {"https://img.example.com/chicken.jpg"}, "description": {"Crisp skin, sharp sauce."}}
 
 	for path, typed := range map[string]url.Values{
@@ -78,9 +78,9 @@ func TestFetchDetailsFillsInTheFormAndSaves(t *testing.T) {
 }
 
 func TestFetchDetailsKeepsWhatYouTypedWhenThePageCantBeRead(t *testing.T) {
-	b := signedUpReading(t, func(context.Context, string) (recipepage.Details, error) {
-		return recipepage.Details{}, errors.New("403 Forbidden")
-	})
+	b := signedUpWith(t, browserOptions{readPage: func(context.Context, string) (linkpage.Details, error) {
+		return linkpage.Details{}, errors.New("403 Forbidden")
+	}})
 	for path, typed := range map[string]url.Values{
 		"/recipes/new": {"link": {"instagram.com/p/abc"}, "title": {"Miso noodles"}},
 		"/cooks/new":   {"link": {"instagram.com/p/abc"}, "title": {"Miso noodles"}, "date": {"2025-03-12"}, "stars": {"4"}, "note": {"Doubled the miso."}},
@@ -117,10 +117,10 @@ func TestFetchDetailsRefusesAPageOnThisMachine(t *testing.T) {
 }
 
 func TestFetchDetailsNeedsALink(t *testing.T) {
-	b := signedUpReading(t, func(context.Context, string) (recipepage.Details, error) {
+	b := signedUpWith(t, browserOptions{readPage: func(context.Context, string) (linkpage.Details, error) {
 		t.Error("read a page without a link to it")
-		return recipepage.Details{}, nil
-	})
+		return linkpage.Details{}, nil
+	}})
 	for link, want := range map[string]string{
 		"":              "Paste the link to the recipe first.",
 		"Grandma's dal": "That isn't a web address. Paste the link to the recipe.",
@@ -133,14 +133,36 @@ func TestFetchDetailsNeedsALink(t *testing.T) {
 }
 
 func TestFetchDetailsCutsTextTooLongToSave(t *testing.T) {
-	b := signedUpReading(t, func(context.Context, string) (recipepage.Details, error) {
-		return recipepage.Details{Title: strings.Repeat("é", 300), Description: strings.Repeat("é", 3000)}, nil
-	})
+	b := signedUpWith(t, browserOptions{readPage: func(context.Context, string) (linkpage.Details, error) {
+		return linkpage.Details{Title: strings.Repeat("é", 300), Description: strings.Repeat("é", 3000)}, nil
+	}})
 	form := b.post("/recipes/new", with(b.get("/recipes/new").filled(t), url.Values{"link": {"example.com/dal"}, "fetch": {""}})).filled(t)
 	if got, want := form.Get("title"), strings.Repeat("é", 199)+"…"; got != want {
 		t.Errorf("title = %q, want 199 characters and an ellipsis", got)
 	}
 	b.post("/recipes/new", form).wantAt(t, "/spaces/self/recipes/"+form.Get("tid"))
+}
+
+func TestFetchDetailsDropsAnImageThatCouldntBeSaved(t *testing.T) {
+	var image string
+	b := signedUpWith(t, browserOptions{readPage: func(context.Context, string) (linkpage.Details, error) {
+		return linkpage.Details{Title: "Dal", Image: image}, nil
+	}})
+	for _, image = range []string{"https://example.com/" + strings.Repeat("a", 70_000), "http://cdn/dal.jpg"} {
+		form := b.post("/recipes/new", with(b.get("/recipes/new").filled(t), url.Values{"link": {"example.com/dal"}, "fetch": {""}})).filled(t)
+		b.post("/recipes/new", form).wantAt(t, "/spaces/self/recipes/"+form.Get("tid"))
+	}
+}
+
+func TestFetchDetailsOfAnotherPageDropsTheLastOnesImageAndDescription(t *testing.T) {
+	b := signedUpWith(t, browserOptions{readPage: func(context.Context, string) (linkpage.Details, error) {
+		return linkpage.Details{Title: "Dal"}, nil
+	}})
+	last := url.Values{"title": {"Lemon chicken"}, "image": {"https://img.example.com/chicken.jpg"}, "description": {"Crisp skin."}}
+	form := b.post("/recipes/new", with(with(b.get("/recipes/new").filled(t), last), url.Values{"link": {"example.com/dal"}, "fetch": {""}})).filled(t)
+	if form.Get("title") != "Dal" || form.Get("image") != "" || form.Get("description") != "" {
+		t.Errorf("the form came back with %v, want only Dal's title", form)
+	}
 }
 
 func TestEnterSavesInsteadOfFetching(t *testing.T) {

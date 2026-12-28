@@ -237,11 +237,6 @@ const SAMPLE = {
   password: "screenshots-sample-password",
 };
 
-const SAMPLE_PHOTO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
-  <rect width="400" height="300" fill="#c8553d"/><circle cx="200" cy="150" r="110" fill="#f2d0a4"/>
-  <circle cx="167" cy="182" r="20" fill="#588b8b"/><circle cx="182" cy="125" r="33" fill="#588b8b"/>
-  <circle cx="247" cy="167" r="33" fill="#588b8b"/></svg>`;
-
 const root = join(import.meta.dirname, "..", "..");
 const outDir = join(root, "screenshots");
 const binary = join(root, "bin", "www");
@@ -283,7 +278,13 @@ try {
       colorScheme: "light",
     });
     await context.route("https://img.example.com/*", (route) =>
-      route.fulfill({ contentType: "image/svg+xml", body: SAMPLE_PHOTO }),
+      route.fulfill({
+        contentType: "image/svg+xml",
+        body: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+  <rect width="400" height="300" fill="#c8553d"/><circle cx="200" cy="150" r="110" fill="#f2d0a4"/>
+  <circle cx="167" cy="182" r="20" fill="#588b8b"/><circle cx="182" cy="125" r="33" fill="#588b8b"/>
+  <circle cx="247" cy="167" r="33" fill="#588b8b"/></svg>`,
+      }),
     );
     const page = await context.newPage();
     for (const p of PAGES.filter((p) => !p.loggedIn)) await capture(page, p, width);
