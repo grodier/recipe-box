@@ -33,7 +33,7 @@ const (
 func checkRecipe(v *validator.Validator, fields recipeFields) recipe.Recipe {
 	v.CheckField(validator.NotBlank(fields.Title), "title", "Give the recipe a title.")
 	v.CheckField(validator.MaxChars(fields.Title, maxTitle), "title", "Make the title 200 characters or fewer.")
-	v.CheckField(validator.MaxChars(fields.Description, maxDescription), "description", "Make the description 1,000 characters or fewer.")
+	v.CheckLongText("description", fields.Description, maxDescription)
 	return recipe.Recipe{
 		Title:       fields.Title,
 		Link:        checkLink(v, "link", fields.Link, "That isn't a web address. Paste the link to the recipe."),

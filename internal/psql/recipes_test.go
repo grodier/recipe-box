@@ -136,7 +136,7 @@ func TestRecipeRules(t *testing.T) {
 		"javascript: image":                 {"javascript:alert(1)", nil},
 		"image over 2,008 characters":       {"https://example.com/" + strings.Repeat("a", 1989), nil},
 		"blank description":                 {nil, "  "},
-		"description over 1,000 characters": {nil, strings.Repeat("a", 1001)},
+		"description over 1,000 characters": {nil, strings.Repeat("a\r\n", 500) + "a"},
 	} {
 		_, err := db.Exec(`INSERT INTO recipes (space_id, tid, author_id, title, image, description) VALUES ($1, $2, $3, 'Dal', $4, $5)`,
 			samSpace.ID, tid.New(), sam, details[0], details[1])

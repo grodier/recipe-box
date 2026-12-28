@@ -94,7 +94,7 @@ func (s *Server) noteFormHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func checkNote(v *validator.Validator, note string) {
-	v.CheckField(validator.MaxChars(note, 2000), "note", "Make your note 2,000 characters or fewer.")
+	v.CheckLongText("note", note, 2000)
 }
 
 func (c cookReactions) Notes() []cook.Reaction {
