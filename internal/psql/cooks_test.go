@@ -329,7 +329,7 @@ func TestReactionRules(t *testing.T) {
 	}{
 		{"minus one star", store.SaveStars, func(r *cook.Reaction) { r.Stars = -1 }, "reactions_stars_check"},
 		{"six stars", store.SaveStars, func(r *cook.Reaction) { r.Stars = 6 }, "reactions_stars_check"},
-		{"a note that is too long", store.SaveNote, func(r *cook.Reaction) { r.Note = strings.Repeat("a", 2001) }, "reactions_note_check"},
+		{"a note that is too long", store.SaveNote, func(r *cook.Reaction) { r.Note = strings.Repeat("a\r\n", 1000) + "a" }, "reactions_note_check"},
 		{"an author who isn't a member", store.SaveStars, func(r *cook.Reaction) { r.AuthorID = outsider }, "reaction_author_is_a_member"},
 		{"a cook in another space", store.SaveStars, func(r *cook.Reaction) { r.CookTID = mine }, "cook_is_in_the_reactions_space"},
 	} {

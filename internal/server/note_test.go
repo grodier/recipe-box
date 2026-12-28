@@ -210,12 +210,12 @@ func cookWithOthers(t *testing.T, others int, reaction func(n int) cook.Reaction
 func TestALongNoteIsRefusedAndKept(t *testing.T) {
 	b := signedUp(t, "George")
 	path := b.logCook(t, b.postRecipe(t, "self", "Dal", ""), nil)
-	long := strings.Repeat("a", 2001)
+	long := strings.Repeat("a", 2440)
 	p := b.post(path+"/note", with(b.get(path+"/note").filled(t), url.Values{"note": {long}}))
 	if p.status != http.StatusUnprocessableEntity {
 		t.Fatalf("landed on %s with %d, want the form again with 422", p.path, p.status)
 	}
-	if got, want := p.fieldError(t, "note"), "Make your note 2,000 characters or fewer. What you changed, how it turned out."; got != want {
+	if got, want := p.fieldError(t, "note"), "2,440 characters. Make it 2,000 or fewer. What you changed, how it turned out."; got != want {
 		t.Errorf("note error = %q, want %q", got, want)
 	}
 	if got := p.filled(t).Get("note"); got != long {

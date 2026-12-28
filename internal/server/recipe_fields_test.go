@@ -191,6 +191,66 @@ func TestAnImageAndDescriptionCanBeTypedWithoutFetching(t *testing.T) {
 	}
 }
 
+func TestALongDescriptionIsRefusedAndKept(t *testing.T) {
+	b := signedUp(t, "George")
+	long := strings.Repeat("a", 1440)
+	for _, path := range []string{"/recipes/new", "/cooks/new"} {
+		sent := with(b.get(path).filled(t), url.Values{"title": {"Dal"}, "description": {long}})
+		p := b.post(path, sent)
+		if p.status != http.StatusUnprocessableEntity {
+			t.Fatalf("%s landed on %s with %d, want the form again with 422", path, p.path, p.status)
+		}
+		if got, want := p.fieldError(t, "description"), "1,440 characters. Make it 1,000 or fewer."; got != want {
+			t.Errorf("%s: description error = %q, want %q", path, got, want)
+		}
+		if form := p.filled(t); !reflect.DeepEqual(form, sent) {
+			t.Errorf("%s: the form came back with %v\nwant what was sent: %v", path, form, sent)
+		}
+	}
+}
+
+func TestBigBoxesDontCutOffPastedText(t *testing.T) {
+	b := signedUp(t, "George")
+	cook := b.logCook(t, b.postRecipe(t, "self", "Dal", ""), nil)
+	for _, path := range []string{"/recipes/new", "/cooks/new", cook + "/note", cook + "/edit"} {
+		boxes := findAll(b.get(path).doc(t), tag("textarea"))
+		if len(boxes) == 0 {
+			t.Errorf("%s has no big boxes", path)
+		}
+		for _, box := range boxes {
+			if has(box, "maxlength") {
+				t.Errorf("%s: %s has a maxlength, so the browser drops the end of a long paste without saying so", path, attr(box, "name"))
+			}
+		}
+	}
+}
+
+func TestTextAtTheLimitWithLineBreaksSaves(t *testing.T) {
+	b := signedUp(t, "George")
+	atLimit := func(n int) string { return strings.Repeat("a\r\n", n/2-1) + "éé" }
+	description, note := atLimit(1000), atLimit(2000)
+
+	form := with(b.get("/cooks/new").filled(t), url.Values{"title": {"Dal"}, "description": {description}, "note": {note}})
+	b.post("/cooks/new", form).wantAt(t, "/recipes")
+	b.get("/spaces/self/recipes/"+form.Get("tid")).wantText(t, description)
+	cook := "/spaces/self/cooks/" + form.Get("tid")
+	noteValues := b.get(cook + "/note").filled(t)
+	if got := noteValues.Get("note"); got != note {
+		t.Errorf("the note saved as %q, want it whole", got)
+	}
+	b.post(cook+"/note", with(noteValues, url.Values{"note": {"b" + note[1:]}})).wantAt(t, cook)
+
+	over := b.post(cook+"/note", with(noteValues, url.Values{"note": {note + "é"}}))
+	if got, want := over.fieldError(t, "note"), "2,001 characters. Make it 2,000 or fewer. Empty it to remove it."; got != want {
+		t.Errorf("one character over: note error = %q, want %q", got, want)
+	}
+
+	form = with(b.get("/recipes/new").filled(t), url.Values{"title": {"Dal"}, "description": {description}})
+	saved := b.post("/recipes/new", form)
+	saved.wantAt(t, "/spaces/self/recipes/"+form.Get("tid"))
+	saved.wantText(t, description)
+}
+
 func TestEnterSavesInsteadOfFetching(t *testing.T) {
 	b := signedUp(t, "George")
 	for _, path := range []string{"/recipes/new", "/cooks/new"} {

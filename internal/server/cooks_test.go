@@ -583,7 +583,7 @@ func TestLogACookFieldErrors(t *testing.T) {
 		{"not a day", "date", url.Values{"date": {"2026-02-30"}}, "Pick the day it was cooked."},
 		{"a future date", "date", url.Values{"date": {time.Now().UTC().AddDate(0, 0, 2).Format(time.DateOnly)}}, "Pick today or an earlier day."},
 		{"a two-digit year", "date", url.Values{"date": {"0026-03-12"}}, "Check the year."},
-		{"a long note", "note", url.Values{"stars": {"4"}, "note": {strings.Repeat("a", 2001)}}, "Make your note 2,000 characters or fewer. What you changed, how it turned out."},
+		{"a long note", "note", url.Values{"stars": {"4"}, "note": {strings.Repeat("a", 2440)}}, "2,440 characters. Make it 2,000 or fewer. What you changed, how it turned out."},
 		{"another space's recipe", "recipe", url.Values{"recipe": {strings.TrimPrefix(dal, "/spaces/self/recipes/")}}, "That recipe isn't in this space any more. Pick another."},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

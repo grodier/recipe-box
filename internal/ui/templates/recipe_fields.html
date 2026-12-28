@@ -33,7 +33,7 @@
   </div>
   <div class="field">
     <label for="description">Description <span class="hint">(optional)</span></label>
-    <textarea id="description" name="description" rows="4" maxlength="1000"
+    <textarea id="description" name="description" rows="4"
       {{with .FieldErrors.description}}aria-invalid="true" aria-describedby="description-error"{{end}}
       {{if eq $focus "description"}}autofocus{{end}}>{{.Description}}</textarea>
     {{with .FieldErrors.description}}<span class="error" id="description-error">{{.}}</span>{{end}}
