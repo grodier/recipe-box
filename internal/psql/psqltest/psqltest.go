@@ -111,9 +111,6 @@ func NewSharedSpace(t *testing.T, db *sql.DB, name string, memberIDs ...string) 
 	return id, key
 }
 
-// EditRecipe saves a version of the recipe with recipeTID that has title and
-// replaces its newest, by the same author. versionTID can be older than the
-// version it replaces.
 func EditRecipe(t *testing.T, db *sql.DB, recipeTID, versionTID tid.TID, title string) {
 	t.Helper()
 	res, err := db.Exec(`

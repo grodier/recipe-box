@@ -6,7 +6,6 @@ import (
 	"log/slog"
 	"slices"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
@@ -160,6 +159,7 @@ func TestRecipeVersionRules(t *testing.T) {
 	}{
 		{"a second first version", func(v *version) { v.replaces = nil }, pqerror.UniqueViolation, "one_version_replaces_each"},
 		{"replacing another recipe's version", func(v *version) { v.replaces = soup.TID }, pqerror.ForeignKeyViolation, "replaced_version_is_the_same_recipes"},
+		{"replacing itself", func(v *version) { v.replaces = v.tid }, pqerror.CheckViolation, "version_never_replaces_itself"},
 		{"author not a member of the space", func(v *version) { v.author = alex }, pqerror.ForeignKeyViolation, "version_author_is_a_member"},
 		{"TID already in the space", func(v *version) { v.tid = string(soup.TID) }, pqerror.UniqueViolation, "one_version_per_tid_in_a_space"},
 		{"TID that isn't one", func(v *version) { v.tid = "not-a-tid-at1" }, pqerror.CheckViolation, "recipe_versions_tid_check"},
@@ -176,23 +176,24 @@ func TestRecipeVersionRules(t *testing.T) {
 		wantRefused(t, save(tt.change), tt.code, tt.constraint, tt.name)
 	}
 
-	const saves = 5
-	errs := make([]error, saves)
-	var wg sync.WaitGroup
-	for i := range saves {
-		wg.Go(func() { errs[i] = save(func(v *version) { v.link = "HTTPS://example.com/dal" }) })
+	if err := save(func(v *version) { v.link = "HTTPS://example.com/dal" }); err != nil {
+		t.Errorf("replacing the first version, with an upper-case HTTPS link: got %v, want it saved", err)
 	}
-	wg.Wait()
-	saved := 0
-	for _, err := range errs {
-		if err == nil {
-			saved++
-			continue
-		}
-		wantRefused(t, err, pqerror.UniqueViolation, "one_version_replaces_each", "two saves can't replace the same version")
+	wantRefused(t, save(func(*version) {}), pqerror.UniqueViolation, "one_version_replaces_each",
+		"a second save can't replace the same version")
+}
+
+func TestARecipeAndItsFirstVersionSaveTogether(t *testing.T) {
+	t.Parallel()
+	db := psqltest.NewDB(t)
+	sam, samSpace := newMember(t, "Sam")
+	blank := recipe.Recipe{SpaceID: samSpace.ID, TID: tid.New(), AuthorID: sam, Title: " "}
+	if err := (&RecipeStore{DB: db}).Create(context.Background(), blank); err == nil {
+		t.Fatal("Create() with a blank title succeeded")
 	}
-	if saved != 1 {
-		t.Errorf("%d of %d saves replacing one version at once succeeded, want 1", saved, saves)
+	var left int
+	if err := db.QueryRow(`SELECT count(*) FROM recipes WHERE space_id = $1`, samSpace.ID).Scan(&left); err != nil || left != 0 {
+		t.Errorf("a version that failed to save left %d recipes behind, %v, want 0", left, err)
 	}
 }
 

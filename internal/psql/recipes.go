@@ -48,14 +48,12 @@ func (s *RecipeStore) Get(ctx context.Context, spaceID string, id tid.TID) (reci
 	return s.get(ctx, newestVersion, spaceID, id)
 }
 
-// GetFirstVersion is Get with the details the recipe was added with, before
-// anyone's edits.
 func (s *RecipeStore) GetFirstVersion(ctx context.Context, spaceID string, id tid.TID) (recipe.Recipe, error) {
 	return s.get(ctx, `v.replaces_tid IS NULL`, spaceID, id)
 }
 
-func (s *RecipeStore) get(ctx context.Context, version, spaceID string, id tid.TID) (recipe.Recipe, error) {
-	recipes, err := s.list(ctx, version+` AND r.space_id = $1 AND r.tid = $2`, spaceID, id)
+func (s *RecipeStore) get(ctx context.Context, versionWhere, spaceID string, id tid.TID) (recipe.Recipe, error) {
+	recipes, err := s.list(ctx, versionWhere, `r.space_id = $1 AND r.tid = $2`, spaceID, id)
 	if err != nil {
 		return recipe.Recipe{}, err
 	}
@@ -67,10 +65,10 @@ func (s *RecipeStore) get(ctx context.Context, version, spaceID string, id tid.T
 
 // List returns the recipes in the spaces with spaceIDs, newest saved first.
 func (s *RecipeStore) List(ctx context.Context, spaceIDs []string) ([]recipe.Recipe, error) {
-	return s.list(ctx, newestVersion+` AND r.space_id = ANY($1)`, pq.Array(spaceIDs))
+	return s.list(ctx, newestVersion, `r.space_id = ANY($1)`, pq.Array(spaceIDs))
 }
 
-func (s *RecipeStore) list(ctx context.Context, where string, args ...any) ([]recipe.Recipe, error) {
+func (s *RecipeStore) list(ctx context.Context, versionWhere, where string, args ...any) ([]recipe.Recipe, error) {
 	// Why: the client makes the TID, so a phone with a wrong clock would pin
 	// its recipe to the top; the server sets created_at. The TID only breaks a
 	// tie.
@@ -78,7 +76,7 @@ func (s *RecipeStore) list(ctx context.Context, where string, args ...any) ([]re
 		SELECT r.space_id, r.tid, r.author_id, a.name, v.title, v.link, v.image, v.description, r.created_at,
 			count(DISTINCT c.tid), max(c.cooked_on), COALESCE(sum(re.stars), 0), count(re.stars)
 		FROM recipes r
-		JOIN recipe_versions v ON v.space_id = r.space_id AND v.recipe_tid = r.tid
+		JOIN recipe_versions v ON v.space_id = r.space_id AND v.recipe_tid = r.tid AND `+versionWhere+`
 		JOIN accounts a ON a.id = r.author_id
 		LEFT JOIN cooks c ON c.space_id = r.space_id AND c.recipe_tid = r.tid
 		LEFT JOIN reactions re ON re.space_id = c.space_id AND re.cook_tid = c.tid

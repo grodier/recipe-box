@@ -17,12 +17,12 @@ CREATE TABLE recipe_versions (
         FOREIGN KEY (space_id, author_id) REFERENCES space_members (space_id, account_id),
     CONSTRAINT recipe_is_in_the_versions_space
         FOREIGN KEY (space_id, recipe_tid) REFERENCES recipes (space_id, tid) ON DELETE CASCADE,
-    -- Why: a first version replaces NULL, so counting NULLs as equal also
-    -- refuses a second first version.
+    -- Why: a first version replaces NULL, so this also refuses a second one.
     CONSTRAINT one_version_replaces_each UNIQUE NULLS NOT DISTINCT (space_id, recipe_tid, replaces_tid),
     UNIQUE (space_id, recipe_tid, tid),
     CONSTRAINT replaced_version_is_the_same_recipes
-        FOREIGN KEY (space_id, recipe_tid, replaces_tid) REFERENCES recipe_versions (space_id, recipe_tid, tid)
+        FOREIGN KEY (space_id, recipe_tid, replaces_tid) REFERENCES recipe_versions (space_id, recipe_tid, tid),
+    CONSTRAINT version_never_replaces_itself CHECK (replaces_tid <> tid)
 );
 
 INSERT INTO recipe_versions (space_id, tid, author_id, recipe_tid, title, link, image, description, created_at)
