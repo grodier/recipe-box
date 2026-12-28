@@ -2,7 +2,6 @@ package linkpage
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -66,6 +65,10 @@ func TestReadPrefersRecipeDataThenPreviewTagsThenPlainOnes(t *testing.T) {
 			tags + `<script type="application/ld+json">{"@type": "Recipe", "name": "Lemon chicken", "junk": [` + strings.Repeat(`{"":0},`, 80_000) + `0]}</script>`,
 			fromTags,
 		},
+		"a tag too large to read safely": {
+			`<title>Dal</title><p` + strings.Repeat(" a", 300_000) + `><meta property="og:title" content="After the tag">`,
+			Details{Title: "Dal"},
+		},
 		"data with odd types": {
 			tags + `<script type="application/ld+json">{"@type": "Recipe", "name": 7, "image": {"url": 7}, "description": ["a"]}</script>`,
 			fromTags,
@@ -119,23 +122,11 @@ func TestReadDecodesOtherCharacterSets(t *testing.T) {
 }
 
 func TestReadStopsAfter3MB(t *testing.T) {
-	padding := strings.Repeat(" ", 3<<20)
+	padding := strings.Repeat("<br>", 3<<20/4)
 	got, err := read(context.Background(), newClient(nil),
 		servePage(t, `<title>Dal</title>`+padding+`<meta name="description" content="Too far down">`))
 	if want := (Details{Title: "Dal"}); err != nil || got != want {
 		t.Errorf("Read() = %+v, %v, want %+v from the first 3 MB", got, err, want)
-	}
-}
-
-func TestReadStopsAtATagTooLargeToReadSafely(t *testing.T) {
-	var names strings.Builder
-	for i := range 200_000 {
-		fmt.Fprintf(&names, " a%x", i)
-	}
-	got, err := read(context.Background(), newClient(nil),
-		servePage(t, `<title>Dal</title><p`+names.String()+`><meta property="og:title" content="After the tag">`))
-	if want := (Details{Title: "Dal"}); err != nil || got != want {
-		t.Errorf("Read() = %+v, %v, want %+v from before the tag", got, err, want)
 	}
 }
 
