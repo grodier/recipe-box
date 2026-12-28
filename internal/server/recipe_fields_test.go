@@ -146,14 +146,36 @@ func TestFetchDetailsDropsAnImageThatCouldntBeSaved(t *testing.T) {
 	}
 }
 
-func TestFetchDetailsOfAnotherPageDropsTheLastOnesImageAndDescription(t *testing.T) {
+func TestFetchDetailsKeepsAnImageAndDescriptionThePageDoesntHave(t *testing.T) {
 	b := signedUpWith(t, browserOptions{readPage: func(context.Context, string) (linkpage.Details, error) {
 		return linkpage.Details{Title: "Dal"}, nil
 	}})
-	last := url.Values{"title": {"Lemon chicken"}, "image": {"https://img.example.com/chicken.jpg"}, "description": {"Crisp skin."}}
-	form := b.post("/recipes/new", with(with(b.get("/recipes/new").filled(t), last), url.Values{"link": {"example.com/dal"}, "fetch": {""}})).filled(t)
-	if form.Get("title") != "Dal" || form.Get("image") != "" || form.Get("description") != "" {
-		t.Errorf("the form came back with %v, want only Dal's title", form)
+	sent := with(b.get("/recipes/new").filled(t), url.Values{
+		"link": {"example.com/dal"}, "image": {"https://img.example.com/dal.jpg"}, "description": {"Smoky and quick."},
+	})
+	form := b.post("/recipes/new", with(sent, url.Values{"fetch": {""}})).filled(t)
+	if want := with(sent, url.Values{"title": {"Dal"}}); !reflect.DeepEqual(form, want) {
+		t.Errorf("the form came back with %v\nwant the page's title and what was typed: %v", form, want)
+	}
+}
+
+func TestYourOwnRecipeNeedsNoLink(t *testing.T) {
+	b := signedUp(t, "George")
+	for _, path := range []string{"/recipes/new", "/cooks/new"} {
+		form := b.get(path).filled(t)
+		for _, field := range []string{"link", "title", "image", "description"} {
+			if !form.Has(field) {
+				t.Errorf("%s has no %s field before anything is fetched", path, field)
+			}
+		}
+		b.post(path, with(form, url.Values{
+			"title": {"Grandma's dal"}, "image": {"https://img.example.com/dal.jpg"}, "description": {"Smoky and quick."},
+		}))
+		page := b.get("/spaces/self/recipes/" + form.Get("tid"))
+		page.wantText(t, "Smoky and quick.")
+		if got, want := page.images(t), []string{"https://img.example.com/dal.jpg"}; !reflect.DeepEqual(got, want) {
+			t.Errorf("the recipe's page shows images %q, want %q", got, want)
+		}
 	}
 }
 

@@ -20,11 +20,10 @@
       {{if eq $focus "title"}}autofocus{{end}} />
     {{with .FieldErrors.title}}<span class="error" id="title-error">{{.}}</span>{{end}}
   </div>
-  {{if .Image}}
   <div class="field">
     <label for="image">Image link <span class="hint">(optional)</span></label>
     <div class="field__row">
-      <span class="photo-tile"><img class="photo" src="{{.Image}}" alt="" referrerpolicy="no-referrer" /></span>
+      {{with .Image}}<span class="photo-tile"><img class="photo" src="{{.}}" alt="" referrerpolicy="no-referrer" /></span>{{end}}
       <input type="url" id="image" name="image" value="{{.Image}}" maxlength="2000"
         inputmode="url" autocapitalize="none" spellcheck="false"
         {{with .FieldErrors.image}}aria-invalid="true" aria-describedby="image-error"{{end}}
@@ -32,8 +31,6 @@
     </div>
     {{with .FieldErrors.image}}<span class="error" id="image-error">{{.}}</span>{{end}}
   </div>
-  {{end}}
-  {{if .Description}}
   <div class="field">
     <label for="description">Description <span class="hint">(optional)</span></label>
     <textarea id="description" name="description" rows="4" maxlength="1000"
@@ -41,5 +38,4 @@
       {{if eq $focus "description"}}autofocus{{end}}>{{.Description}}</textarea>
     {{with .FieldErrors.description}}<span class="error" id="description-error">{{.}}</span>{{end}}
   </div>
-  {{end}}
 {{end}}

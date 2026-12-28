@@ -63,7 +63,7 @@ const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Pag
     loggedIn: true,
     open: async (page) => {
       await page.goto("/recipes/new");
-      await page.getByLabel("Link").fill("https://recipes.invalid/dal");
+      await page.getByLabel("Link (optional)", { exact: true }).fill("https://recipes.invalid/dal");
       await Promise.all([
         page.waitForResponse((r) => r.request().method() === "POST"),
         page.getByRole("button", { name: "Fetch details" }).click(),
@@ -339,7 +339,7 @@ function signUp(page: Page, email: string) {
 async function submit(page: Page, path: string, fields: Record<string, string>) {
   await page.goto(path);
   for (const [name, value] of Object.entries(fields)) {
-    await page.locator(`input[name="${name}"]`).fill(value);
+    await page.locator(`[name="${name}"]`).fill(value);
   }
   await Promise.all([
     page.waitForResponse((r) => r.request().method() === "POST"),
@@ -364,31 +364,24 @@ async function logInSample(page: Page) {
 // Why: an earlier width or run may have saved them. Saving all four again
 // when one is missing keeps them the newest on Recipes.
 async function saveSampleRecipes(page: Page) {
-  const oldestFirst = [
+  const oldestFirst: Record<string, string>[] = [
     { title: "Grandma's dal", link: "" },
     {
       title: "Sheet-pan gnocchi with peppers and a very long title that wraps",
       link: "https://smittenkitchen.com/gnocchi",
     },
     { title: "Miso butter noodles", link: "https://www.instagram.com/p/miso-noodles" },
+    {
+      title: "Chicken thighs with lemon",
+      link: "https://www.bonappetit.com/recipe/lemon-chicken",
+      image: "https://img.example.com/chicken.svg",
+      description: "Crisp-skinned thighs, roasted over lemon slices that turn into the sauce.",
+    },
   ];
-  const withDetails = {
-    title: "Chicken thighs with lemon",
-    link: "https://www.bonappetit.com/recipe/lemon-chicken",
-    image: "https://img.example.com/chicken.svg",
-    description: "Crisp-skinned thighs, roasted over lemon slices that turn into the sauce.",
-  };
   await page.goto("/recipes?space=self");
-  const saved = await Promise.all(
-    [...oldestFirst, withDetails].map((r) => page.getByRole("link", { name: r.title }).count()),
-  );
+  const saved = await Promise.all(oldestFirst.map((r) => page.getByRole("link", { name: r.title }).count()));
   if (saved.every((n) => n > 0)) return;
   for (const r of oldestFirst) await submit(page, "/recipes/new?from=/recipes?space=self", r);
-  // Why: the image and description fields show only after a fetch, and a sample
-  // page to fetch would be on this machine, which the app refuses to read.
-  await page.goto("/recipes/new");
-  const tid = await page.locator("input[name=tid]").inputValue();
-  await page.request.post("/recipes/new", { form: { ...withDetails, tid, space: "self" } });
 }
 
 // Why: an earlier width or run may have made the sample space.

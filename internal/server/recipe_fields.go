@@ -1,6 +1,7 @@
 package server
 
 import (
+	"cmp"
 	"context"
 	"net/http"
 	"strings"
@@ -67,11 +68,10 @@ func (s *Server) fetchDetails(ctx context.Context, v *validator.Validator, field
 		return
 	}
 	fields.Title = cut(details.Title, maxTitle)
-	fields.Image = ""
 	if image, ok := recipe.ParseLink(details.Image); ok && validator.MaxChars(image, maxLink) {
 		fields.Image = image
 	}
-	fields.Description = cut(details.Description, maxDescription)
+	fields.Description = cmp.Or(cut(details.Description, maxDescription), fields.Description)
 }
 
 func cut(s string, maxChars int) string {
