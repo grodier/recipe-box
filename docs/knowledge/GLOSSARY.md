@@ -1,27 +1,29 @@
 # Glossary
 
+One line per term: what it means to someone using the app, what it isn't, and its name in code. Addresses, limits, who can change what and how a page behaves live in the code or the issue.
+
 - **Space**: the people and records that share one set of recipes and one calendar. Either a personal space or a shared space. Matches atproto Spaces. Not a "household", "family", "team" or "group". `space.Space`, the `spaces` table.
-- **Personal space**: the one space every account has, shown as "Personal". Created at sign-up, seen only by its owner, can't be left, shared or renamed. Key `self`. `space.Personal`; the database allows one per account, with its owner as its only member.
-- **Shared space**: a space its members name, like a household or a recipe club. A person can be in any number. Its key is its TID. Its page is `/spaces/<TID>`, made from "New shared space" on Settings. `space.Shared`.
-- **Default space**: where new things go when a form doesn't start on another space. Not where you land, which is Recipes. Personal until you choose a shared space: "Make this my default space" on New shared space, ticked when Personal is your only space, or "Make default" on a space's page. `space.Space.Default`, `accounts.default_space_id` (empty means Personal).
+- **Personal space**: the one space every account has, seen only by its owner and shown as "Personal". `space.Personal`.
+- **Shared space**: a space its members name, like a household or a recipe club. A person can be in any number. `space.Shared`.
+- **Default space**: the space new things go in when you haven't chosen one. Not where you land, which is Recipes. `space.Space.Default`.
 - **Member**: a person in a space. All members of a shared space are equal. The `space_members` table.
-- **Recipes**: every recipe in every space you're in, newest first, labelled by space, with recipes sharing a link shown as one, their cooks and ratings counted together. A menu narrows it to one space, at `?space=<key>`. A view at `/recipes`, the first tab and where you land. Not "All recipes", and not "box" or "recipe box", which is the app's name.
+- **Recipes**: the list of every recipe in every space you're in, and the page you land on. Not "All recipes", and not "box" or "recipe box", which is the app's name.
 - **Recipe**: a dish saved in one space. The same dish in two spaces is two recipes. Not a cook, which is one time a space made it. `recipe.Recipe`, the `recipes` table.
-- **Cook**: one time a space made a recipe, and its date. The calendar shows cooks. Its recipe is in the same space. Not a "meal" or "entry". Its page is `/spaces/<key>/cooks/<TID>`, made from "Log a cook" in the top bar. Whoever logged it can change its date, and nothing else about it, at `/spaces/<key>/cooks/<TID>/edit`, which has their note too. They can also delete it, with everyone's reactions to it, at `/spaces/<key>/cooks/<TID>/delete`. `cook.Cook`, the `cooks` table; the database refuses two with the same TID in one space.
-- **Recipe note**: one member's standing note on a recipe ("always double the garlic"). Only its author changes it. Not a reaction, which is about one cook. Not in code yet.
-- **Reaction**: one member's verdict on one cook: 1–5 stars, a note, or both. The note says what they changed from the recipe and how it turned out. Only its author changes it. Not a "rating" of a recipe; a recipe's stars are the average of its reactions that have them, which its page counts as "ratings". Pages show the stars and the notes apart: you tap your stars on the cook's page, and add or edit your note at `/spaces/<key>/cooks/<TID>/note`, or on the cook's edit page if you logged it. `cook.Reaction`, the `reactions` table; the database allows one per person per cook.
+- **Cook**: one time a space made a recipe, and its date. Not a "meal" or "entry". `cook.Cook`, the `cooks` table.
+- **Recipe note**: one member's standing note on a recipe ("always double the garlic"). Not a reaction, which is about one cook. Not in code yet.
+- **Reaction**: one member's verdict on one cook: 1–5 stars, a note on what they changed and how it turned out, or both. Not a "rating" of a recipe; a recipe's ratings are the stars from its reactions. `cook.Reaction`, the `reactions` table.
 - **Photo**: a picture attached to a cook by a member. A recipe's gallery is its cooks' photos. Not in code yet.
-- **Calendar**: the cooks of every space you're in, by month or week, narrowed to one space from a menu, at `&space=<key>`. One day is always selected. A view at `/calendar?day=2026-12-14`, not a record. `&view=week` shows its week on a phone; a computer always shows both. `&year=2025` puts that year's twelve months, with their counts of cooks, in its place.
-- **Selected day**: the day highlighted on the calendar. Its cooks are listed below a phone's month; the week lists all seven days'. Today until you tap another. Not where the top bar's "Log a cook" starts, which is today.
-- **Discover**: the third tab: new articles from food sites the app follows. Not in code yet.
-- **Settings**: your page, opened from your avatar: your spaces, "New shared space" and Log out. Not "profile" or "account page". `/settings`. Your email and password aren't in code yet.
-- **Invite**: a single-use link, valid 7 days, that joins a person to a shared space. A copied one works for the first person to join with it; an emailed one only for an account with that address. It lets them sign up even if their email isn't on the sign-up list. An open invite is one not yet used, expired or canceled; any member can cancel it on the space's page. Not in code yet.
-- **Author**: the member who created a record. Every record has one, and only its author edits or deletes it. A recipe shows it as "added by"; a cook doesn't show it. `recipe.Recipe.AuthorID`; the database requires the author to be a member of the record's space.
-- **TID**: atproto timestamp ID, 13 characters, made by the client when a record is created. Identifies a record together with its author and record type, never alone. Not a DID. `tid.TID`.
-- **DID**: atproto account ID, linked to an account when atproto sign-in arrives. Not a TID. Not in code yet.
-- **Account**: one person's login: a name and one or more sign-in methods. Its ID is internal, never shown. A member is an account in a space. Not a "user" or "profile". `account.Account`, the `accounts` table.
-- **Sign-in method**: one way into an account (email and password now; Apple, Google, atproto later), identified by its kind and subject, e.g. kind `email`, subject the lowercased email. An account can have several. The `sign_in_methods` table.
-- **Confirmed email**: an address its owner has proven by using a link sent to it. Until then the app reminds you and holds nothing back. Not "verified". Not in code yet.
-- **Outbox**: the emails waiting to be sent, and those from the last 7 days with their text cleared. Not in code yet.
-- **Sign-up list**: the emails allowed to sign up without an invite, set on the server. Sign-up is invite-only otherwise. `RECIPEBOX_SIGNUP_EMAILS`, `server.Config.SignupEmails`.
-- **Log in / log out**: what a person does at /login and /logout. "Sign-in method" stays the name for the ways in. Not "sign in" in page text.
+- **Calendar**: the cooks of every space you're in, by month or week. A view, not a record.
+- **Selected day**: the day highlighted on the calendar, whose cooks are listed with it.
+- **Discover**: new articles from food sites the app follows. Not in code yet.
+- **Settings**: the page about you: your account and your spaces. Not "profile" or "account page".
+- **Invite**: a link that joins one person to a shared space. An open invite is one not yet used, expired or canceled. Not in code yet.
+- **Author**: the member who created a record. A recipe shows it as "added by". `recipe.Recipe.AuthorID`.
+- **TID**: atproto timestamp ID. Identifies a record together with its author and record type, never alone. Not a DID. `tid.TID`.
+- **DID**: atproto account ID. Not a TID. Not in code yet.
+- **Account**: one person's login: a name and one or more sign-in methods. A member is an account in a space. Not a "user" or "profile". `account.Account`, the `accounts` table.
+- **Sign-in method**: one way into an account: email and password now; Apple, Google or atproto later. The `sign_in_methods` table.
+- **Confirmed email**: an address its owner has proven is theirs, using a link sent to it. Not "verified". Not in code yet.
+- **Outbox**: the emails waiting to be sent. Not in code yet.
+- **Sign-up list**: the emails allowed to sign up without an invite. `server.Config.SignupEmails`.
+- **Log in / log out**: the words for getting into your account and leaving it. "Sign-in method" stays the name for the ways in. Not "sign in" in page text.
