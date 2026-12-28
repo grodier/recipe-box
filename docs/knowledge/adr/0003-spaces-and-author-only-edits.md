@@ -1,6 +1,6 @@
 # 3. Personal and shared spaces, edited only by each record's author
 
-Status: accepted (2026-12-14). Partly supersedes 0001's consequences.
+Status: accepted (2026-12-14). Partly supersedes 0001's consequences. Its author-only editing is superseded by 0004 for recipes.
 
 Amended (2026-12-17, #86): log-in and sign-up now send you straight to your default space's Recipes page, `/spaces/<key>/recipes`, not to `/`. The same function decides it for `/`, so one place still decides where you land.
 
