@@ -89,9 +89,9 @@ func read(ctx context.Context, client *http.Client, link string) (Details, error
 func parse(page io.Reader, pageURL *url.URL) Details {
 	var recipe, preview, plain Details
 	z := html.NewTokenizer(page)
-	// Why: a crafted tag or recipe-data script can take about 60 times its size
+	// Why: a crafted tag or recipe-data script can take 60 to 80 times its size
 	// in memory, and production has 512 MB in all. Reading stops at any longer
-	// tag, script, comment or text, and what follows it is lost.
+	// tag, script, comment or text.
 	z.SetMaxBuf(512 << 10)
 	for z.Next() != html.ErrorToken {
 		t := z.Token()

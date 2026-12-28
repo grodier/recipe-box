@@ -159,7 +159,7 @@ func TestFetchDetailsKeepsAnImageAndDescriptionThePageDoesntHave(t *testing.T) {
 	}
 }
 
-func TestYourOwnRecipeNeedsNoLink(t *testing.T) {
+func TestAnImageAndDescriptionCanBeTypedWithoutFetching(t *testing.T) {
 	b := signedUp(t, "George")
 	for _, path := range []string{"/recipes/new", "/cooks/new"} {
 		form := b.get(path).filled(t)

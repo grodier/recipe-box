@@ -63,7 +63,7 @@ const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Pag
     loggedIn: true,
     open: async (page) => {
       await page.goto("/recipes/new");
-      await page.getByLabel("Link (optional)", { exact: true }).fill("https://recipes.invalid/dal");
+      await page.getByLabel(/^Link/).fill("https://recipes.invalid/dal");
       await Promise.all([
         page.waitForResponse((r) => r.request().method() === "POST"),
         page.getByRole("button", { name: "Fetch details" }).click(),
@@ -365,7 +365,7 @@ async function logInSample(page: Page) {
 // when one is missing keeps them the newest on Recipes.
 async function saveSampleRecipes(page: Page) {
   const oldestFirst: Record<string, string>[] = [
-    { title: "Grandma's dal", link: "" },
+    { title: "Grandma's dal" },
     {
       title: "Sheet-pan gnocchi with peppers and a very long title that wraps",
       link: "https://smittenkitchen.com/gnocchi",

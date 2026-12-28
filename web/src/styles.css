@@ -201,6 +201,7 @@ input[type="checkbox"]:checked {
 
 .description {
   font-family: var(--font-read);
+  white-space: pre-line;
   overflow-wrap: anywhere;
 }
 
