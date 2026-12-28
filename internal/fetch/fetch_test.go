@@ -27,7 +27,11 @@ func TestClientRefusesPrivateAddresses(t *testing.T) {
 		}
 	}
 
-	redirect := serve(t, func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, local, http.StatusFound) })
+	redirected := false
+	redirect := serve(t, func(w http.ResponseWriter, r *http.Request) {
+		redirected = true
+		http.Redirect(w, r, local, http.StatusFound)
+	})
 	client := newClient(func(network, address string, c syscall.RawConn) error {
 		if "http://"+address == redirect {
 			return nil
@@ -37,6 +41,9 @@ func TestClientRefusesPrivateAddresses(t *testing.T) {
 	if resp, err := client.Get(redirect); err == nil {
 		resp.Body.Close()
 		t.Error("a redirect to localhost was followed, want it refused")
+	}
+	if !redirected {
+		t.Error("the page that redirects to localhost never got a request, so nothing followed its redirect")
 	}
 	if asked {
 		t.Error("the server on localhost got a request")
@@ -54,7 +61,16 @@ func TestClientRefusesPrivateAddresses(t *testing.T) {
 		"[fd00::1]:80":              false,
 		"[fe80::1%eth0]:80":         false,
 		"[::ffff:10.0.0.5]:80":      false,
+		"0.1.2.3:80":                false,
+		"192.0.0.8:80":              false,
+		"198.18.0.1:80":             false,
+		"240.0.0.1:80":              false,
 		"[64:ff9b::10.0.0.5]:80":    false,
+		"[64:ff9b:1::a00:5]:80":     false,
+		"[2001::a00:5]:80":          false,
+		"[2001:db8::1]:80":          false,
+		"[2002:a00:5::1]:80":        false,
+		"[fec0::1]:80":              false,
 		"93.184.215.14:443":         true,
 		"[2606:4700::6810:1]:443":   true,
 		"[::ffff:93.184.215.14]:80": true,

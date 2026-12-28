@@ -1,4 +1,4 @@
-// Package webpage reads what a page on another site says about itself.
+// Package webpage reads a web page's title, image and description.
 package webpage
 
 import (
@@ -18,17 +18,17 @@ import (
 	"golang.org/x/net/html/charset"
 )
 
-// Details come from the page's recipe data where it has them, and otherwise from
-// what it says about the whole page. Any of them can be "". Image is an http or
-// https address.
+// Details are the recipe's when the page has recipe data, with any gaps filled
+// from the page's own. Any can be "". Image is otherwise a full http or https
+// address.
 type Details struct {
 	Title, Image, Description string
 }
 
-// Read gets the page at address with client, which must be from package fetch
-// unless the app itself chose the address.
-func Read(ctx context.Context, client *http.Client, address string) (Details, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
+// Read follows link wherever it redirects, so client must be from
+// fetch.NewClient: even a site the app chose can redirect into its own network.
+func Read(ctx context.Context, client *http.Client, link string) (Details, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, link, nil)
 	if err != nil {
 		return Details{}, fmt.Errorf("read web page: %w", err)
 	}
@@ -40,14 +40,14 @@ func Read(ctx context.Context, client *http.Client, address string) (Details, er
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return Details{}, fmt.Errorf("read web page: %s answered %s", address, resp.Status)
+		return Details{}, fmt.Errorf("read web page: %s answered %s", link, resp.Status)
 	}
 	contentType := resp.Header.Get("Content-Type")
 	if t, _, _ := mime.ParseMediaType(contentType); t != "text/html" && t != "application/xhtml+xml" {
-		return Details{}, fmt.Errorf("read web page: %s is %q, not a web page", address, contentType)
+		return Details{}, fmt.Errorf("read web page: %s is %q, not a web page", link, contentType)
 	}
-	// Why: a longer page is cut, not refused: its title and recipe data are
-	// usually near the top.
+	// Why: a longer page is cut, not refused, because its details usually come
+	// early.
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 3<<20))
 	if err != nil {
 		return Details{}, fmt.Errorf("read web page: %w", err)
@@ -62,9 +62,8 @@ func Read(ctx context.Context, client *http.Client, address string) (Details, er
 func parse(page io.Reader, pageURL *url.URL) Details {
 	var recipe, preview, plain Details
 	z := html.NewTokenizer(page)
-	// Why: a crafted tag or recipe-data script can take 60 to 80 times its size
-	// in memory, and production has 512 MB in all. Reading stops at any longer
-	// tag, script, comment or text.
+	// Why: a crafted tag or script can take 80 times its size in memory, and
+	// production has 512 MB in all.
 	z.SetMaxBuf(512 << 10)
 	for z.Next() != html.ErrorToken {
 		t := z.Token()
@@ -110,8 +109,7 @@ func attr(t html.Token, key string) string {
 	return ""
 }
 
-// Why: sites put tags and escaped characters, like &#8217;, in text that
-// should have neither.
+// Why: sites put tags and escapes, like &#8217;, where plain text belongs.
 func plainText(s string) string {
 	var b strings.Builder
 	z := html.NewTokenizer(strings.NewReader(s))

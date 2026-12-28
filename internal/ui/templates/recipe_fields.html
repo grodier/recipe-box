@@ -1,6 +1,6 @@
 {{define "recipe-fields"}}
   {{$focus := .FirstError "link" "title" "image" "description"}}
-  {{/* Why: Enter presses a form's first submit button. This one saves, so Enter never fetches over what was typed. */}}
+  {{/* Why: Enter presses the first submit button, which must save, not fetch over what was typed. */}}
   <button class="visually-hidden" type="submit" tabindex="-1" aria-hidden="true"></button>
   <div class="field">
     <label for="link">Link <span class="hint">(optional)</span></label>

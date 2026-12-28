@@ -11,16 +11,14 @@ import (
 	"github.com/grodier/recipe-box/internal/tid"
 )
 
-// A Recipe is identified by its space and TID. It holds a link, never a copy
-// of the recipe.
+// A Recipe is identified by its space and TID.
 type Recipe struct {
 	SpaceID    string
 	TID        tid.TID
 	AuthorID   string
 	AuthorName string
 	Title      string
-	// Link, Image and Description can be "". Image is the address of a picture
-	// on another site.
+	// Link, Image and Description can be "". Image is a web address.
 	Link        string
 	Image       string
 	Description string

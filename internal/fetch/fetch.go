@@ -1,5 +1,4 @@
-// Package fetch makes requests to addresses the app doesn't choose, such as a
-// link someone pastes.
+// Package fetch provides an HTTP client for other people's sites.
 package fetch
 
 import (
@@ -12,16 +11,16 @@ import (
 	"time"
 )
 
-// NewClient's client connects only to public addresses, so nobody can use the
-// app to reach its own network. It doesn't limit how much a caller reads.
+// NewClient's client refuses private addresses, so nobody can use the app to
+// reach its own network.
 func NewClient() *http.Client {
 	return newClient(refusePrivate)
 }
 
 func newClient(checkAddress func(network, address string, c syscall.RawConn) error) *http.Client {
-	// Why: the check runs on the address being dialed, so neither a redirect
-	// nor a host name that points somewhere private gets past it. A proxy from
-	// the environment would be dialed instead of the site, so there is none.
+	// Why: Control sees the address each connection really goes to, so a redirect
+	// or a host name can't lead somewhere private. With a Proxy it would see only
+	// the proxy.
 	dialer := &net.Dialer{Control: checkAddress}
 	return &http.Client{
 		Timeout: 5 * time.Second,
@@ -46,8 +45,7 @@ func refusePrivate(_, address string, _ syscall.RawConn) error {
 	return nil
 }
 
-// Why: addresses in 64:ff9b::/96, 64:ff9b:1::/48, 2001::/32 and 2002::/16 can
-// lead to a private IPv4 address.
+// Why: 64:ff9b, 2001::/32 and 2002 addresses can wrap a private IPv4 address.
 var rangesNetipMisses = []netip.Prefix{
 	netip.MustParsePrefix("0.0.0.0/8"),
 	netip.MustParsePrefix("100.64.0.0/10"),
