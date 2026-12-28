@@ -3,6 +3,7 @@ package server
 import (
 	"cmp"
 	"context"
+	"errors"
 	"net/http"
 	"strings"
 
@@ -62,6 +63,9 @@ func (s *Server) fetchDetails(ctx context.Context, v *validator.Validator, field
 		return
 	}
 	details, err := s.readPage(ctx, link)
+	if err == nil && details.Title == "" {
+		err = errors.New("the page has no title")
+	}
 	if err != nil {
 		s.logger.Info("fetch recipe details", "error", err)
 		v.AddNonFieldError("Couldn't read that page. Type a title.")

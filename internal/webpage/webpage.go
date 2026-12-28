@@ -1,6 +1,5 @@
-// Package linkpage reads a recipe's title, image and description from the web
-// page its link opens.
-package linkpage
+// Package webpage reads what a page on another site says about itself.
+package webpage
 
 import (
 	"bytes"
@@ -10,80 +9,54 @@ import (
 	"fmt"
 	"io"
 	"mime"
-	"net"
 	"net/http"
-	"net/netip"
 	"net/url"
 	"slices"
 	"strings"
-	"syscall"
-	"time"
 
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/charset"
 )
 
-// Details are what a page says about its recipe. Image is an http or https
-// address. Image and Description are "" when the page has none.
+// Details come from the page's recipe data where it has them, and otherwise from
+// what it says about the whole page. Any of them can be "". Image is an http or
+// https address.
 type Details struct {
 	Title, Image, Description string
 }
 
-// Read returns the details of the recipe on the page at link. It connects
-// only to public addresses. A page without a title is an error.
-func Read(ctx context.Context, link string) (Details, error) {
-	return read(ctx, newClient(refusePrivate), link)
-}
-
-func newClient(checkAddress func(network, address string, c syscall.RawConn) error) *http.Client {
-	// Why: the check runs on the address being dialed, so neither a redirect
-	// nor a host name that points somewhere private gets past it. A proxy from
-	// the environment would be dialed instead of the page, so there is none.
-	dialer := &net.Dialer{Control: checkAddress}
-	return &http.Client{
-		Timeout: 5 * time.Second,
-		Transport: &http.Transport{
-			DialContext:       dialer.DialContext,
-			ForceAttemptHTTP2: true,
-			DisableKeepAlives: true,
-		},
-	}
-}
-
-func read(ctx context.Context, client *http.Client, link string) (Details, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, link, nil)
+// Read gets the page at address with client, which must be from package fetch
+// unless the app itself chose the address.
+func Read(ctx context.Context, client *http.Client, address string) (Details, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
 	if err != nil {
-		return Details{}, fmt.Errorf("read link's page: %w", err)
+		return Details{}, fmt.Errorf("read web page: %w", err)
 	}
 	req.Header.Set("User-Agent", "RecipeBox/1.0")
 	req.Header.Set("Accept", "text/html,application/xhtml+xml")
 	resp, err := client.Do(req)
 	if err != nil {
-		return Details{}, fmt.Errorf("read link's page: %w", err)
+		return Details{}, fmt.Errorf("read web page: %w", err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return Details{}, fmt.Errorf("read link's page: %s answered %s", link, resp.Status)
+		return Details{}, fmt.Errorf("read web page: %s answered %s", address, resp.Status)
 	}
 	contentType := resp.Header.Get("Content-Type")
 	if t, _, _ := mime.ParseMediaType(contentType); t != "text/html" && t != "application/xhtml+xml" {
-		return Details{}, fmt.Errorf("read link's page: %s is %q, not a web page", link, contentType)
+		return Details{}, fmt.Errorf("read web page: %s is %q, not a web page", address, contentType)
 	}
 	// Why: a longer page is cut, not refused: its title and recipe data are
 	// usually near the top.
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 3<<20))
 	if err != nil {
-		return Details{}, fmt.Errorf("read link's page: %w", err)
+		return Details{}, fmt.Errorf("read web page: %w", err)
 	}
 	text, err := charset.NewReader(bytes.NewReader(body), contentType)
 	if err != nil {
-		return Details{}, fmt.Errorf("read link's page: %w", err)
+		return Details{}, fmt.Errorf("read web page: %w", err)
 	}
-	d := parse(text, resp.Request.URL)
-	if d.Title == "" {
-		return Details{}, fmt.Errorf("read link's page: %s has no title", link)
-	}
-	return d, nil
+	return parse(text, resp.Request.URL), nil
 }
 
 func parse(page io.Reader, pageURL *url.URL) Details {
@@ -204,33 +177,4 @@ func imageAddress(image any) string {
 		return imageAddress(image["url"])
 	}
 	return ""
-}
-
-func refusePrivate(_, address string, _ syscall.RawConn) error {
-	ap, err := netip.ParseAddrPort(address)
-	if err != nil {
-		return err
-	}
-	addr := ap.Addr().Unmap().WithZone("")
-	if !addr.IsGlobalUnicast() || addr.IsPrivate() ||
-		slices.ContainsFunc(rangesNetipMisses, func(p netip.Prefix) bool { return p.Contains(addr) }) {
-		return fmt.Errorf("not a public address: %s", address)
-	}
-	return nil
-}
-
-// Why: addresses in 64:ff9b::/96, 64:ff9b:1::/48, 2001::/32 and 2002::/16 can
-// lead to a private IPv4 address.
-var rangesNetipMisses = []netip.Prefix{
-	netip.MustParsePrefix("0.0.0.0/8"),
-	netip.MustParsePrefix("100.64.0.0/10"),
-	netip.MustParsePrefix("192.0.0.0/24"),
-	netip.MustParsePrefix("198.18.0.0/15"),
-	netip.MustParsePrefix("240.0.0.0/4"),
-	netip.MustParsePrefix("64:ff9b::/96"),
-	netip.MustParsePrefix("64:ff9b:1::/48"),
-	netip.MustParsePrefix("2001::/32"),
-	netip.MustParsePrefix("2001:db8::/32"),
-	netip.MustParsePrefix("2002::/16"),
-	netip.MustParsePrefix("fec0::/10"),
 }

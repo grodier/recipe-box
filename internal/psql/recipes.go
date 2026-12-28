@@ -15,9 +15,6 @@ type RecipeStore struct {
 	DB *sql.DB
 }
 
-// Create saves r with its SpaceID, TID, AuthorID, Title, Link, Image and
-// Description, and returns recipe.ErrDuplicateTID if the space already has a
-// recipe with that TID.
 func (s *RecipeStore) Create(ctx context.Context, r recipe.Recipe) error {
 	return insertRecipe(ctx, s.DB, r)
 }
