@@ -2,6 +2,7 @@ package linkpage
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -123,6 +124,18 @@ func TestReadStopsAfter3MB(t *testing.T) {
 		servePage(t, `<title>Dal</title>`+padding+`<meta name="description" content="Too far down">`))
 	if want := (Details{Title: "Dal"}); err != nil || got != want {
 		t.Errorf("Read() = %+v, %v, want %+v from the first 3 MB", got, err, want)
+	}
+}
+
+func TestReadStopsAtATagTooLargeToReadSafely(t *testing.T) {
+	var names strings.Builder
+	for i := range 200_000 {
+		fmt.Fprintf(&names, " a%x", i)
+	}
+	got, err := read(context.Background(), newClient(nil),
+		servePage(t, `<title>Dal</title><p`+names.String()+`><meta property="og:title" content="After the tag">`))
+	if want := (Details{Title: "Dal"}); err != nil || got != want {
+		t.Errorf("Read() = %+v, %v, want %+v from before the tag", got, err, want)
 	}
 }
 

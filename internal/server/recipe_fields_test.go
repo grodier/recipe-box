@@ -15,14 +15,6 @@ import (
 	xhtml "golang.org/x/net/html"
 )
 
-func signedUpWith(t *testing.T, opts browserOptions) *browser {
-	t.Helper()
-	email := newEmail(t)
-	b := newBrowserWith(t, Config{Env: "development", SignupEmails: email}, opts)
-	b.post("/signup", url.Values{"name": {"George"}, "email": {email}, "password": {pw}}).wantAt(t, "/recipes")
-	return b
-}
-
 func (p page) images(t *testing.T) []string {
 	t.Helper()
 	var addresses []string

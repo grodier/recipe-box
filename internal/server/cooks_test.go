@@ -756,10 +756,7 @@ func (someoneElsesCook) Get(_ context.Context, spaceID string, id tid.TID) (cook
 }
 
 func TestSavingACookWithATIDSomeoneElseUsedAsksToSaveAgain(t *testing.T) {
-	email := newEmail(t)
-	b := newBrowserWith(t, Config{Env: "development", SignupEmails: email},
-		browserOptions{cooks: func(s CookStore) CookStore { return someoneElsesCook{s} }})
-	b.post("/signup", url.Values{"name": {"George"}, "email": {email}, "password": {pw}})
+	b := signedUpWith(t, browserOptions{cooks: func(s CookStore) CookStore { return someoneElsesCook{s} }})
 	values := with(b.openLogCook(t, "/recipes").filled(t), url.Values{"title": {"Dal"}})
 
 	b.post("/cooks/new", values).wantSaveAgain(t, values, "That didn't save. Please save again.")

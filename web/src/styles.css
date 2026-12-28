@@ -1165,7 +1165,6 @@ a.add-link {
 }
 
 .photo-tile {
-  display: block;
   flex: none;
   width: 4.5rem;
   height: 4.5rem;

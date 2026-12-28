@@ -82,6 +82,14 @@ func newBrowserWith(t *testing.T, cfg Config, opts browserOptions) *browser {
 	return &browser{t: t, srv: srv, client: &http.Client{Jar: jar}}
 }
 
+func signedUpWith(t *testing.T, opts browserOptions) *browser {
+	t.Helper()
+	email := newEmail(t)
+	b := newBrowserWith(t, Config{Env: "development", SignupEmails: email}, opts)
+	b.post("/signup", url.Values{"name": {"George"}, "email": {email}, "password": {pw}}).wantAt(t, "/recipes")
+	return b
+}
+
 type page struct {
 	status       int
 	path         string

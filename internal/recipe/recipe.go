@@ -1,6 +1,6 @@
 // Package recipe holds what the stores and the server share about recipes: a
-// title in one space, with an optional link to where the dish came from, image
-// and description.
+// title in one space and, if it has them, a link to where the dish came from,
+// an image's address and a description.
 package recipe
 
 import (
