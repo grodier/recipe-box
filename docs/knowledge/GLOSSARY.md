@@ -9,7 +9,7 @@ One line per term: what it means to someone using the app, what it isn't, and it
 - **Member**: a person in a space. All members of a shared space are equal. The `space_members` table.
 - **Recipes**: the list of every recipe in every space you're in, and the page you land on. Not "All recipes", and not "box" or "recipe box", which is the app's name.
 - **Recipe**: a dish saved in one space. The same dish in two spaces is two recipes. Not a cook, which is one time a space made it. `recipe.Recipe`, the `recipes` table.
-- **Version**: a recipe's details as one member saved them. A recipe shows its newest. Not a second recipe. Not in code yet.
+- **Version**: a recipe's details as one member saved them. A recipe shows its newest. Not a second recipe. The `recipe_versions` table.
 - **Cook**: one time a space made a recipe, and its date. Not a "meal" or "entry". `cook.Cook`, the `cooks` table.
 - **Recipe note**: one member's standing note on a recipe ("always double the garlic"). Not a reaction, which is about one cook. Not in code yet.
 - **Reaction**: one member's verdict on one cook: 1–5 stars, a note on what they changed and how it turned out, or both. Not a "rating" of a recipe; a recipe's ratings are the stars from its reactions. `cook.Reaction`, the `reactions` table.

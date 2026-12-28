@@ -21,10 +21,14 @@ func (s *RecipeStore) Create(ctx context.Context, r recipe.Recipe) error {
 
 func insertRecipe(ctx context.Context, db execer, r recipe.Recipe) error {
 	_, err := db.ExecContext(ctx,
-		`INSERT INTO recipes (space_id, tid, author_id, title, link, image, description)
-		VALUES ($1, $2, $3, $4, NULLIF($5, ''), NULLIF($6, ''), NULLIF($7, ''))`,
+		`WITH the_recipe AS (
+			INSERT INTO recipes (space_id, tid, author_id) VALUES ($1, $2, $3)
+		)
+		INSERT INTO recipe_versions (space_id, tid, author_id, recipe_tid, title, link, image, description)
+		VALUES ($1, $2, $3, $2, $4, NULLIF($5, ''), NULLIF($6, ''), NULLIF($7, ''))`,
 		r.SpaceID, r.TID, r.AuthorID, r.Title, r.Link, r.Image, r.Description)
-	if e := pq.As(err, pqerror.UniqueViolation); e != nil && e.Constraint == "one_recipe_per_tid_in_a_space" {
+	if e := pq.As(err, pqerror.UniqueViolation); e != nil &&
+		(e.Constraint == "one_recipe_per_tid_in_a_space" || e.Constraint == "one_version_per_tid_in_a_space") {
 		return recipe.ErrDuplicateTID
 	}
 	if err != nil {
@@ -33,10 +37,25 @@ func insertRecipe(ctx context.Context, db execer, r recipe.Recipe) error {
 	return nil
 }
 
+// Why: never by TID or created_at, because clocks can be wrong.
+const newestVersion = `NOT EXISTS (
+	SELECT 1 FROM recipe_versions newer
+	WHERE newer.space_id = v.space_id AND newer.recipe_tid = v.recipe_tid AND newer.replaces_tid = v.tid)`
+
 // Get returns the recipe with id in the space with spaceID, or
 // recipe.ErrNotFound.
 func (s *RecipeStore) Get(ctx context.Context, spaceID string, id tid.TID) (recipe.Recipe, error) {
-	recipes, err := s.list(ctx, `r.space_id = $1 AND r.tid = $2`, spaceID, id)
+	return s.get(ctx, newestVersion, spaceID, id)
+}
+
+// GetFirstVersion is Get with the details the recipe was added with, before
+// anyone's edits.
+func (s *RecipeStore) GetFirstVersion(ctx context.Context, spaceID string, id tid.TID) (recipe.Recipe, error) {
+	return s.get(ctx, `v.replaces_tid IS NULL`, spaceID, id)
+}
+
+func (s *RecipeStore) get(ctx context.Context, version, spaceID string, id tid.TID) (recipe.Recipe, error) {
+	recipes, err := s.list(ctx, version+` AND r.space_id = $1 AND r.tid = $2`, spaceID, id)
 	if err != nil {
 		return recipe.Recipe{}, err
 	}
@@ -48,7 +67,7 @@ func (s *RecipeStore) Get(ctx context.Context, spaceID string, id tid.TID) (reci
 
 // List returns the recipes in the spaces with spaceIDs, newest saved first.
 func (s *RecipeStore) List(ctx context.Context, spaceIDs []string) ([]recipe.Recipe, error) {
-	return s.list(ctx, `r.space_id = ANY($1)`, pq.Array(spaceIDs))
+	return s.list(ctx, newestVersion+` AND r.space_id = ANY($1)`, pq.Array(spaceIDs))
 }
 
 func (s *RecipeStore) list(ctx context.Context, where string, args ...any) ([]recipe.Recipe, error) {
@@ -56,14 +75,15 @@ func (s *RecipeStore) list(ctx context.Context, where string, args ...any) ([]re
 	// its recipe to the top; the server sets created_at. The TID only breaks a
 	// tie.
 	rows, err := s.DB.QueryContext(ctx, `
-		SELECT r.space_id, r.tid, r.author_id, a.name, r.title, r.link, r.image, r.description, r.created_at,
+		SELECT r.space_id, r.tid, r.author_id, a.name, v.title, v.link, v.image, v.description, r.created_at,
 			count(DISTINCT c.tid), max(c.cooked_on), COALESCE(sum(re.stars), 0), count(re.stars)
 		FROM recipes r
+		JOIN recipe_versions v ON v.space_id = r.space_id AND v.recipe_tid = r.tid
 		JOIN accounts a ON a.id = r.author_id
 		LEFT JOIN cooks c ON c.space_id = r.space_id AND c.recipe_tid = r.tid
 		LEFT JOIN reactions re ON re.space_id = c.space_id AND re.cook_tid = c.tid
 		WHERE `+where+`
-		GROUP BY r.space_id, r.tid, a.id
+		GROUP BY r.space_id, r.tid, v.space_id, v.tid, a.id
 		ORDER BY r.created_at DESC, r.tid DESC, r.space_id`,
 		args...)
 	if err != nil {

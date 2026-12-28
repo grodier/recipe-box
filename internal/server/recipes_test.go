@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -327,6 +328,40 @@ func TestSavingTheSameFormTwiceMakesOneRecipe(t *testing.T) {
 	}
 }
 
+func TestSavingTheSameFormAgainAfterAnEditMakesOneRecipe(t *testing.T) {
+	b := signedUp(t, "George")
+	db := psqltest.NewDB(t)
+	recipeForm := with(b.openAddRecipe(t, "/recipes").filled(t), url.Values{"title": {"Dal"}, "link": {"example.com/dal"}})
+	cookForm := with(b.openLogCook(t, "/recipes").filled(t), url.Values{"title": {"Noodles"}, "link": {"example.com/noodles"}})
+	b.post("/recipes/new", recipeForm).wantAt(t, "/spaces/self/recipes/"+recipeForm.Get("tid"))
+	b.post("/cooks/new", cookForm).wantAt(t, "/recipes")
+	psqltest.EditRecipe(t, db, tid.TID(recipeForm.Get("tid")), tid.New(), "Smoky dal")
+	psqltest.EditRecipe(t, db, tid.TID(cookForm.Get("tid")), tid.New(), "Miso noodles")
+
+	b.post("/recipes/new", recipeForm).wantAt(t, "/spaces/self/recipes/"+recipeForm.Get("tid"))
+	b.post("/cooks/new", cookForm).wantAt(t, "/recipes")
+
+	rows := listed(t, b.get("/recipes"))
+	if len(rows) != 2 || !strings.Contains(rows[0], " Miso noodles cooked once ") || !strings.Contains(rows[1], " Smoky dal not cooked yet") {
+		t.Errorf("Recipes lists %q, want the edited noodles and the edited dal, once each", rows)
+	}
+}
+
+func TestSavingWithAnEditsTIDAsksToSaveAgain(t *testing.T) {
+	b := signedUp(t, "George")
+	stew := b.postRecipe(t, "self", "Stew", "")
+	edit := tid.New()
+	psqltest.EditRecipe(t, psqltest.NewDB(t), tid.TID(path.Base(stew)), edit, "Lamb stew")
+
+	recipeForm := with(b.openAddRecipe(t, "/recipes").filled(t), url.Values{"title": {"Dal"}, "tid": {string(edit)}})
+	again := b.post("/recipes/new", recipeForm).wantSaveAgain(t, recipeForm, "That didn't save. Please save again.")
+	b.post("/recipes/new", again).wantAt(t, "/spaces/self/recipes/"+again.Get("tid"))
+
+	cookForm := with(b.openLogCook(t, "/recipes").filled(t), url.Values{"title": {"Noodles"}, "tid": {string(edit)}})
+	again = b.post("/cooks/new", cookForm).wantSaveAgain(t, cookForm, "That didn't save. Please save again.")
+	b.post("/cooks/new", again).wantAt(t, "/recipes")
+}
+
 func TestReusingASavedRecipesFormForADifferentRecipeAsksBeforeSaving(t *testing.T) {
 	b := signedUp(t, "George")
 	for name, change := range map[string]url.Values{
@@ -365,7 +400,7 @@ type someoneElsesTID struct{ RecipeStore }
 
 func (s someoneElsesTID) Create(context.Context, recipe.Recipe) error { return recipe.ErrDuplicateTID }
 
-func (s someoneElsesTID) Get(_ context.Context, spaceID string, id tid.TID) (recipe.Recipe, error) {
+func (s someoneElsesTID) GetFirstVersion(_ context.Context, spaceID string, id tid.TID) (recipe.Recipe, error) {
 	return recipe.Recipe{SpaceID: spaceID, TID: id, AuthorID: "00000000-0000-0000-0000-000000000000", Title: "Theirs"}, nil
 }
 

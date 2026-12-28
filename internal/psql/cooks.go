@@ -79,9 +79,9 @@ func (s *CookStore) ListForDays(ctx context.Context, spaceIDs []string, first, l
 
 func (s *CookStore) list(ctx context.Context, where string, args ...any) ([]cook.Cook, error) {
 	rows, err := s.DB.QueryContext(ctx, `
-		SELECT c.space_id, c.tid, c.author_id, c.recipe_tid, r.title, c.cooked_on
+		SELECT c.space_id, c.tid, c.author_id, c.recipe_tid, v.title, c.cooked_on
 		FROM cooks c
-		JOIN recipes r ON r.space_id = c.space_id AND r.tid = c.recipe_tid
+		JOIN recipe_versions v ON v.space_id = c.space_id AND v.recipe_tid = c.recipe_tid AND `+newestVersion+`
 		WHERE `+where+`
 		ORDER BY c.cooked_on DESC, c.created_at DESC, c.tid DESC`,
 		args...)

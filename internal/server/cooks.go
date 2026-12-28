@@ -170,7 +170,7 @@ func (s *Server) isSavedRecipe(ctx context.Context, saved, c cook.Cook, newRecip
 	if saved.RecipeTID != c.RecipeTID || newRecipe == nil {
 		return saved.RecipeTID == c.RecipeTID, nil
 	}
-	savedRecipe, err := s.recipes.Get(ctx, saved.SpaceID, saved.RecipeTID)
+	savedRecipe, err := s.recipes.GetFirstVersion(ctx, saved.SpaceID, saved.RecipeTID)
 	if err != nil {
 		return false, err
 	}

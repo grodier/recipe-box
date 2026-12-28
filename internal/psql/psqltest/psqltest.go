@@ -110,3 +110,24 @@ func NewSharedSpace(t *testing.T, db *sql.DB, name string, memberIDs ...string) 
 	}
 	return id, key
 }
+
+// EditRecipe saves a version of the recipe with recipeTID that has title and
+// replaces its newest, by the same author. versionTID can be older than the
+// version it replaces.
+func EditRecipe(t *testing.T, db *sql.DB, recipeTID, versionTID tid.TID, title string) {
+	t.Helper()
+	res, err := db.Exec(`
+		INSERT INTO recipe_versions (space_id, tid, author_id, recipe_tid, replaces_tid, title)
+		SELECT v.space_id, $2, v.author_id, v.recipe_tid, v.tid, $3
+		FROM recipe_versions v
+		WHERE v.recipe_tid = $1 AND NOT EXISTS (
+			SELECT 1 FROM recipe_versions n
+			WHERE n.space_id = v.space_id AND n.recipe_tid = v.recipe_tid AND n.replaces_tid = v.tid)`,
+		recipeTID, versionTID, title)
+	if err != nil {
+		t.Fatalf("edit recipe: %v", err)
+	}
+	if n, err := res.RowsAffected(); err != nil || n != 1 {
+		t.Fatalf("edit recipe: saved %d versions, %v, want 1", n, err)
+	}
+}
