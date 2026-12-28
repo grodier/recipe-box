@@ -1,6 +1,5 @@
 -- +goose Up
--- Why: browsers send a line break as two characters, and the form's limit
--- counts it as one.
+-- Why: browsers send a line break as two characters; the form counts it as one.
 ALTER TABLE recipes
     DROP CONSTRAINT recipes_description_check,
     ADD CONSTRAINT recipes_description_check

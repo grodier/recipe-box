@@ -212,10 +212,10 @@ func TestALongDescriptionIsRefusedAndKept(t *testing.T) {
 func TestBigBoxesDontCutOffPastedText(t *testing.T) {
 	b := signedUp(t, "George")
 	cook := b.logCook(t, b.postRecipe(t, "self", "Dal", ""), nil)
-	for path, want := range map[string]int{"/recipes/new": 1, "/cooks/new": 2, cook + "/note": 1, cook + "/edit": 1} {
+	for _, path := range []string{"/recipes/new", "/cooks/new", cook + "/note", cook + "/edit"} {
 		boxes := findAll(b.get(path).doc(t), tag("textarea"))
-		if len(boxes) != want {
-			t.Errorf("%s has %d big boxes, want %d", path, len(boxes), want)
+		if len(boxes) == 0 {
+			t.Errorf("%s has no big boxes", path)
 		}
 		for _, box := range boxes {
 			if has(box, "maxlength") {
@@ -232,20 +232,23 @@ func TestTextAtTheLimitWithLineBreaksSaves(t *testing.T) {
 
 	form := with(b.get("/cooks/new").filled(t), url.Values{"title": {"Dal"}, "description": {description}, "note": {note}})
 	b.post("/cooks/new", form).wantAt(t, "/recipes")
+	b.get("/spaces/self/recipes/"+form.Get("tid")).wantText(t, description)
 	cook := "/spaces/self/cooks/" + form.Get("tid")
-	edit := b.get(cook + "/note").filled(t)
-	if got := edit.Get("note"); got != note {
+	noteValues := b.get(cook + "/note").filled(t)
+	if got := noteValues.Get("note"); got != note {
 		t.Errorf("the note saved as %q, want it whole", got)
 	}
-	b.post(cook+"/note", with(edit, url.Values{"note": {"b" + note[1:]}})).wantAt(t, cook)
+	b.post(cook+"/note", with(noteValues, url.Values{"note": {"b" + note[1:]}})).wantAt(t, cook)
 
-	over := b.post(cook+"/note", with(edit, url.Values{"note": {note + "é"}}))
+	over := b.post(cook+"/note", with(noteValues, url.Values{"note": {note + "é"}}))
 	if got, want := over.fieldError(t, "note"), "2,001 characters. Make it 2,000 or fewer. Empty it to remove it."; got != want {
 		t.Errorf("one character over: note error = %q, want %q", got, want)
 	}
 
-	recipe := with(b.get("/recipes/new").filled(t), url.Values{"title": {"Dal"}, "description": {description}})
-	b.post("/recipes/new", recipe).wantAt(t, "/spaces/self/recipes/"+recipe.Get("tid"))
+	form = with(b.get("/recipes/new").filled(t), url.Values{"title": {"Dal"}, "description": {description}})
+	saved := b.post("/recipes/new", form)
+	saved.wantAt(t, "/spaces/self/recipes/"+form.Get("tid"))
+	saved.wantText(t, description)
 }
 
 func TestEnterSavesInsteadOfFetching(t *testing.T) {

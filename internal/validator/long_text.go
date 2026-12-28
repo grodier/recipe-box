@@ -8,8 +8,7 @@ import (
 	"golang.org/x/text/message"
 )
 
-// CheckLongText records field's error for text typed in a textarea that is
-// over maxChars. A line break counts as one character, though browsers send
+// CheckLongText counts a line break as one character, though browsers send
 // it as two.
 func (v *Validator) CheckLongText(field, text string, maxChars int) {
 	n := utf8.RuneCountInString(strings.ReplaceAll(text, "\r\n", "\n"))
