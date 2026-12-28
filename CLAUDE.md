@@ -8,7 +8,7 @@ This repository is public: no Claude session links in commits, PR descriptions o
 
 ## Agent skills
 
-- Skills: `/plan`, `/build`, `/review`, `/explain`, `/retro` from grodier/agent-skills
+- Skills: `/shape`, `/build`, `/review`, `/explain`, `/retro` from grodier/agent-skills
 - Check: `make check`
 - Conventions: docs/knowledge/CONVENTIONS.md (code), docs/knowledge/STYLE.md (look); where they are silent, follow grodier/rss (Paper Round)
 - Tracker: GitHub issues (grodier/recipe-box)
@@ -18,7 +18,7 @@ This repository is public: no Claude session links in commits, PR descriptions o
 
 ### Planning before building
 
-Issues labelled `needs-plan` get a `/plan` session before `/build`. If a slice needs a UX or data-model choice that neither its issue nor the spec (#1) settles, stop and ask instead of choosing.
+Issues labelled `needs-plan` get a `/shape` session before `/build`. If a slice needs a UX or data-model choice that neither its issue nor the spec (#1) settles, stop and ask instead of choosing.
 
 ### Writing
 
