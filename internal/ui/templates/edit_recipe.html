@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  {{template "head" (printf "Edit recipe, %s" .Recipe.Title)}}
+</head>
+<body class="page--app">
+  {{template "topbar" .}}
+  <main>
+    <p class="back-row"><a class="back" href="/spaces/{{.Space.Key}}/recipes/{{.Recipe.TID}}"><span class="back__name">{{.Recipe.Title}}</span></a></p>
+    <h1>Edit recipe</h1>
+    <form class="form" action="/spaces/{{.Space.Key}}/recipes/{{.Recipe.TID}}/edit" method="post" novalidate>
+      {{range .Form.NonFieldErrors}}
+      <p class="alert alert--error" role="alert">{{.}}</p>
+      {{end}}
+      <input type="hidden" name="opened_version" value="{{.Form.OpenedVersionTID}}" />
+      {{template "recipe-fields" .Form}}
+      <p class="actions">
+        <button class="btn" type="submit">Save</button>
+        <a class="btn btn--secondary" href="/spaces/{{.Space.Key}}/recipes/{{.Recipe.TID}}">Cancel</a>
+      </p>
+    </form>
+  </main>
+  {{template "tabbar" .}}
+</body>
+</html>

@@ -59,7 +59,9 @@ type SpaceStore interface {
 type RecipeStore interface {
 	Create(ctx context.Context, r recipe.Recipe) error
 	Get(ctx context.Context, spaceID string, id tid.TID) (recipe.Recipe, error)
+	SaveVersion(ctx context.Context, v recipe.Version) error
 	GetFirstVersion(ctx context.Context, spaceID string, id tid.TID) (recipe.Recipe, error)
+	GetVersion(ctx context.Context, spaceID string, id, versionTID tid.TID) (recipe.Recipe, error)
 	List(ctx context.Context, spaceIDs []string) ([]recipe.Recipe, error)
 }
 

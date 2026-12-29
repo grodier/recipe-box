@@ -55,10 +55,10 @@ func TestRecipeStoreCreateAndGet(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Get(%q) error = %v", want.Title, err)
 		}
-		if got.CreatedAt.Before(before) || got.CreatedAt.After(time.Now().Add(time.Minute)) {
-			t.Errorf("Get(%q).CreatedAt = %v, want about now", want.Title, got.CreatedAt)
+		if got.SavedAt.Before(before) || got.SavedAt.After(time.Now().Add(time.Minute)) {
+			t.Errorf("Get(%q).SavedAt = %v, want about now", want.Title, got.SavedAt)
 		}
-		want.AuthorName, want.CreatedAt = "George", got.CreatedAt
+		want.AuthorName, want.SavedAt, want.VersionTID = "George", got.SavedAt, want.TID
 		if got != want {
 			t.Errorf("Get() = %+v, want %+v", got, want)
 		}
@@ -209,8 +209,15 @@ func TestARecipeShowsTheVersionNothingHasReplaced(t *testing.T) {
 	if err := cooks.Create(ctx, logged, &dal, &stars); err != nil {
 		t.Fatal(err)
 	}
-	psqltest.EditRecipe(t, db, id, "jzzzzzzzzzzzz", "Smoky dal")
-	psqltest.EditRecipe(t, db, id, "2222222222222", "Smoky dal with lime")
+	for _, v := range []recipe.Version{
+		{TID: "jzzzzzzzzzzzz", ReplacesTID: id, Title: "Smoky dal"},
+		{TID: "2222222222222", ReplacesTID: "jzzzzzzzzzzzz", Title: "Smoky dal with lime"},
+	} {
+		v.SpaceID, v.AuthorID, v.RecipeTID = samSpace.ID, sam, id
+		if err := recipes.SaveVersion(ctx, v); err != nil {
+			t.Fatal(err)
+		}
+	}
 	if _, err := db.Exec(`UPDATE recipe_versions SET created_at = '2001-01-01' WHERE space_id = $1 AND tid = '2222222222222'`, samSpace.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -220,15 +227,26 @@ func TestARecipeShowsTheVersionNothingHasReplaced(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := recipe.Recipe{SpaceID: samSpace.ID, TID: id, AuthorID: sam, AuthorName: "Sam", Title: "Smoky dal with lime",
-		CreatedAt: got.CreatedAt, CookCount: 1, LastCooked: got.LastCooked, StarTotal: 4, RatingCount: 1}
+		CookCount: 1, LastCooked: got.LastCooked, StarTotal: 4, RatingCount: 1,
+		VersionTID: "2222222222222", SavedAt: got.SavedAt, ChangedByName: "Sam"}
+	if got.SavedAt.UTC().Format(time.DateOnly) != "2001-01-01" {
+		t.Errorf("Get().SavedAt = %v, want when the newest version was saved, 1 January 2001", got.SavedAt)
+	}
 	if got != want {
 		t.Errorf("Get() = %+v, want %+v", got, want)
 	}
 	if list, err := recipes.List(ctx, []string{samSpace.ID}); err != nil || !slices.Equal(list, []recipe.Recipe{want}) {
 		t.Errorf("List() = %+v, %v, want only %+v", list, err, want)
 	}
+	middle, err := recipes.GetVersion(ctx, samSpace.ID, id, "jzzzzzzzzzzzz")
+	if err != nil || middle.Title != "Smoky dal" {
+		t.Errorf("GetVersion() = %+v, %v, want the version that was replaced, Smoky dal", middle, err)
+	}
+	if _, err := recipes.GetVersion(ctx, samSpace.ID, id, tid.New()); !errors.Is(err, recipe.ErrNotFound) {
+		t.Errorf("GetVersion() of an unknown TID error = %v, want ErrNotFound", err)
+	}
 	first, err := recipes.GetFirstVersion(ctx, samSpace.ID, id)
-	if err != nil || first.Title != "Dal" || first.Link != "https://example.com/dal" {
+	if err != nil || first.Title != "Dal" || first.Link != "https://example.com/dal" || first.ChangedByName != "" {
 		t.Errorf("GetFirstVersion() = %+v, %v, want the dal as it was added", first, err)
 	}
 
@@ -251,15 +269,52 @@ func TestARecipeShowsTheVersionNothingHasReplaced(t *testing.T) {
 	}
 }
 
+func TestOnlyOneSaveCanReplaceAVersion(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	db := psqltest.NewDB(t)
+	store := &RecipeStore{DB: db}
+	sam, _ := newMember(t, "Sam")
+	alex, _ := newMember(t, "Alex")
+	kitchen, _ := psqltest.NewSharedSpace(t, db, "Kitchen", sam, alex)
+	id := tid.New()
+	if err := store.Create(ctx, recipe.Recipe{SpaceID: kitchen, TID: id, AuthorID: sam, Title: "Dal"}); err != nil {
+		t.Fatal(err)
+	}
+	alexs := recipe.Version{SpaceID: kitchen, TID: tid.New(), AuthorID: alex, RecipeTID: id, ReplacesTID: id,
+		Title: "Smoky dal", Link: "https://example.com/dal", Image: "https://example.com/dal.jpg", Description: "Quick."}
+	if err := store.SaveVersion(ctx, alexs); err != nil {
+		t.Fatal(err)
+	}
+	sams := recipe.Version{SpaceID: kitchen, TID: tid.New(), AuthorID: sam, RecipeTID: id, ReplacesTID: id, Title: "Dal with lime"}
+	if err := store.SaveVersion(ctx, sams); !errors.Is(err, recipe.ErrVersionReplaced) {
+		t.Errorf("SaveVersion() replacing a version already replaced error = %v, want ErrVersionReplaced", err)
+	}
+	got, err := store.Get(ctx, kitchen, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := recipe.Recipe{SpaceID: kitchen, TID: id, AuthorID: sam, AuthorName: "Sam",
+		Title: "Smoky dal", Link: "https://example.com/dal", Image: "https://example.com/dal.jpg", Description: "Quick.",
+		VersionTID: alexs.TID, SavedAt: got.SavedAt, ChangedByName: "Alex"}
+	if got != want {
+		t.Errorf("Get() = %+v, want Alex's version %+v", got, want)
+	}
+}
+
 func TestDeletingARecipeDeletesItsVersions(t *testing.T) {
 	t.Parallel()
 	db := psqltest.NewDB(t)
 	sam, samSpace := newMember(t, "Sam")
 	dal := recipe.Recipe{SpaceID: samSpace.ID, TID: tid.New(), AuthorID: sam, Title: "Dal"}
-	if err := (&RecipeStore{DB: db}).Create(context.Background(), dal); err != nil {
+	store := &RecipeStore{DB: db}
+	if err := store.Create(context.Background(), dal); err != nil {
 		t.Fatal(err)
 	}
-	psqltest.EditRecipe(t, db, dal.TID, tid.New(), "Smoky dal")
+	smoky := recipe.Version{SpaceID: samSpace.ID, TID: tid.New(), AuthorID: sam, RecipeTID: dal.TID, ReplacesTID: dal.TID, Title: "Smoky dal"}
+	if err := store.SaveVersion(context.Background(), smoky); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := db.Exec(`DELETE FROM recipes WHERE space_id = $1 AND tid = $2`, samSpace.ID, dal.TID); err != nil {
 		t.Fatal(err)
 	}
@@ -292,15 +347,15 @@ func TestVersionsMigrationKeepsEachRecipesDetailsAsItsFirstVersion(t *testing.T)
 		t.Fatal(err)
 	}
 	added := time.Date(2026, time.March, 12, 18, 30, 0, 0, time.UTC)
-	chicken := recipe.Recipe{SpaceID: spaceID, TID: "3jzfcijpj2z2a", AuthorID: ada, AuthorName: "Ada", CreatedAt: added.Add(time.Hour),
+	chicken := recipe.Recipe{SpaceID: spaceID, TID: "3jzfcijpj2z2a", VersionTID: "3jzfcijpj2z2a", AuthorID: ada, AuthorName: "Ada", SavedAt: added.Add(time.Hour),
 		Title: "Chicken", Link: "https://example.com/chicken", Image: "https://example.com/chicken.jpg", Description: "Crisp.\r\nSharp."}
-	dal := recipe.Recipe{SpaceID: spaceID, TID: "3jzfcijpj2z2b", AuthorID: ada, AuthorName: "Ada", CreatedAt: added, Title: "Dal"}
+	dal := recipe.Recipe{SpaceID: spaceID, TID: "3jzfcijpj2z2b", VersionTID: "3jzfcijpj2z2b", AuthorID: ada, AuthorName: "Ada", SavedAt: added, Title: "Dal"}
 	if _, err := db.Exec(`
 		WITH member AS (INSERT INTO space_members (space_id, space_kind, account_id) VALUES ($1, 'personal', $2))
 		INSERT INTO recipes (space_id, tid, author_id, title, link, image, description, created_at) VALUES
 			($1, '3jzfcijpj2z2a', $2, 'Chicken', 'https://example.com/chicken', 'https://example.com/chicken.jpg', E'Crisp.\r\nSharp.', $3),
 			($1, '3jzfcijpj2z2b', $2, 'Dal', NULL, NULL, NULL, $4)`,
-		spaceID, ada, chicken.CreatedAt, dal.CreatedAt); err != nil {
+		spaceID, ada, chicken.SavedAt, dal.SavedAt); err != nil {
 		t.Fatal(err)
 	}
 
@@ -314,7 +369,7 @@ func TestVersionsMigrationKeepsEachRecipesDetailsAsItsFirstVersion(t *testing.T)
 		t.Fatal(err)
 	}
 	for i := range got {
-		got[i].CreatedAt = got[i].CreatedAt.UTC()
+		got[i].SavedAt = got[i].SavedAt.UTC()
 	}
 	if want := []recipe.Recipe{chicken, dal}; !slices.Equal(got, want) {
 		t.Errorf("List() after the migration = %+v\nwant %+v", got, want)
@@ -326,13 +381,13 @@ func TestVersionsMigrationKeepsEachRecipesDetailsAsItsFirstVersion(t *testing.T)
 			WHERE space_id = $1 AND tid = $2 AND recipe_tid = $2 AND replaces_tid IS NULL`, spaceID, want.TID).Scan(&author, &saved); err != nil {
 			t.Fatalf("%s's first version: %v", want.Title, err)
 		}
-		if author != ada || !saved.Equal(want.CreatedAt) {
-			t.Errorf("%s's first version is by %s at %v, want by Ada when the recipe was added, %v", want.Title, author, saved, want.CreatedAt)
+		if author != ada || !saved.Equal(want.SavedAt) {
+			t.Errorf("%s's first version is by %s at %v, want by Ada when the recipe was added, %v", want.Title, author, saved, want.SavedAt)
 		}
 	}
 }
 
-func TestRecipeStoreListsNewestSavedFirst(t *testing.T) {
+func TestRecipeStoreListsNewestAddedFirst(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	store := &RecipeStore{DB: psqltest.NewDB(t)}
@@ -373,13 +428,21 @@ func TestRecipeStoreListsNewestSavedFirst(t *testing.T) {
 		t.Fatalf("List() titles = %q, want %q", titles, want)
 	}
 	last := got[2]
-	if last.CreatedAt.IsZero() {
-		t.Errorf("List() row has no CreatedAt")
+	if last.SavedAt.IsZero() {
+		t.Errorf("List() row has no SavedAt")
 	}
 	oldest := saved[0]
-	oldest.AuthorName, oldest.CreatedAt = "Sam", last.CreatedAt
+	oldest.AuthorName, oldest.SavedAt, oldest.VersionTID = "Sam", last.SavedAt, oldest.TID
 	if last != oldest {
 		t.Errorf("List() row = %+v, want %+v", last, oldest)
+	}
+
+	edit := recipe.Version{SpaceID: samSpace.ID, TID: tid.New(), AuthorID: sam, RecipeTID: oldest.TID, ReplacesTID: oldest.TID, Title: "Edited"}
+	if err := store.SaveVersion(ctx, edit); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := store.List(ctx, []string{samSpace.ID}); err != nil || len(got) != 3 || got[2].Title != "Edited" {
+		t.Errorf("List() after editing the oldest = %+v, %v, want it still last", got, err)
 	}
 }
 
@@ -418,7 +481,7 @@ func TestRecipeStoreListsSeveralSpacesTogether(t *testing.T) {
 		samSpace.ID + " Sam's dal",
 	}
 	if !slices.Equal(rows, want) {
-		t.Errorf("List() of Sam's spaces = %q\nwant both spaces' recipes, newest saved first, without Alex's own:\n%q", rows, want)
+		t.Errorf("List() of Sam's spaces = %q\nwant both spaces' recipes, newest added first, without Alex's own:\n%q", rows, want)
 	}
 }
 

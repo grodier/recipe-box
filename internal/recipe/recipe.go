@@ -21,20 +21,36 @@ type Recipe struct {
 	Link        string
 	Image       string
 	Description string
-	CreatedAt   time.Time
 	CookCount   int
 	LastCooked  time.Time
 	// StarTotal is a sum, not an average, so ratings of one dish in several
 	// spaces can be averaged together.
 	StarTotal   int
 	RatingCount int
+	VersionTID  tid.TID
+	SavedAt     time.Time
+	// ChangedByName is empty until someone edits the recipe.
+	ChangedByName string
+}
+
+type Version struct {
+	SpaceID     string
+	TID         tid.TID
+	AuthorID    string
+	RecipeTID   tid.TID
+	ReplacesTID tid.TID
+	Title       string
+	Link        string
+	Image       string
+	Description string
 }
 
 var hasScheme = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9+.-]*://`)
 
 var (
-	ErrNotFound     = errors.New("recipe not found")
-	ErrDuplicateTID = errors.New("duplicate recipe TID")
+	ErrNotFound        = errors.New("recipe not found")
+	ErrDuplicateTID    = errors.New("duplicate recipe TID")
+	ErrVersionReplaced = errors.New("recipe version already replaced")
 )
 
 // ParseLink returns the link to store for what someone typed, or false if it

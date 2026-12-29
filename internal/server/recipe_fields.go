@@ -25,8 +25,9 @@ func sentRecipeFields(r *http.Request) recipeFields {
 }
 
 const (
-	maxTitle       = 200
-	maxLink        = 2000
+	maxTitle = 200
+	// Why: 2,000 characters as typed, plus the https:// added to a link without one.
+	maxLink        = 2008
 	maxDescription = 1000
 )
 
@@ -48,7 +49,7 @@ func checkLink(v *validator.Validator, field, typed, notALink string) string {
 	}
 	link, ok := recipe.ParseLink(typed)
 	v.CheckField(ok, field, notALink)
-	v.CheckField(validator.MaxChars(typed, maxLink), field, "That link is too long. Paste a link of 2,000 characters or fewer.")
+	v.CheckField(validator.MaxChars(link, maxLink), field, "That link is too long. Paste a link of 2,000 characters or fewer.")
 	return link
 }
 

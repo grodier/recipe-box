@@ -59,7 +59,7 @@
       <h2>Back row</h2>
       <p class="hint">At the top of a page under a parent page, naming the parent.</p>
       <p class="back-row"><a class="back" href="/dev/parts">Recipes</a></p>
-      <p class="hint">On a cook's page, Edit is level with the back link and opens everything you can change. A long back link is cut short to make room for it.</p>
+      <p class="hint">On a cook's or a recipe's page, Edit is level with the back link and opens everything you can change. A long back link is cut short to make room for it.</p>
       <p class="back-row">
         <a class="back" href="/dev/parts"><span class="back__name">Sheet-pan gnocchi with peppers and a very long title cut to one line</span></a>
         <a class="page-edit" href="/dev/parts">{{template "icon-edit"}}Edit</a>
@@ -88,13 +88,14 @@
 
     <section>
       <h2>Page heading and byline</h2>
-      <p class="hint">A page's own buttons sit beside its heading. On Recipes and Calendar, the space shown is under the heading. It opens a menu of links, which works without JavaScript. Someone only in Personal has no such line. A recipe's byline says where it came from and who added it.</p>
+      <p class="hint">A page's own buttons sit beside its heading. On Recipes and Calendar, the space shown is under the heading. It opens a menu of links, which works without JavaScript. Someone only in Personal has no such line. A recipe's byline says where it came from, who added it, and who last changed it.</p>
       <div class="page-head">
         <h1>Recipes</h1>
         <a class="btn btn--secondary" href="/dev/parts">Add recipe</a>
         {{- template "space-menu" .SpaceMenu}}
       </div>
       <p class="byline"><a href="/dev/parts">bonappetit.com</a> · added by Sam, <time datetime="2026-12-17T03:30:00Z">17 December</time></p>
+      <p class="byline"><a href="/dev/parts">bonappetit.com</a> · added by Sam · changed by Alex, <time datetime="2027-01-03T12:00:00Z">3 January</time></p>
     </section>
 
     <section>

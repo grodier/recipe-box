@@ -77,6 +77,27 @@ const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Pag
     loggedIn: true,
     open: openRecipe,
   },
+  { name: "recipe-changed", status: 200, loggedIn: true, open: (page) => openRecipe(page, "Grandma's dal") },
+  { name: "edit-recipe", status: 200, loggedIn: true, open: openEditRecipe },
+  {
+    name: "edit-recipe-changed-since",
+    status: 409,
+    loggedIn: true,
+    open: async (page) => {
+      await openEditRecipe(page, "Grandma's dal");
+      // Why: a recipe's first version, which saveSampleEdit replaced, has the recipe's own TID.
+      const first = new URL(page.url()).pathname.split("/").at(-2)!;
+      await page
+        .locator("input[name=opened_version]")
+        .evaluate((opened, tid) => opened.setAttribute("value", tid), first);
+      await page.getByLabel(/^Description/).fill("Red lentils, and more garlic than you'd think.");
+      await Promise.all([
+        page.waitForResponse((r) => r.request().method() === "POST"),
+        page.getByRole("button", { name: "Save" }).click(),
+      ]);
+      await page.waitForLoadState("load");
+    },
+  },
   { name: "log-cook", status: 200, loggedIn: true, open: (page) => page.goto("/cooks/new?from=/spaces/self") },
   {
     name: "log-cook-older-day",
@@ -290,6 +311,7 @@ try {
     for (const p of PAGES.filter((p) => !p.loggedIn)) await capture(page, p, width);
     await logInSample(page);
     await saveSampleRecipes(page);
+    await saveSampleEdit(page);
     await saveSampleSpace(page);
     await saveSampleCook(page);
     await saveSampleCalendar(page);
@@ -391,14 +413,23 @@ async function saveSampleSpace(page: Page) {
   await submit(page, "/spaces/new", { name: "Rodier kitchen" });
 }
 
-async function openRecipe(page: Page) {
+async function openRecipe(page: Page, title = "Chicken thighs with lemon") {
   await page.goto("/recipes?space=self");
-  await page
-    .getByRole("link", { name: /^Chicken thighs with lemon/ })
-    .first()
-    .click();
+  await page.getByRole("link", { name: title }).first().click();
   await page.waitForURL("**/recipes/*");
   await page.waitForLoadState("load");
+}
+
+async function openEditRecipe(page: Page, title?: string) {
+  await openRecipe(page, title);
+  await page.getByRole("link", { name: "Edit recipe" }).click();
+  await page.waitForURL("**/edit");
+  await page.waitForLoadState("load");
+}
+
+async function saveSampleEdit(page: Page) {
+  await openEditRecipe(page, "Grandma's dal");
+  await submit(page, page.url(), { description: "Red lentils, cooked down until they fall apart." });
 }
 
 async function openCook(page: Page) {

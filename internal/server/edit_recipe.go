@@ -1,0 +1,101 @@
+package server
+
+import (
+	"errors"
+	"net/http"
+
+	"github.com/grodier/recipe-box/internal/recipe"
+	"github.com/grodier/recipe-box/internal/tid"
+	"github.com/grodier/recipe-box/internal/validator"
+)
+
+type editRecipeForm struct {
+	OpenedVersionTID tid.TID
+	recipeFields
+	validator.Validator
+}
+
+type editRecipePage struct {
+	appPage
+	Recipe recipe.Recipe
+	Form   editRecipeForm
+}
+
+func (s *Server) editRecipeHandler(w http.ResponseWriter, r *http.Request) {
+	rec, err := s.recipeInAddress(r)
+	if err != nil {
+		s.recipeError(w, r, err)
+		return
+	}
+	s.render(w, r, http.StatusOK, "edit_recipe.html", editRecipePage{
+		appPage: s.newAppPage(r, formUnder(navRecipes)),
+		Recipe:  rec,
+		Form: editRecipeForm{
+			OpenedVersionTID: rec.VersionTID,
+			recipeFields:     recipeFields{Title: rec.Title, Link: rec.Link, Image: rec.Image, Description: rec.Description},
+		},
+	})
+}
+
+func (s *Server) editRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
+	if err := parseForm(w, r); err != nil {
+		s.formError(w, r, err)
+		return
+	}
+	page := editRecipePage{appPage: s.newAppPage(r, formUnder(navRecipes))}
+	var err error
+	page.Recipe, err = s.recipeInAddress(r)
+	if err != nil {
+		s.recipeError(w, r, err)
+		return
+	}
+	opened, err := tid.Parse(r.PostForm.Get("opened_version"))
+	if err != nil {
+		s.unreadableForm(w, r)
+		return
+	}
+	page.Form = editRecipeForm{OpenedVersionTID: opened, recipeFields: sentRecipeFields(r)}
+	form := &page.Form
+	if r.PostForm.Has("fetch") {
+		s.fetchDetails(r.Context(), &form.Validator, &form.recipeFields)
+		s.render(w, r, formStatus(form.Validator), "edit_recipe.html", page)
+		return
+	}
+	edited := checkRecipe(&form.Validator, form.recipeFields)
+	if !form.Valid() {
+		s.render(w, r, http.StatusUnprocessableEntity, "edit_recipe.html", page)
+		return
+	}
+
+	openedVersion, err := s.recipes.GetVersion(r.Context(), page.Space.ID, page.Recipe.TID, opened)
+	if errors.Is(err, recipe.ErrNotFound) {
+		s.unreadableForm(w, r)
+		return
+	}
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	if !sameDetails(openedVersion, edited) {
+		err = s.recipes.SaveVersion(r.Context(), recipe.Version{
+			SpaceID: page.Space.ID, TID: tid.New(), AuthorID: page.Account.ID,
+			RecipeTID: page.Recipe.TID, ReplacesTID: form.OpenedVersionTID,
+			Title: edited.Title, Link: edited.Link, Image: edited.Image, Description: edited.Description,
+		})
+	}
+	if errors.Is(err, recipe.ErrVersionReplaced) {
+		page.Recipe, err = s.recipeInAddress(r)
+		// Why: if the newer version matches this one, it's a double tap.
+		if err == nil && !sameDetails(page.Recipe, edited) {
+			form.OpenedVersionTID = page.Recipe.VersionTID
+			form.AddNonFieldError("This recipe has changed since you opened this page. Save again to replace it with this one.")
+			s.render(w, r, http.StatusConflict, "edit_recipe.html", page)
+			return
+		}
+	}
+	if err != nil {
+		s.recipeError(w, r, err)
+		return
+	}
+	http.Redirect(w, r, recipePath(page.Space.Key, page.Recipe.TID), http.StatusSeeOther)
+}
