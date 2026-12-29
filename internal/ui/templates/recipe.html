@@ -6,13 +6,19 @@
 <body class="page--app">
   {{template "topbar" .}}
   <main>
-    <p class="back-row"><a class="back" href="/recipes">Recipes</a></p>
+    <p class="back-row">
+      <a class="back" href="/recipes">Recipes</a>
+      <a class="page-edit" href="/spaces/{{.Space.Key}}/recipes/{{.Recipe.TID}}/edit">{{template "icon-edit"}}Edit<span class="visually-hidden"> recipe</span></a>
+    </p>
     {{with .Recipe.Image}}<img class="photo photo--lead" src="{{.}}" alt="" referrerpolicy="no-referrer" />{{end}}
     <h1>{{.Recipe.Title}}</h1>
     {{with .AverageStars}}<p class="byline">{{template "stars" .}} from {{$.Recipe.RatingCount}} rating{{if ne $.Recipe.RatingCount 1}}s{{end}}</p>{{end}}
     <p class="byline">
       {{- with .Recipe.Link}}<a href="{{.}}">{{$.Site}}</a> · {{end -}}
-      added by {{.Recipe.AuthorName}}, <time datetime="{{.Recipe.CreatedAt.UTC.Format "2006-01-02T15:04:05Z07:00"}}" data-local-date>{{.AddedDate}}</time><br />
+      added by {{.Recipe.AuthorName}}
+      {{- if .Recipe.ChangedByName}} · changed by {{.Recipe.ChangedByName}}, <time datetime="{{.Recipe.ChangedAt.UTC.Format "2006-01-02T15:04:05Z07:00"}}" data-local-date>{{.ChangedDate}}</time>
+      {{- else}}, <time datetime="{{.Recipe.CreatedAt.UTC.Format "2006-01-02T15:04:05Z07:00"}}" data-local-date>{{.AddedDate}}</time>
+      {{- end}}<br />
       {{.CookCountText}}{{with .LastCookedText}} · {{.}}{{end}}
     </p>
     {{with .Recipe.Description}}<p class="description">{{.}}</p>{{end}}

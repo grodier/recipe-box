@@ -211,8 +211,9 @@ func TestALongDescriptionIsRefusedAndKept(t *testing.T) {
 
 func TestBigBoxesDontCutOffPastedText(t *testing.T) {
 	b := signedUp(t, "George")
-	cook := b.logCook(t, b.postRecipe(t, "self", "Dal", ""), nil)
-	for _, path := range []string{"/recipes/new", "/cooks/new", cook + "/note", cook + "/edit"} {
+	recipe := b.postRecipe(t, "self", "Dal", "")
+	cook := b.logCook(t, recipe, nil)
+	for _, path := range []string{"/recipes/new", "/cooks/new", recipe + "/edit", cook + "/note", cook + "/edit"} {
 		boxes := findAll(b.get(path).doc(t), tag("textarea"))
 		if len(boxes) == 0 {
 			t.Errorf("%s has no big boxes", path)
@@ -253,7 +254,7 @@ func TestTextAtTheLimitWithLineBreaksSaves(t *testing.T) {
 
 func TestEnterSavesInsteadOfFetching(t *testing.T) {
 	b := signedUp(t, "George")
-	for _, path := range []string{"/recipes/new", "/cooks/new"} {
+	for _, path := range []string{"/recipes/new", "/cooks/new", b.postRecipe(t, "self", "Dal", "") + "/edit"} {
 		form := find(find(b.get(path).doc(t), tag("main")), tag("form"))
 		first := find(form, func(n *xhtml.Node) bool { return n.Data == "button" && attr(n, "type") == "submit" })
 		if attr(first, "name") == "fetch" {

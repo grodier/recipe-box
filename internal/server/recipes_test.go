@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -330,13 +329,12 @@ func TestSavingTheSameFormTwiceMakesOneRecipe(t *testing.T) {
 
 func TestSavingTheSameFormAgainAfterAnEditMakesOneRecipe(t *testing.T) {
 	b := signedUp(t, "George")
-	db := psqltest.NewDB(t)
 	recipeForm := with(b.openAddRecipe(t, "/recipes").filled(t), url.Values{"title": {"Dal"}, "link": {"example.com/dal"}})
 	cookForm := with(b.openLogCook(t, "/recipes").filled(t), url.Values{"title": {"Noodles"}, "link": {"example.com/noodles"}})
 	b.post("/recipes/new", recipeForm).wantAt(t, "/spaces/self/recipes/"+recipeForm.Get("tid"))
 	b.post("/cooks/new", cookForm).wantAt(t, "/recipes")
-	psqltest.EditRecipe(t, db, tid.TID(recipeForm.Get("tid")), tid.New(), "Smoky dal")
-	psqltest.EditRecipe(t, db, tid.TID(cookForm.Get("tid")), tid.New(), "Miso noodles")
+	b.editRecipe(t, "/spaces/self/recipes/"+recipeForm.Get("tid"), url.Values{"title": {"Smoky dal"}})
+	b.editRecipe(t, "/spaces/self/recipes/"+cookForm.Get("tid"), url.Values{"title": {"Miso noodles"}})
 
 	b.post("/recipes/new", recipeForm).wantAt(t, "/spaces/self/recipes/"+recipeForm.Get("tid"))
 	b.post("/cooks/new", cookForm).wantAt(t, "/recipes")
@@ -350,14 +348,14 @@ func TestSavingTheSameFormAgainAfterAnEditMakesOneRecipe(t *testing.T) {
 func TestSavingWithAnEditsTIDAsksToSaveAgain(t *testing.T) {
 	b := signedUp(t, "George")
 	stew := b.postRecipe(t, "self", "Stew", "")
-	edit := tid.New()
-	psqltest.EditRecipe(t, psqltest.NewDB(t), tid.TID(path.Base(stew)), edit, "Lamb stew")
+	b.editRecipe(t, stew, url.Values{"title": {"Lamb stew"}})
+	edit := b.get(stew+"/edit").formValue(t, "opened_version")
 
-	recipeForm := with(b.openAddRecipe(t, "/recipes").filled(t), url.Values{"title": {"Dal"}, "tid": {string(edit)}})
+	recipeForm := with(b.openAddRecipe(t, "/recipes").filled(t), url.Values{"title": {"Dal"}, "tid": {edit}})
 	again := b.post("/recipes/new", recipeForm).wantSaveAgain(t, recipeForm, "That didn't save. Please save again.")
 	b.post("/recipes/new", again).wantAt(t, "/spaces/self/recipes/"+again.Get("tid"))
 
-	cookForm := with(b.openLogCook(t, "/recipes").filled(t), url.Values{"title": {"Noodles"}, "tid": {string(edit)}})
+	cookForm := with(b.openLogCook(t, "/recipes").filled(t), url.Values{"title": {"Noodles"}, "tid": {edit}})
 	again = b.post("/cooks/new", cookForm).wantSaveAgain(t, cookForm, "That didn't save. Please save again.")
 	b.post("/cooks/new", again).wantAt(t, "/recipes")
 }

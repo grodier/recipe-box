@@ -237,7 +237,7 @@ type recipePage struct {
 	appPage
 	Recipe                        recipe.Recipe
 	Site                          string
-	AddedDate                     string
+	AddedDate, ChangedDate        string
 	AverageStars                  string
 	CookCountText, LastCookedText string
 	Cooks                         []recipeCook
@@ -259,23 +259,30 @@ func (c recipeCook) OnePersonRatedAndWrote() bool {
 	return len(rated) == 1 && len(notes) == 1 && rated[0].AuthorID == notes[0].AuthorID
 }
 
-func (s *Server) recipeHandler(w http.ResponseWriter, r *http.Request) {
-	page := s.newAppPage(r, pageUnder(navRecipes))
+func (s *Server) recipeInAddress(r *http.Request) (recipe.Recipe, error) {
 	id, err := tid.Parse(chi.URLParam(r, "tid"))
 	if err != nil {
-		s.notFound(w, r)
-		return
+		return recipe.Recipe{}, recipe.ErrNotFound
 	}
-	rec, err := s.recipes.Get(r.Context(), page.Space.ID, id)
+	return s.recipes.Get(r.Context(), currentSpace(r).ID, id)
+}
+
+func (s *Server) recipeError(w http.ResponseWriter, r *http.Request, err error) {
 	if errors.Is(err, recipe.ErrNotFound) {
 		s.notFound(w, r)
 		return
 	}
+	s.serverError(w, r, err)
+}
+
+func (s *Server) recipeHandler(w http.ResponseWriter, r *http.Request) {
+	page := s.newAppPage(r, pageUnder(navRecipes))
+	rec, err := s.recipeInAddress(r)
 	if err != nil {
-		s.serverError(w, r, err)
+		s.recipeError(w, r, err)
 		return
 	}
-	cooks, err := s.cooks.ListForRecipe(r.Context(), page.Space.ID, id)
+	cooks, err := s.cooks.ListForRecipe(r.Context(), page.Space.ID, rec.TID)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
@@ -304,6 +311,7 @@ func (s *Server) recipeHandler(w http.ResponseWriter, r *http.Request) {
 		Recipe:         rec,
 		Site:           site(rec.Link),
 		AddedDate:      shownDate(rec.CreatedAt.UTC(), s.now().UTC()),
+		ChangedDate:    shownDate(rec.ChangedAt.UTC(), s.now().UTC()),
 		AverageStars:   formatAverage(rec.StarTotal, rec.RatingCount),
 		CookCountText:  countText,
 		LastCookedText: lastText,
