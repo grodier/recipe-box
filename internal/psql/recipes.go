@@ -66,8 +66,12 @@ func (s *RecipeStore) GetFirstVersion(ctx context.Context, spaceID string, id ti
 	return s.get(ctx, `v.replaces_tid IS NULL`, spaceID, id)
 }
 
-func (s *RecipeStore) get(ctx context.Context, versionWhere, spaceID string, id tid.TID) (recipe.Recipe, error) {
-	recipes, err := s.list(ctx, versionWhere, `r.space_id = $1 AND r.tid = $2`, spaceID, id)
+func (s *RecipeStore) GetVersion(ctx context.Context, spaceID string, id, versionTID tid.TID) (recipe.Recipe, error) {
+	return s.get(ctx, `v.tid = $3`, spaceID, id, versionTID)
+}
+
+func (s *RecipeStore) get(ctx context.Context, versionWhere string, args ...any) (recipe.Recipe, error) {
+	recipes, err := s.list(ctx, versionWhere, `r.space_id = $1 AND r.tid = $2`, args...)
 	if err != nil {
 		return recipe.Recipe{}, err
 	}
@@ -77,7 +81,7 @@ func (s *RecipeStore) get(ctx context.Context, versionWhere, spaceID string, id 
 	return recipes[0], nil
 }
 
-// List returns the recipes in the spaces with spaceIDs, newest saved first.
+// List returns the recipes in the spaces with spaceIDs, newest added first.
 func (s *RecipeStore) List(ctx context.Context, spaceIDs []string) ([]recipe.Recipe, error) {
 	return s.list(ctx, newestVersion, `r.space_id = ANY($1)`, pq.Array(spaceIDs))
 }

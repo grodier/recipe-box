@@ -132,6 +132,22 @@ func TestEditingARecipeChangedSinceYouOpenedItAsksBeforeReplacing(t *testing.T) 
 	}
 }
 
+func TestSavingAnUntouchedFormKeepsSomeoneElsesNewerEdit(t *testing.T) {
+	george, alex, key := georgeAndAlex(t)
+	dal := george.postRecipe(t, key, "Dal", "")
+	untouched := george.get(dal + "/edit").filled(t)
+	alex.editRecipe(t, dal, url.Values{"title": {"Smoky dal"}})
+
+	saved := george.post(dal+"/edit", untouched)
+	saved.wantAt(t, dal)
+	if h1 := textOf(find(saved.doc(t), tag("h1"))); h1 != "Smoky dal" {
+		t.Errorf("George's untouched form left the title %q, want Alex's", h1)
+	}
+	if n := versionCount(t, dal); n != 2 {
+		t.Errorf("the recipe has %d versions, want 2: the first and Alex's", n)
+	}
+}
+
 func TestSavingARecipeUnchangedOrTwiceMakesNoExtraVersion(t *testing.T) {
 	b := signedUp(t, "George")
 	form := with(b.get("/recipes/new").filled(t), url.Values{
@@ -186,8 +202,11 @@ func TestEditRecipeKeepsWhatYouTypedWhenItCantSave(t *testing.T) {
 	if got := p.filled(t); !reflect.DeepEqual(got, sent) {
 		t.Errorf("the form came back with %v, want what was typed: %v", got, sent)
 	}
-	if status, _ := b.unfollowed(http.MethodPost, dal+"/edit", url.Values{"title": {"Smoky dal"}}); status != http.StatusBadRequest {
-		t.Errorf("a form that doesn't say which version it opened gets %d, want 400", status)
+	for _, opened := range []string{"", "not-a-tid", string(tid.New())} {
+		form := url.Values{"title": {"Smoky dal"}, "opened_version": {opened}}
+		if status, _ := b.unfollowed(http.MethodPost, dal+"/edit", form); status != http.StatusBadRequest {
+			t.Errorf("a form opened on version %q, which the recipe doesn't have, gets %d, want 400", opened, status)
+		}
 	}
 	if n := versionCount(t, dal); n != 1 {
 		t.Errorf("refused saves left %d versions, want 1", n)

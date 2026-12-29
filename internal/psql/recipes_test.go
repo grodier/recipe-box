@@ -238,6 +238,13 @@ func TestARecipeShowsTheVersionNothingHasReplaced(t *testing.T) {
 	if list, err := recipes.List(ctx, []string{samSpace.ID}); err != nil || !slices.Equal(list, []recipe.Recipe{want}) {
 		t.Errorf("List() = %+v, %v, want only %+v", list, err, want)
 	}
+	middle, err := recipes.GetVersion(ctx, samSpace.ID, id, "jzzzzzzzzzzzz")
+	if err != nil || middle.Title != "Smoky dal" {
+		t.Errorf("GetVersion() = %+v, %v, want the version that was replaced, Smoky dal", middle, err)
+	}
+	if _, err := recipes.GetVersion(ctx, samSpace.ID, id, tid.New()); !errors.Is(err, recipe.ErrNotFound) {
+		t.Errorf("GetVersion() of an unknown TID error = %v, want ErrNotFound", err)
+	}
 	first, err := recipes.GetFirstVersion(ctx, samSpace.ID, id)
 	if err != nil || first.Title != "Dal" || first.Link != "https://example.com/dal" || first.ChangedByName != "" {
 		t.Errorf("GetFirstVersion() = %+v, %v, want the dal as it was added", first, err)
@@ -380,7 +387,7 @@ func TestVersionsMigrationKeepsEachRecipesDetailsAsItsFirstVersion(t *testing.T)
 	}
 }
 
-func TestRecipeStoreListsNewestSavedFirst(t *testing.T) {
+func TestRecipeStoreListsNewestAddedFirst(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	store := &RecipeStore{DB: psqltest.NewDB(t)}
@@ -429,6 +436,14 @@ func TestRecipeStoreListsNewestSavedFirst(t *testing.T) {
 	if last != oldest {
 		t.Errorf("List() row = %+v, want %+v", last, oldest)
 	}
+
+	edit := recipe.Version{SpaceID: samSpace.ID, TID: tid.New(), AuthorID: sam, RecipeTID: oldest.TID, ReplacesTID: oldest.TID, Title: "Edited"}
+	if err := store.SaveVersion(ctx, edit); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := store.List(ctx, []string{samSpace.ID}); err != nil || len(got) != 3 || got[2].Title != "Edited" {
+		t.Errorf("List() after editing the oldest = %+v, %v, want it still last", got, err)
+	}
 }
 
 func TestRecipeStoreListsSeveralSpacesTogether(t *testing.T) {
@@ -466,7 +481,7 @@ func TestRecipeStoreListsSeveralSpacesTogether(t *testing.T) {
 		samSpace.ID + " Sam's dal",
 	}
 	if !slices.Equal(rows, want) {
-		t.Errorf("List() of Sam's spaces = %q\nwant both spaces' recipes, newest saved first, without Alex's own:\n%q", rows, want)
+		t.Errorf("List() of Sam's spaces = %q\nwant both spaces' recipes, newest added first, without Alex's own:\n%q", rows, want)
 	}
 }
 

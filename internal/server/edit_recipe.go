@@ -67,7 +67,16 @@ func (s *Server) editRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !sameDetails(page.Recipe, edited) {
+	openedVersion, err := s.recipes.GetVersion(r.Context(), page.Space.ID, page.Recipe.TID, opened)
+	if errors.Is(err, recipe.ErrNotFound) {
+		s.unreadableForm(w, r)
+		return
+	}
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	if !sameDetails(openedVersion, edited) {
 		err = s.recipes.SaveVersion(r.Context(), recipe.Version{
 			SpaceID: page.Space.ID, TID: tid.New(), AuthorID: page.Account.ID,
 			RecipeTID: page.Recipe.TID, ReplacesTID: form.OpenedVersionTID,

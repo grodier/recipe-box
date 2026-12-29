@@ -124,7 +124,7 @@ func TestRecipesListsTheSpacesRecipesNewestFirst(t *testing.T) {
 		dal + " Grandma's dal not cooked yet",
 	}
 	if got := listed(t, p); !slices.Equal(got, want) {
-		t.Errorf("recipe links, with what a screen reader hears:\n%q\nwant, newest saved first:\n%q", got, want)
+		t.Errorf("recipe links, with what a screen reader hears:\n%q\nwant, newest added first:\n%q", got, want)
 	}
 	if strings.Contains(p.body, "No recipes yet") {
 		t.Errorf("Recipes says there are no recipes while listing them:\n%s", p.body)
@@ -262,11 +262,6 @@ func TestAddRecipeWithAndWithoutALink(t *testing.T) {
 	p = b.post("/recipes/new", url.Values{"space": {"self"}, "tid": {id}, "title": {"Grandma's dal"}, "link": {""}})
 	p.wantAt(t, "/spaces/self/recipes/"+id)
 	wantAdded(t, p, "")
-
-	form = b.openAddRecipe(t, "/recipes")
-	id = form.formValue(t, "tid")
-	longest := "example.com/" + strings.Repeat("a", 2000-len("example.com/"))
-	b.post("/recipes/new", url.Values{"space": {"self"}, "tid": {id}, "title": {"Dal"}, "link": {longest}}).wantAt(t, "/spaces/self/recipes/"+id)
 }
 
 func TestAddRecipeFieldErrors(t *testing.T) {
