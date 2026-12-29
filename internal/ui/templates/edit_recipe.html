@@ -12,7 +12,7 @@
       {{range .Form.NonFieldErrors}}
       <p class="alert alert--error" role="alert">{{.}}</p>
       {{end}}
-      <input type="hidden" name="opened_version" value="{{.Form.OpenedVersion}}" />
+      <input type="hidden" name="opened_version" value="{{.Form.OpenedVersionTID}}" />
       {{template "recipe-fields" .Form}}
       <p class="actions">
         <button class="btn" type="submit">Save</button>

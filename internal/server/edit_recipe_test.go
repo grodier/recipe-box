@@ -17,17 +17,17 @@ import (
 	"github.com/grodier/recipe-box/internal/webpage"
 )
 
-func (b *browser) editRecipe(t *testing.T, path string, changes url.Values) page {
+func (b *browser) editRecipe(t *testing.T, address string, changes url.Values) page {
 	t.Helper()
-	saved := b.post(path+"/edit", with(b.get(path+"/edit").filled(t), changes))
-	saved.wantAt(t, path)
+	saved := b.post(address+"/edit", with(b.get(address+"/edit").filled(t), changes))
+	saved.wantAt(t, address)
 	return saved
 }
 
-func versions(t *testing.T, recipePath string) int {
+func versionCount(t *testing.T, address string) int {
 	t.Helper()
 	var n int
-	if err := psqltest.NewDB(t).QueryRow(`SELECT count(*) FROM recipe_versions WHERE recipe_tid = $1`, path.Base(recipePath)).Scan(&n); err != nil {
+	if err := psqltest.NewDB(t).QueryRow(`SELECT count(*) FROM recipe_versions WHERE recipe_tid = $1`, path.Base(address)).Scan(&n); err != nil {
 		t.Fatal(err)
 	}
 	return n
@@ -94,7 +94,7 @@ func TestSomeoneOutsideTheSpaceCantEditItsRecipes(t *testing.T) {
 			}
 		}
 	}
-	if n := versions(t, dal); n != 1 {
+	if n := versionCount(t, dal); n != 1 {
 		t.Errorf("the recipe has %d versions, want only George's", n)
 	}
 }
@@ -127,7 +127,7 @@ func TestEditingARecipeChangedSinceYouOpenedItAsksBeforeReplacing(t *testing.T) 
 	if h1 := textOf(find(saved.doc(t), tag("h1"))); h1 != "Dal with lime" {
 		t.Errorf("saving again left the title %q, want George's", h1)
 	}
-	if n := versions(t, dal); n != 4 {
+	if n := versionCount(t, dal); n != 4 {
 		t.Errorf("the recipe has %d versions, want 4: the first, Alex's two and George's", n)
 	}
 }
@@ -143,14 +143,14 @@ func TestSavingARecipeUnchangedOrTwiceMakesNoExtraVersion(t *testing.T) {
 	if got := byline(t, b.editRecipe(t, dal, nil)); strings.Contains(got, "changed by") {
 		t.Errorf("after saving with nothing changed the page says %q", got)
 	}
-	if n := versions(t, dal); n != 1 {
+	if n := versionCount(t, dal); n != 1 {
 		t.Errorf("saving with nothing changed left %d versions, want 1", n)
 	}
 	edit := with(b.get(dal+"/edit").filled(t), url.Values{"title": {"Smoky dal"}})
 	for range 2 {
 		b.post(dal+"/edit", edit).wantAt(t, dal)
 	}
-	if n := versions(t, dal); n != 2 {
+	if n := versionCount(t, dal); n != 2 {
 		t.Errorf("a double tap left %d versions, want 2", n)
 	}
 }
@@ -170,7 +170,7 @@ func TestTwoTapsAtTheSameMomentMakeOneVersion(t *testing.T) {
 	b := signedUpWith(t, browserOptions{recipes: func(s RecipeStore) RecipeStore { return otherTapSavesFirst{s} }})
 	dal := b.postRecipe(t, "self", "Dal", "")
 	b.editRecipe(t, dal, url.Values{"title": {"Smoky dal"}})
-	if n := versions(t, dal); n != 2 {
+	if n := versionCount(t, dal); n != 2 {
 		t.Errorf("two taps at once left %d versions, want 2", n)
 	}
 }
@@ -189,9 +189,18 @@ func TestEditRecipeKeepsWhatYouTypedWhenItCantSave(t *testing.T) {
 	if status, _ := b.unfollowed(http.MethodPost, dal+"/edit", url.Values{"title": {"Smoky dal"}}); status != http.StatusBadRequest {
 		t.Errorf("a form that doesn't say which version it opened gets %d, want 400", status)
 	}
-	if n := versions(t, dal); n != 1 {
+	if n := versionCount(t, dal); n != 1 {
 		t.Errorf("refused saves left %d versions, want 1", n)
 	}
+}
+
+func TestARecipeWithTheLongestLinksCanBeEdited(t *testing.T) {
+	b := signedUp(t, "George")
+	longest := "example.com/" + strings.Repeat("a", 2000-len("example.com/"))
+	form := with(b.get("/recipes/new").filled(t), url.Values{"title": {"Dal"}, "link": {longest}, "image": {longest}})
+	dal := "/spaces/self/recipes/" + form.Get("tid")
+	b.post("/recipes/new", form).wantAt(t, dal)
+	b.editRecipe(t, dal, url.Values{"title": {"Smoky dal"}}).wantText(t, "Smoky dal")
 }
 
 func TestFetchDetailsOnEditRecipeFillsTheFormWithoutSaving(t *testing.T) {
@@ -206,7 +215,7 @@ func TestFetchDetailsOnEditRecipeFillsTheFormWithoutSaving(t *testing.T) {
 	if !reflect.DeepEqual(form, want) {
 		t.Errorf("the form came back with %v, want the page's details: %v", form, want)
 	}
-	if n := versions(t, dal); n != 1 {
+	if n := versionCount(t, dal); n != 1 {
 		t.Errorf("fetching left %d versions, want 1", n)
 	}
 	b.post(dal+"/edit", form).wantText(t, "Quick.")

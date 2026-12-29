@@ -55,10 +55,10 @@ func TestRecipeStoreCreateAndGet(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Get(%q) error = %v", want.Title, err)
 		}
-		if got.CreatedAt.Before(before) || got.CreatedAt.After(time.Now().Add(time.Minute)) {
-			t.Errorf("Get(%q).CreatedAt = %v, want about now", want.Title, got.CreatedAt)
+		if got.SavedAt.Before(before) || got.SavedAt.After(time.Now().Add(time.Minute)) {
+			t.Errorf("Get(%q).SavedAt = %v, want about now", want.Title, got.SavedAt)
 		}
-		want.AuthorName, want.CreatedAt, want.VersionTID = "George", got.CreatedAt, want.TID
+		want.AuthorName, want.SavedAt, want.VersionTID = "George", got.SavedAt, want.TID
 		if got != want {
 			t.Errorf("Get() = %+v, want %+v", got, want)
 		}
@@ -227,10 +227,10 @@ func TestARecipeShowsTheVersionNothingHasReplaced(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := recipe.Recipe{SpaceID: samSpace.ID, TID: id, AuthorID: sam, AuthorName: "Sam", Title: "Smoky dal with lime",
-		CreatedAt: got.CreatedAt, CookCount: 1, LastCooked: got.LastCooked, StarTotal: 4, RatingCount: 1,
-		VersionTID: "2222222222222", ChangedByName: "Sam", ChangedAt: got.ChangedAt}
-	if got.ChangedAt.UTC().Format(time.DateOnly) != "2001-01-01" {
-		t.Errorf("Get().ChangedAt = %v, want when the newest version was saved, 1 January 2001", got.ChangedAt)
+		CookCount: 1, LastCooked: got.LastCooked, StarTotal: 4, RatingCount: 1,
+		VersionTID: "2222222222222", SavedAt: got.SavedAt, ChangedByName: "Sam"}
+	if got.SavedAt.UTC().Format(time.DateOnly) != "2001-01-01" {
+		t.Errorf("Get().SavedAt = %v, want when the newest version was saved, 1 January 2001", got.SavedAt)
 	}
 	if got != want {
 		t.Errorf("Get() = %+v, want %+v", got, want)
@@ -287,9 +287,9 @@ func TestOnlyOneSaveCanReplaceAVersion(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := recipe.Recipe{SpaceID: kitchen, TID: id, AuthorID: sam, AuthorName: "Sam", CreatedAt: got.CreatedAt,
+	want := recipe.Recipe{SpaceID: kitchen, TID: id, AuthorID: sam, AuthorName: "Sam",
 		Title: "Smoky dal", Link: "https://example.com/dal", Image: "https://example.com/dal.jpg", Description: "Quick.",
-		VersionTID: alexs.TID, ChangedByName: "Alex", ChangedAt: got.ChangedAt}
+		VersionTID: alexs.TID, SavedAt: got.SavedAt, ChangedByName: "Alex"}
 	if got != want {
 		t.Errorf("Get() = %+v, want Alex's version %+v", got, want)
 	}
@@ -340,15 +340,15 @@ func TestVersionsMigrationKeepsEachRecipesDetailsAsItsFirstVersion(t *testing.T)
 		t.Fatal(err)
 	}
 	added := time.Date(2026, time.March, 12, 18, 30, 0, 0, time.UTC)
-	chicken := recipe.Recipe{SpaceID: spaceID, TID: "3jzfcijpj2z2a", VersionTID: "3jzfcijpj2z2a", AuthorID: ada, AuthorName: "Ada", CreatedAt: added.Add(time.Hour),
+	chicken := recipe.Recipe{SpaceID: spaceID, TID: "3jzfcijpj2z2a", VersionTID: "3jzfcijpj2z2a", AuthorID: ada, AuthorName: "Ada", SavedAt: added.Add(time.Hour),
 		Title: "Chicken", Link: "https://example.com/chicken", Image: "https://example.com/chicken.jpg", Description: "Crisp.\r\nSharp."}
-	dal := recipe.Recipe{SpaceID: spaceID, TID: "3jzfcijpj2z2b", VersionTID: "3jzfcijpj2z2b", AuthorID: ada, AuthorName: "Ada", CreatedAt: added, Title: "Dal"}
+	dal := recipe.Recipe{SpaceID: spaceID, TID: "3jzfcijpj2z2b", VersionTID: "3jzfcijpj2z2b", AuthorID: ada, AuthorName: "Ada", SavedAt: added, Title: "Dal"}
 	if _, err := db.Exec(`
 		WITH member AS (INSERT INTO space_members (space_id, space_kind, account_id) VALUES ($1, 'personal', $2))
 		INSERT INTO recipes (space_id, tid, author_id, title, link, image, description, created_at) VALUES
 			($1, '3jzfcijpj2z2a', $2, 'Chicken', 'https://example.com/chicken', 'https://example.com/chicken.jpg', E'Crisp.\r\nSharp.', $3),
 			($1, '3jzfcijpj2z2b', $2, 'Dal', NULL, NULL, NULL, $4)`,
-		spaceID, ada, chicken.CreatedAt, dal.CreatedAt); err != nil {
+		spaceID, ada, chicken.SavedAt, dal.SavedAt); err != nil {
 		t.Fatal(err)
 	}
 
@@ -362,7 +362,7 @@ func TestVersionsMigrationKeepsEachRecipesDetailsAsItsFirstVersion(t *testing.T)
 		t.Fatal(err)
 	}
 	for i := range got {
-		got[i].CreatedAt = got[i].CreatedAt.UTC()
+		got[i].SavedAt = got[i].SavedAt.UTC()
 	}
 	if want := []recipe.Recipe{chicken, dal}; !slices.Equal(got, want) {
 		t.Errorf("List() after the migration = %+v\nwant %+v", got, want)
@@ -374,8 +374,8 @@ func TestVersionsMigrationKeepsEachRecipesDetailsAsItsFirstVersion(t *testing.T)
 			WHERE space_id = $1 AND tid = $2 AND recipe_tid = $2 AND replaces_tid IS NULL`, spaceID, want.TID).Scan(&author, &saved); err != nil {
 			t.Fatalf("%s's first version: %v", want.Title, err)
 		}
-		if author != ada || !saved.Equal(want.CreatedAt) {
-			t.Errorf("%s's first version is by %s at %v, want by Ada when the recipe was added, %v", want.Title, author, saved, want.CreatedAt)
+		if author != ada || !saved.Equal(want.SavedAt) {
+			t.Errorf("%s's first version is by %s at %v, want by Ada when the recipe was added, %v", want.Title, author, saved, want.SavedAt)
 		}
 	}
 }
@@ -421,11 +421,11 @@ func TestRecipeStoreListsNewestSavedFirst(t *testing.T) {
 		t.Fatalf("List() titles = %q, want %q", titles, want)
 	}
 	last := got[2]
-	if last.CreatedAt.IsZero() {
-		t.Errorf("List() row has no CreatedAt")
+	if last.SavedAt.IsZero() {
+		t.Errorf("List() row has no SavedAt")
 	}
 	oldest := saved[0]
-	oldest.AuthorName, oldest.CreatedAt, oldest.VersionTID = "Sam", last.CreatedAt, oldest.TID
+	oldest.AuthorName, oldest.SavedAt, oldest.VersionTID = "Sam", last.SavedAt, oldest.TID
 	if last != oldest {
 		t.Errorf("List() row = %+v, want %+v", last, oldest)
 	}

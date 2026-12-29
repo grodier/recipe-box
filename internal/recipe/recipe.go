@@ -21,7 +21,6 @@ type Recipe struct {
 	Link        string
 	Image       string
 	Description string
-	CreatedAt   time.Time
 	CookCount   int
 	LastCooked  time.Time
 	// StarTotal is a sum, not an average, so ratings of one dish in several
@@ -29,9 +28,9 @@ type Recipe struct {
 	StarTotal   int
 	RatingCount int
 	VersionTID  tid.TID
-	// ChangedByName and ChangedAt are empty until someone edits the recipe.
+	SavedAt     time.Time
+	// ChangedByName is empty until someone edits the recipe.
 	ChangedByName string
-	ChangedAt     time.Time
 }
 
 type Version struct {

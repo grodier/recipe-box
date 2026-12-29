@@ -237,7 +237,7 @@ type recipePage struct {
 	appPage
 	Recipe                        recipe.Recipe
 	Site                          string
-	AddedDate, ChangedDate        string
+	SavedDate                     string
 	AverageStars                  string
 	CookCountText, LastCookedText string
 	Cooks                         []recipeCook
@@ -310,8 +310,7 @@ func (s *Server) recipeHandler(w http.ResponseWriter, r *http.Request) {
 		appPage:        page,
 		Recipe:         rec,
 		Site:           site(rec.Link),
-		AddedDate:      shownDate(rec.CreatedAt.UTC(), s.now().UTC()),
-		ChangedDate:    shownDate(rec.ChangedAt.UTC(), s.now().UTC()),
+		SavedDate:      shownDate(rec.SavedAt.UTC(), s.now().UTC()),
 		AverageStars:   formatAverage(rec.StarTotal, rec.RatingCount),
 		CookCountText:  countText,
 		LastCookedText: lastText,

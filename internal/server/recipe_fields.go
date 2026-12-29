@@ -48,7 +48,8 @@ func checkLink(v *validator.Validator, field, typed, notALink string) string {
 	}
 	link, ok := recipe.ParseLink(typed)
 	v.CheckField(ok, field, notALink)
-	v.CheckField(validator.MaxChars(typed, maxLink), field, "That link is too long. Paste a link of 2,000 characters or fewer.")
+	// Why: saving adds https:// to a link typed without one, and Edit shows the saved link.
+	v.CheckField(validator.MaxChars(strings.TrimPrefix(typed, "https://"), maxLink), field, "That link is too long. Paste a link of 2,000 characters or fewer.")
 	return link
 }
 

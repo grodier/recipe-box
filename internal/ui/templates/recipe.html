@@ -15,10 +15,7 @@
     {{with .AverageStars}}<p class="byline">{{template "stars" .}} from {{$.Recipe.RatingCount}} rating{{if ne $.Recipe.RatingCount 1}}s{{end}}</p>{{end}}
     <p class="byline">
       {{- with .Recipe.Link}}<a href="{{.}}">{{$.Site}}</a> · {{end -}}
-      added by {{.Recipe.AuthorName}}
-      {{- if .Recipe.ChangedByName}} · changed by {{.Recipe.ChangedByName}}, <time datetime="{{.Recipe.ChangedAt.UTC.Format "2006-01-02T15:04:05Z07:00"}}" data-local-date>{{.ChangedDate}}</time>
-      {{- else}}, <time datetime="{{.Recipe.CreatedAt.UTC.Format "2006-01-02T15:04:05Z07:00"}}" data-local-date>{{.AddedDate}}</time>
-      {{- end}}<br />
+      added by {{.Recipe.AuthorName}}{{with .Recipe.ChangedByName}} · changed by {{.}}{{end}}, <time datetime="{{.Recipe.SavedAt.UTC.Format "2006-01-02T15:04:05Z07:00"}}" data-local-date>{{.SavedDate}}</time><br />
       {{.CookCountText}}{{with .LastCookedText}} · {{.}}{{end}}
     </p>
     {{with .Recipe.Description}}<p class="description">{{.}}</p>{{end}}

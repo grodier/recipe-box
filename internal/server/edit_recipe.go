@@ -10,7 +10,7 @@ import (
 )
 
 type editRecipeForm struct {
-	OpenedVersion tid.TID
+	OpenedVersionTID tid.TID
 	recipeFields
 	validator.Validator
 }
@@ -31,8 +31,8 @@ func (s *Server) editRecipeHandler(w http.ResponseWriter, r *http.Request) {
 		appPage: s.newAppPage(r, formUnder(navRecipes)),
 		Recipe:  rec,
 		Form: editRecipeForm{
-			OpenedVersion: rec.VersionTID,
-			recipeFields:  recipeFields{Title: rec.Title, Link: rec.Link, Image: rec.Image, Description: rec.Description},
+			OpenedVersionTID: rec.VersionTID,
+			recipeFields:     recipeFields{Title: rec.Title, Link: rec.Link, Image: rec.Image, Description: rec.Description},
 		},
 	})
 }
@@ -54,7 +54,7 @@ func (s *Server) editRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
 		s.unreadableForm(w, r)
 		return
 	}
-	page.Form = editRecipeForm{OpenedVersion: opened, recipeFields: sentRecipeFields(r)}
+	page.Form = editRecipeForm{OpenedVersionTID: opened, recipeFields: sentRecipeFields(r)}
 	form := &page.Form
 	if r.PostForm.Has("fetch") {
 		s.fetchDetails(r.Context(), &form.Validator, &form.recipeFields)
@@ -70,7 +70,7 @@ func (s *Server) editRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
 	if !sameDetails(page.Recipe, edited) {
 		err = s.recipes.SaveVersion(r.Context(), recipe.Version{
 			SpaceID: page.Space.ID, TID: tid.New(), AuthorID: page.Account.ID,
-			RecipeTID: page.Recipe.TID, ReplacesTID: form.OpenedVersion,
+			RecipeTID: page.Recipe.TID, ReplacesTID: form.OpenedVersionTID,
 			Title: edited.Title, Link: edited.Link, Image: edited.Image, Description: edited.Description,
 		})
 	}
@@ -78,7 +78,7 @@ func (s *Server) editRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
 		page.Recipe, err = s.recipeInAddress(r)
 		// Why: if the newer version matches this one, it's a double tap.
 		if err == nil && !sameDetails(page.Recipe, edited) {
-			form.OpenedVersion = page.Recipe.VersionTID
+			form.OpenedVersionTID = page.Recipe.VersionTID
 			form.AddNonFieldError("This recipe has changed since you opened this page. Save again to replace it with this one.")
 			s.render(w, r, http.StatusConflict, "edit_recipe.html", page)
 			return

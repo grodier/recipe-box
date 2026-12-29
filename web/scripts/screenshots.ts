@@ -75,17 +75,17 @@ const PAGES: { name: string; status: number; loggedIn: boolean; open: (page: Pag
     name: "recipe",
     status: 200,
     loggedIn: true,
-    open: (page) => openRecipe(page),
+    open: openRecipe,
   },
   { name: "recipe-changed", status: 200, loggedIn: true, open: (page) => openRecipe(page, "Grandma's dal") },
-  { name: "edit-recipe", status: 200, loggedIn: true, open: (page) => openEditRecipe(page) },
+  { name: "edit-recipe", status: 200, loggedIn: true, open: openEditRecipe },
   {
     name: "edit-recipe-changed-since",
     status: 409,
     loggedIn: true,
     open: async (page) => {
       await openEditRecipe(page, "Grandma's dal");
-      // The first version, which saveSampleEdit replaced, has the recipe's own TID.
+      // Why: a recipe's first version, which saveSampleEdit replaced, has the recipe's own TID.
       const first = new URL(page.url()).pathname.split("/").at(-2)!;
       await page
         .locator("input[name=opened_version]")
@@ -427,7 +427,6 @@ async function openEditRecipe(page: Page, title?: string) {
   await page.waitForLoadState("load");
 }
 
-// Saving it again unchanged, at a later width or run, saves nothing.
 async function saveSampleEdit(page: Page) {
   await openEditRecipe(page, "Grandma's dal");
   await submit(page, page.url(), { description: "Red lentils, cooked down until they fall apart." });
