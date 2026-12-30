@@ -28,7 +28,7 @@
   <div class="field">
     <label for="ingredients">Ingredients <span class="hint">(optional) One per line.</span></label>
     {{with $theirs.ingredients}}<p class="theirs" id="ingredients-theirs">{{template "their-text" .}}</p>{{end}}
-    <textarea id="ingredients" name="ingredients" rows="8" class="grows"
+    <textarea id="ingredients" name="ingredients" class="grows"
       {{if .FieldErrors.ingredients}}aria-invalid="true"{{end}}
       {{if or .FieldErrors.ingredients $theirs.ingredients}}aria-describedby="{{if $theirs.ingredients}}ingredients-theirs {{end}}{{if .FieldErrors.ingredients}}ingredients-error{{end}}"{{end}}
       {{if eq $focus "ingredients"}}autofocus{{end}}>{{.Ingredients}}</textarea>
@@ -37,7 +37,7 @@
   <div class="field">
     <label for="steps">Steps <span class="hint">(optional) One per line.</span></label>
     {{with $theirs.steps}}<p class="theirs" id="steps-theirs">{{template "their-text" .}}</p>{{end}}
-    <textarea id="steps" name="steps" rows="8" class="grows"
+    <textarea id="steps" name="steps" class="grows"
       {{if .FieldErrors.steps}}aria-invalid="true"{{end}}
       {{if or .FieldErrors.steps $theirs.steps}}aria-describedby="{{if $theirs.steps}}steps-theirs {{end}}{{if .FieldErrors.steps}}steps-error{{end}}"{{end}}
       {{if eq $focus "steps"}}autofocus{{end}}>{{.Steps}}</textarea>

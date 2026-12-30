@@ -177,9 +177,11 @@ func TestRecipeVersionRules(t *testing.T) {
 		{"description over 1,000 characters", func(v *version) { v.description = strings.Repeat("a\r\n", 500) + "a" }, pqerror.CheckViolation, "recipe_versions_description_check"},
 		{"ingredients with no lines", func(v *version) { v.ingredients = []string{} }, pqerror.CheckViolation, "recipe_versions_ingredients_check"},
 		{"a blank ingredient", func(v *version) { v.ingredients = []string{"Lentils", " ", "Salt"} }, pqerror.CheckViolation, "recipe_versions_ingredients_check"},
+		{"a line break inside one of the ingredients", func(v *version) { v.ingredients = []string{"Lentils\nLime"} }, pqerror.CheckViolation, "recipe_versions_ingredients_check"},
 		{"ingredients over 10,000 characters", func(v *version) { v.ingredients = []string{strings.Repeat("é", 5000), strings.Repeat("é", 5000)} }, pqerror.CheckViolation, "recipe_versions_ingredients_check"},
 		{"steps with no lines", func(v *version) { v.steps = []string{} }, pqerror.CheckViolation, "recipe_versions_steps_check"},
 		{"a blank last step", func(v *version) { v.steps = []string{"Boil.", ""} }, pqerror.CheckViolation, "recipe_versions_steps_check"},
+		{"a line break inside one of the steps", func(v *version) { v.steps = []string{"Lentils\nLime"} }, pqerror.CheckViolation, "recipe_versions_steps_check"},
 		{"steps over 20,000 characters", func(v *version) { v.steps = []string{strings.Repeat("é", 10000), strings.Repeat("é", 10000)} }, pqerror.CheckViolation, "recipe_versions_steps_check"},
 	} {
 		wantRefused(t, save(tt.change), tt.code, tt.constraint, tt.name)

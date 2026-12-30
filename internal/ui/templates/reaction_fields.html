@@ -17,7 +17,7 @@
     <label for="note">Notes <span class="hint">(optional)</span></label>
     <textarea id="note" name="note" rows="3"
       aria-describedby="{{if .FieldErrors.note}}note-error {{end}}note-hint"{{if .FieldErrors.note}} aria-invalid="true"{{end}}
-      {{if eq (.FirstError "recipe" "link" "title" "image" "description" "date" "note") "note"}}autofocus{{end}}>{{.Note}}</textarea>
+      {{if eq (.FirstError "recipe" "link" "title" "ingredients" "steps" "description" "image" "date" "note") "note"}}autofocus{{end}}>{{.Note}}</textarea>
     <span class="hint" id="note-hint">What you changed, how it turned out.</span>
     {{with .FieldErrors.note}}<span class="error" id="note-error">{{.}}</span>{{end}}
   </div>

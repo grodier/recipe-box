@@ -245,6 +245,11 @@ input[type="checkbox"]:checked {
   }
 }
 
+/* Why: down only, because just above it can be the link to the original. */
+.byline a[href="#cooks"] {
+  --tap-area: 0 -0.25rem -1.5rem;
+}
+
 /* Why: mostly down, because just above it is the field. */
 .error a {
   --tap-area: -0.5rem -0.25rem -1.125rem;
@@ -1171,28 +1176,18 @@ a.add-link {
   margin-top: var(--space-xl);
 }
 
-.recipe-lines {
-  margin: 0;
+ul.recipe-lines {
   padding-left: 1.5rem;
   list-style: disc;
-  font-family: var(--font-read);
-  font-size: var(--text-md);
-  font-weight: 450;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
 }
 
 ol.recipe-lines {
+  margin: 0;
   padding-left: 2.625rem; /* Why: room for two-digit numbers. */
-  list-style: decimal;
 }
 
 .recipe-lines > li + li {
   margin-top: var(--space-s);
-}
-
-.recipe-lines > li::marker {
-  color: var(--muted);
 }
 
 /* Why: "cooked twice" jumps here, below the bar that stays at the top. */
@@ -1448,13 +1443,17 @@ details:not([open]) > summary .when-open {
   border-top: var(--hairline);
 }
 
-.notes__text {
-  margin: 0 0 0.375rem;
+.notes__text,
+.recipe-lines {
   font-family: var(--font-read);
   font-size: var(--text-md);
   font-weight: 450;
   line-height: 1.45;
   overflow-wrap: anywhere;
+}
+
+.notes__text {
+  margin: 0 0 0.375rem;
   white-space: pre-line;
 }
 
