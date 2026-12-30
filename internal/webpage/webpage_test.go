@@ -54,6 +54,11 @@ func TestReadPrefersRecipeDataThenPreviewTagsThenPlainOnes(t *testing.T) {
 			tags + `<script type="application/ld+json">{"@type": "Recipe", "name": "Lemon chicken"}</script>`,
 			Details{Title: "Lemon chicken", Image: "https://img.example.com/og.jpg", Description: "Preview description"},
 		},
+		"recipe data with raw line breaks and tabs in its text": {
+			tags + "<script type=\"application/ld+json\">{\"@type\": \"Recipe\",\r\n\t\"name\": \"Lemon\n\tchicken\"," +
+				"\"image\": \"https://img.example.com/ld.jpg\n\", \"description\": \"Rich.\r\n\tQuick.\"}</script>",
+			Details{Title: "Lemon chicken", Image: "https://img.example.com/ld.jpg", Description: "Rich. Quick."},
+		},
 		"broken recipe data": {tags + `<script type="application/ld+json">{"@type": "Recipe", "name": </script>`, fromTags},
 		"recipe data without a name, before another recipe": {
 			tags + `<script type="application/ld+json">{"@type": "Recipe", "description": "Recipe description"}</script>

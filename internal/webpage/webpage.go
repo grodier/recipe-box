@@ -136,6 +136,14 @@ func webAddress(pageURL *url.URL, address string) string {
 }
 
 func recipeData(jsonLD []byte) Details {
+	// Why: some sites put raw line breaks and tabs inside JSON strings, which
+	// JSON forbids. Anywhere else in JSON they mean the same as a space.
+	jsonLD = bytes.Map(func(r rune) rune {
+		if r == '\n' || r == '\r' || r == '\t' {
+			return ' '
+		}
+		return r
+	}, jsonLD)
 	var data any
 	if json.Unmarshal(jsonLD, &data) != nil {
 		return Details{}
