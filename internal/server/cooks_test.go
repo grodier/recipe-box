@@ -630,18 +630,34 @@ func TestLogACookKeepsWhatYouTypedAfterAnError(t *testing.T) {
 
 func TestLogACookFocusesOnlyTheFirstFieldWithAnError(t *testing.T) {
 	b := signedUp(t, "George")
-	long := strings.Repeat("a", 2001)
+	long := strings.Repeat("a", 20_001)
 	wrong := with(b.openLogCook(t, "/recipes").filled(t), url.Values{
+		"ingredients": {long}, "steps": {long},
 		"title": {""}, "link": {"Grandma's dal"}, "image": {"Grandma's dal"}, "description": {long}, "date": {""}, "note": {long},
 	})
 	for _, fix := range []struct{ field, value string }{
-		{"link", ""}, {"title", "Dal"}, {"image", ""}, {"description", ""}, {"date", "2025-03-12"}, {"note", ""},
+		{"link", ""}, {"title", "Dal"}, {"ingredients", ""}, {"steps", ""}, {"description", ""}, {"image", ""}, {"date", "2025-03-12"}, {"note", ""},
 	} {
 		focused := findAll(b.post("/cooks/new", wrong).doc(t), func(n *xhtml.Node) bool { return has(n, "autofocus") })
 		if len(focused) != 1 || attr(focused[0], "name") != fix.field {
 			t.Errorf("%d fields are focused, want only %s", len(focused), fix.field)
 		}
 		wrong.Set(fix.field, fix.value)
+	}
+}
+
+func TestLogACookFocusesARecipeFieldBeforeTheDateOrNote(t *testing.T) {
+	b := signedUp(t, "George")
+	long := strings.Repeat("a", 20_001)
+	valid := with(b.openLogCook(t, "/recipes").filled(t), url.Values{"title": {"Dal"}})
+	for _, field := range []string{"recipe", "link", "title", "ingredients", "steps", "description", "image"} {
+		for later, wrong := range map[string]string{"date": "", "note": long} {
+			sent := with(valid, url.Values{field: {long}, later: {wrong}})
+			focused := findAll(b.post("/cooks/new", sent).doc(t), func(n *xhtml.Node) bool { return has(n, "autofocus") })
+			if len(focused) != 1 || attr(focused[0], "name") != field {
+				t.Errorf("with %s and %s wrong, %d fields are focused, want only %s", field, later, len(focused), field)
+			}
+		}
 	}
 }
 

@@ -387,7 +387,12 @@ async function logInSample(page: Page) {
 // when one is missing keeps them the newest on Recipes.
 async function saveSampleRecipes(page: Page) {
   const oldestFirst: Record<string, string>[] = [
-    { title: "Grandma's dal" },
+    {
+      title: "Grandma's dal",
+      ingredients: "200 g red lentils\n1 onion, sliced\n4 cloves garlic\n½ tsp turmeric\n1 tsp cumin seeds",
+      steps:
+        "Boil the lentils with the turmeric for 20 minutes, until they fall apart.\nFry the onion, garlic and cumin in plenty of oil until brown.\nStir everything together and salt it.",
+    },
     {
       title: "Sheet-pan gnocchi with peppers and a very long title that wraps",
       link: "https://smittenkitchen.com/gnocchi",
@@ -397,6 +402,10 @@ async function saveSampleRecipes(page: Page) {
       title: "Chicken thighs with lemon",
       link: "https://www.bonappetit.com/recipe/lemon-chicken",
       image: "https://img.example.com/chicken.svg",
+      ingredients:
+        "8 chicken thighs, bone in and skin on\n2 lemons, thinly sliced\n6 cloves garlic, crushed\n250 ml chicken stock\n2 tbsp olive oil\n1 tsp flaky salt\nA small handful of thyme, leaves picked, plus a few whole sprigs to finish\nBlack pepper\nCrusty bread, to serve",
+      steps:
+        "Heat the oven to 220°C and pat the thighs dry.\nRub them with the oil, garlic, salt and pepper.\nLay the lemon slices in a roasting tin, pour in the stock and put the thighs on top, skin side up.\nRoast for 40 minutes, until the skin is crisp and the lemons have collapsed into the sauce.\nRest for 5 minutes, then scatter over the thyme.",
       description: "Crisp-skinned thighs, roasted over lemon slices that turn into the sauce.",
     },
   ];

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -44,7 +45,8 @@ func TestRecipeStoreCreateAndGet(t *testing.T) {
 
 	withLink := recipe.Recipe{SpaceID: personal.ID, TID: tid.New(), AuthorID: george,
 		Title: "Chicken thighs with lemon", Link: "https://www.bonappetit.com/recipe/lemon-chicken",
-		Image: "https://img.example.com/chicken.jpg", Description: "Crisp skin, sharp sauce."}
+		Image: "https://img.example.com/chicken.jpg", Description: "Crisp skin, sharp sauce.",
+		Ingredients: []string{`8 thighs, "bone in"`, "2 lemons, {sliced}"}, Steps: []string{"Roast.", "NULL", `Rest \ eat.`}}
 	noLink := recipe.Recipe{SpaceID: personal.ID, TID: tid.New(), AuthorID: george, Title: "Grandma's dal"}
 	before := time.Now().Add(-time.Minute)
 	for _, want := range []recipe.Recipe{withLink, noLink} {
@@ -59,7 +61,7 @@ func TestRecipeStoreCreateAndGet(t *testing.T) {
 			t.Errorf("Get(%q).SavedAt = %v, want about now", want.Title, got.SavedAt)
 		}
 		want.AuthorName, want.SavedAt, want.VersionTID = "George", got.SavedAt, want.TID
-		if got != want {
+		if !reflect.DeepEqual(got, want) {
 			t.Errorf("Get() = %+v, want %+v", got, want)
 		}
 	}
@@ -139,14 +141,15 @@ func TestRecipeVersionRules(t *testing.T) {
 		tid, author, title       string
 		replaces                 any
 		link, image, description any
+		ingredients, steps       []string
 	}
 	save := func(change func(*version)) error {
 		v := version{tid: string(tid.New()), author: sam, title: "Smoky dal", replaces: dal.TID}
 		change(&v)
 		_, err := db.Exec(`
-			INSERT INTO recipe_versions (space_id, tid, author_id, recipe_tid, replaces_tid, title, link, image, description)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-			samSpace.ID, v.tid, v.author, dal.TID, v.replaces, v.title, v.link, v.image, v.description)
+			INSERT INTO recipe_versions (space_id, tid, author_id, recipe_tid, replaces_tid, title, link, image, description, ingredients, steps)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+			samSpace.ID, v.tid, v.author, dal.TID, v.replaces, v.title, v.link, v.image, v.description, pq.Array(v.ingredients), pq.Array(v.steps))
 		return err
 	}
 	tooLong := "https://example.com/" + strings.Repeat("a", 1989)
@@ -172,6 +175,14 @@ func TestRecipeVersionRules(t *testing.T) {
 		{"javascript: image", func(v *version) { v.image = "javascript:alert(1)" }, pqerror.CheckViolation, "recipe_versions_image_check"},
 		{"blank description", func(v *version) { v.description = "  " }, pqerror.CheckViolation, "recipe_versions_description_check"},
 		{"description over 1,000 characters", func(v *version) { v.description = strings.Repeat("a\r\n", 500) + "a" }, pqerror.CheckViolation, "recipe_versions_description_check"},
+		{"ingredients with no lines", func(v *version) { v.ingredients = []string{} }, pqerror.CheckViolation, "recipe_versions_ingredients_check"},
+		{"a blank ingredient", func(v *version) { v.ingredients = []string{"Lentils", " ", "Salt"} }, pqerror.CheckViolation, "recipe_versions_ingredients_check"},
+		{"a line break inside one of the ingredients", func(v *version) { v.ingredients = []string{"Lentils\nLime"} }, pqerror.CheckViolation, "recipe_versions_ingredients_check"},
+		{"ingredients over 10,000 characters", func(v *version) { v.ingredients = []string{strings.Repeat("é", 5000), strings.Repeat("é", 5000)} }, pqerror.CheckViolation, "recipe_versions_ingredients_check"},
+		{"steps with no lines", func(v *version) { v.steps = []string{} }, pqerror.CheckViolation, "recipe_versions_steps_check"},
+		{"a blank last step", func(v *version) { v.steps = []string{"Boil.", ""} }, pqerror.CheckViolation, "recipe_versions_steps_check"},
+		{"a line break inside one of the steps", func(v *version) { v.steps = []string{"Lentils\nLime"} }, pqerror.CheckViolation, "recipe_versions_steps_check"},
+		{"steps over 20,000 characters", func(v *version) { v.steps = []string{strings.Repeat("é", 10000), strings.Repeat("é", 10000)} }, pqerror.CheckViolation, "recipe_versions_steps_check"},
 	} {
 		wantRefused(t, save(tt.change), tt.code, tt.constraint, tt.name)
 	}
@@ -232,10 +243,10 @@ func TestARecipeShowsTheVersionNothingHasReplaced(t *testing.T) {
 	if got.SavedAt.UTC().Format(time.DateOnly) != "2001-01-01" {
 		t.Errorf("Get().SavedAt = %v, want when the newest version was saved, 1 January 2001", got.SavedAt)
 	}
-	if got != want {
+	if !reflect.DeepEqual(got, want) {
 		t.Errorf("Get() = %+v, want %+v", got, want)
 	}
-	if list, err := recipes.List(ctx, []string{samSpace.ID}); err != nil || !slices.Equal(list, []recipe.Recipe{want}) {
+	if list, err := recipes.List(ctx, []string{samSpace.ID}); err != nil || !reflect.DeepEqual(list, []recipe.Recipe{want}) {
 		t.Errorf("List() = %+v, %v, want only %+v", list, err, want)
 	}
 	middle, err := recipes.GetVersion(ctx, samSpace.ID, id, "jzzzzzzzzzzzz")
@@ -282,7 +293,8 @@ func TestOnlyOneSaveCanReplaceAVersion(t *testing.T) {
 		t.Fatal(err)
 	}
 	alexs := recipe.Version{SpaceID: kitchen, TID: tid.New(), AuthorID: alex, RecipeTID: id, ReplacesTID: id,
-		Title: "Smoky dal", Link: "https://example.com/dal", Image: "https://example.com/dal.jpg", Description: "Quick."}
+		Title: "Smoky dal", Link: "https://example.com/dal", Image: "https://example.com/dal.jpg", Description: "Quick.",
+		Ingredients: []string{"Red lentils"}, Steps: []string{"Boil.", "Fry."}}
 	if err := store.SaveVersion(ctx, alexs); err != nil {
 		t.Fatal(err)
 	}
@@ -296,8 +308,9 @@ func TestOnlyOneSaveCanReplaceAVersion(t *testing.T) {
 	}
 	want := recipe.Recipe{SpaceID: kitchen, TID: id, AuthorID: sam, AuthorName: "Sam",
 		Title: "Smoky dal", Link: "https://example.com/dal", Image: "https://example.com/dal.jpg", Description: "Quick.",
+		Ingredients: []string{"Red lentils"}, Steps: []string{"Boil.", "Fry."},
 		VersionTID: alexs.TID, SavedAt: got.SavedAt, ChangedByName: "Alex"}
-	if got != want {
+	if !reflect.DeepEqual(got, want) {
 		t.Errorf("Get() = %+v, want Alex's version %+v", got, want)
 	}
 }
@@ -371,7 +384,7 @@ func TestVersionsMigrationKeepsEachRecipesDetailsAsItsFirstVersion(t *testing.T)
 	for i := range got {
 		got[i].SavedAt = got[i].SavedAt.UTC()
 	}
-	if want := []recipe.Recipe{chicken, dal}; !slices.Equal(got, want) {
+	if want := []recipe.Recipe{chicken, dal}; !reflect.DeepEqual(got, want) {
 		t.Errorf("List() after the migration = %+v\nwant %+v", got, want)
 	}
 	for _, want := range []recipe.Recipe{chicken, dal} {
@@ -433,7 +446,7 @@ func TestRecipeStoreListsNewestAddedFirst(t *testing.T) {
 	}
 	oldest := saved[0]
 	oldest.AuthorName, oldest.SavedAt, oldest.VersionTID = "Sam", last.SavedAt, oldest.TID
-	if last != oldest {
+	if !reflect.DeepEqual(last, oldest) {
 		t.Errorf("List() row = %+v, want %+v", last, oldest)
 	}
 

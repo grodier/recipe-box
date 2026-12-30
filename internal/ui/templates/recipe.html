@@ -16,11 +16,27 @@
     <p class="byline">
       {{- with .Recipe.Link}}<a href="{{.}}">{{$.Site}}</a> · {{end -}}
       added by {{.Recipe.AuthorName}}{{with .Recipe.ChangedByName}} · changed by {{.}}{{end}}, <time datetime="{{.Recipe.SavedAt.UTC.Format "2006-01-02T15:04:05Z07:00"}}" data-local-date>{{.SavedDate}}</time><br />
-      {{.CookCountText}}{{with .LastCookedText}} · {{.}}{{end}}
+      {{if .Cooks}}<a href="#cooks">{{.CookCountText}}</a>{{else}}{{.CookCountText}}{{end}}{{with .LastCookedText}} · {{.}}{{end}}
     </p>
     {{with .Recipe.Description}}<p class="description">{{.}}</p>{{end}}
+    {{with .Recipe.Ingredients}}
+    <h2 class="section-label">Ingredients</h2>
+    <ul class="recipe-lines">
+      {{- range .}}
+      <li>{{.}}</li>
+      {{- end}}
+    </ul>
+    {{end}}
+    {{with .Recipe.Steps}}
+    <h2 class="section-label">Steps</h2>
+    <ol class="recipe-lines">
+      {{- range .}}
+      <li>{{.}}</li>
+      {{- end}}
+    </ol>
+    {{end}}
     {{with .Cooks}}
-    <h2 class="section-label">Cooks</h2>
+    <h2 class="section-label" id="cooks">Cooks</h2>
     {{template "recipe-cooks" .}}
     {{end}}
   </main>

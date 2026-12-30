@@ -1,5 +1,5 @@
 {{define "recipe-fields"}}
-  {{$focus := .FirstError "link" "title" "image" "description"}}
+  {{$focus := .FirstError "link" "title" "ingredients" "steps" "description" "image"}}
   {{$theirs := .Theirs}}
   {{/* Why: Enter presses the first submit button, which must save, not fetch over what was typed. */}}
   <button class="visually-hidden" type="submit" tabindex="-1" aria-hidden="true"></button>
@@ -26,6 +26,33 @@
     {{with .FieldErrors.title}}<span class="error" id="title-error">{{.}}</span>{{end}}
   </div>
   <div class="field">
+    <label for="ingredients">Ingredients <span class="hint">(optional) One per line.</span></label>
+    {{with $theirs.ingredients}}<p class="theirs" id="ingredients-theirs">{{template "their-text" .}}</p>{{end}}
+    <textarea id="ingredients" name="ingredients" class="grows"
+      {{if .FieldErrors.ingredients}}aria-invalid="true"{{end}}
+      {{if or .FieldErrors.ingredients $theirs.ingredients}}aria-describedby="{{if $theirs.ingredients}}ingredients-theirs {{end}}{{if .FieldErrors.ingredients}}ingredients-error{{end}}"{{end}}
+      {{if eq $focus "ingredients"}}autofocus{{end}}>{{.Ingredients}}</textarea>
+    {{with .FieldErrors.ingredients}}<span class="error" id="ingredients-error">{{.}}</span>{{end}}
+  </div>
+  <div class="field">
+    <label for="steps">Steps <span class="hint">(optional) One per line.</span></label>
+    {{with $theirs.steps}}<p class="theirs" id="steps-theirs">{{template "their-text" .}}</p>{{end}}
+    <textarea id="steps" name="steps" class="grows"
+      {{if .FieldErrors.steps}}aria-invalid="true"{{end}}
+      {{if or .FieldErrors.steps $theirs.steps}}aria-describedby="{{if $theirs.steps}}steps-theirs {{end}}{{if .FieldErrors.steps}}steps-error{{end}}"{{end}}
+      {{if eq $focus "steps"}}autofocus{{end}}>{{.Steps}}</textarea>
+    {{with .FieldErrors.steps}}<span class="error" id="steps-error">{{.}}</span>{{end}}
+  </div>
+  <div class="field">
+    <label for="description">Description <span class="hint">(optional)</span></label>
+    {{with $theirs.description}}<p class="theirs" id="description-theirs">{{template "their-text" .}}</p>{{end}}
+    <textarea id="description" name="description" rows="4"
+      {{if .FieldErrors.description}}aria-invalid="true"{{end}}
+      {{if or .FieldErrors.description $theirs.description}}aria-describedby="{{if $theirs.description}}description-theirs {{end}}{{if .FieldErrors.description}}description-error{{end}}"{{end}}
+      {{if eq $focus "description"}}autofocus{{end}}>{{.Description}}</textarea>
+    {{with .FieldErrors.description}}<span class="error" id="description-error">{{.}}</span>{{end}}
+  </div>
+  <div class="field">
     <label for="image">Image link <span class="hint">(optional)</span></label>
     {{with $theirs.image}}<p class="theirs" id="image-theirs">{{template "their-text" .}}</p>{{end}}
     <div class="field__row">
@@ -37,15 +64,6 @@
         {{if eq $focus "image"}}autofocus{{end}} />
     </div>
     {{with .FieldErrors.image}}<span class="error" id="image-error">{{.}}</span>{{end}}
-  </div>
-  <div class="field">
-    <label for="description">Description <span class="hint">(optional)</span></label>
-    {{with $theirs.description}}<p class="theirs" id="description-theirs">{{template "their-text" .}}</p>{{end}}
-    <textarea id="description" name="description" rows="4"
-      {{if .FieldErrors.description}}aria-invalid="true"{{end}}
-      {{if or .FieldErrors.description $theirs.description}}aria-describedby="{{if $theirs.description}}description-theirs {{end}}{{if .FieldErrors.description}}description-error{{end}}"{{end}}
-      {{if eq $focus "description"}}autofocus{{end}}>{{.Description}}</textarea>
-    {{with .FieldErrors.description}}<span class="error" id="description-error">{{.}}</span>{{end}}
   </div>
 {{end}}
 

@@ -109,7 +109,7 @@ func TestUnreadableForm(t *testing.T) {
 		body string
 		want int
 	}{
-		"over 64 KB":   {"email=" + strings.Repeat("a", 64<<10), http.StatusRequestEntityTooLarge},
+		"too large":    {"email=" + strings.Repeat("a", maxFormBytes), http.StatusRequestEntityTooLarge},
 		"bad encoding": {"email=%zz", http.StatusBadRequest},
 	} {
 		t.Run(name, func(t *testing.T) {

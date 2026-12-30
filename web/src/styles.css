@@ -134,6 +134,11 @@ textarea {
   resize: vertical;
 }
 
+.grows {
+  field-sizing: content;
+  min-height: calc(8lh + 2 * var(--space-s));
+}
+
 select {
   padding-right: 2.5rem;
   background-image: var(--chevron);
@@ -205,6 +210,15 @@ input[type="checkbox"]:checked {
   overflow-wrap: anywhere;
 }
 
+.notes__text,
+.recipe-lines {
+  font-family: var(--font-read);
+  font-size: var(--text-md);
+  font-weight: 450;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
 .byline time {
   white-space: nowrap;
 }
@@ -238,6 +252,16 @@ input[type="checkbox"]:checked {
     position: absolute;
     inset: var(--tap-area, -0.75rem -0.25rem);
   }
+}
+
+/* Why: down only, because just above it can be the link to the original. */
+.byline a[href="#cooks"] {
+  --tap-area: 0 -0.25rem -1.5rem;
+}
+
+/* Why: mostly up, because "cooked twice" is on the line below. */
+.byline a:has(~ a) {
+  --tap-area: -1.375rem -0.25rem -0.125rem;
 }
 
 /* Why: mostly down, because just above it is the field. */
@@ -1166,6 +1190,25 @@ a.add-link {
   margin-top: var(--space-xl);
 }
 
+ul.recipe-lines {
+  padding-left: 1.5rem;
+  list-style: disc;
+}
+
+ol.recipe-lines {
+  margin: 0;
+  padding-left: 2.625rem; /* Why: room for two-digit numbers. */
+}
+
+.recipe-lines > li + li {
+  margin-top: var(--space-s);
+}
+
+/* Why: "cooked twice" jumps here, below the bar that stays at the top. */
+#cooks {
+  scroll-margin-top: calc(5rem + env(safe-area-inset-top));
+}
+
 .specimens {
   display: flex;
   flex-wrap: wrap;
@@ -1416,11 +1459,6 @@ details:not([open]) > summary .when-open {
 
 .notes__text {
   margin: 0 0 0.375rem;
-  font-family: var(--font-read);
-  font-size: var(--text-md);
-  font-weight: 450;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
   white-space: pre-line;
 }
 
