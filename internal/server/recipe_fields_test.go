@@ -318,11 +318,18 @@ func TestPastedTextIsTidiedAndItsHeadingsStartTheStepNumbersAgain(t *testing.T) 
 		"ingredients": {"▢ 200 g red lentils\r\n\r\nFor the <tadka>:\r\n▢ 1 onion"},
 		"steps":       {"Step 1\r\nBoil the lentils.\r\n2. Mash them.\r\n3. For the tadka:\r\n4. Fry the onion."},
 	})
-	if got, want := recipeLines(t, p), []string{
-		"h2 Ingredients", "ul 200 g red lentils", "h3 For the <tadka>", "ul 1 onion",
-		"h2 Steps", "ol Boil the lentils. | Mash them.", "h3 For the tadka", "ol Fry the onion.",
-	}; !slices.Equal(got, want) {
-		t.Errorf("the recipe's page reads\n%q\nwant\n%q", got, want)
+	for _, want := range []struct {
+		heading, list string
+		lines         []string
+	}{
+		{"Ingredients", "ul", []string{"200 g red lentils"}},
+		{"For the <tadka>", "ul", []string{"1 onion"}},
+		{"Steps", "ol", []string{"Boil the lentils.", "Mash them."}},
+		{"For the tadka", "ol", []string{"Fry the onion."}},
+	} {
+		if got := linesUnder(t, p, want.heading, want.list); !slices.Equal(got, want.lines) {
+			t.Errorf("under %s: %q, want %q", want.heading, got, want.lines)
+		}
 	}
 
 	form := b.get(dal + "/edit").filled(t)
@@ -336,25 +343,6 @@ func TestPastedTextIsTidiedAndItsHeadingsStartTheStepNumbersAgain(t *testing.T) 
 	if n := versionCount(t, dal); n != 2 {
 		t.Errorf("saving the tidied text again left %d versions, want 2: the first and the paste", n)
 	}
-}
-
-func recipeLines(t *testing.T, p page) []string {
-	t.Helper()
-	var read []string
-	for _, n := range findAll(find(p.doc(t), tag("main")), func(n *xhtml.Node) bool {
-		return slices.Contains([]string{"h2", "h3", "ul", "ol"}, n.Data)
-	}) {
-		text := textOf(n)
-		if n.Data == "ul" || n.Data == "ol" {
-			var items []string
-			for _, item := range findAll(n, tag("li")) {
-				items = append(items, textOf(item))
-			}
-			text = strings.Join(items, " | ")
-		}
-		read = append(read, n.Data+" "+text)
-	}
-	return read
 }
 
 func TestARecipeWithoutIngredientsOrStepsHasNoSectionsForThem(t *testing.T) {

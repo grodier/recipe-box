@@ -214,6 +214,24 @@ func TestSavingAnUntouchedFormKeepsSomeoneElsesNewerEdit(t *testing.T) {
 	}
 }
 
+func TestSavingAnUntouchedFormIsNoEditWhenTheRecipeWasSavedUntidied(t *testing.T) {
+	george, alex, key := georgeAndAlex(t)
+	dal := george.postRecipe(t, key, "Dal", "")
+	if _, err := psqltest.NewDB(t).Exec(`UPDATE recipe_versions SET ingredients = '{- Lentils}', steps = '{1. Boil.}' WHERE recipe_tid = $1`, path.Base(dal)); err != nil {
+		t.Fatal(err)
+	}
+	untouched := george.get(dal + "/edit").filled(t)
+	george.post(dal+"/edit", untouched).wantAt(t, dal)
+	if n := versionCount(t, dal); n != 1 {
+		t.Errorf("an untouched form left %d versions, want 1", n)
+	}
+
+	alex.editRecipe(t, dal, url.Values{"description": {"Smoky."}})
+	saved := george.post(dal+"/edit", untouched)
+	saved.wantAt(t, dal)
+	saved.wantText(t, "Smoky.")
+}
+
 func TestSavingARecipeUnchangedOrTwiceMakesNoExtraVersion(t *testing.T) {
 	b := signedUp(t, "George")
 	form := with(b.get("/recipes/new").filled(t), url.Values{
