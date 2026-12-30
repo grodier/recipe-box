@@ -403,9 +403,9 @@ async function saveSampleRecipes(page: Page) {
       link: "https://www.bonappetit.com/recipe/lemon-chicken",
       image: "https://img.example.com/chicken.svg",
       ingredients:
-        "8 chicken thighs, bone in and skin on\n2 lemons, thinly sliced\n6 cloves garlic, crushed\n250 ml chicken stock\n2 tbsp olive oil\n1 tsp flaky salt\nA small handful of thyme, leaves picked, plus a few whole sprigs to finish\nBlack pepper\nCrusty bread, to serve",
+        "▢ 8 chicken thighs, bone in and skin on\n▢ 2 tbsp olive oil\n▢ 1 tsp flaky salt\n▢ Black pepper\n\nFor the sauce:\n▢ 2 lemons, thinly sliced\n▢ 6 cloves garlic, crushed\n▢ 250 ml chicken stock\n▢ A small handful of thyme, leaves picked, plus a few whole sprigs to finish",
       steps:
-        "Heat the oven to 220°C and pat the thighs dry.\nRub them with the oil, garlic, salt and pepper.\nLay the lemon slices in a roasting tin, pour in the stock and put the thighs on top, skin side up.\nRoast for 40 minutes, until the skin is crisp and the lemons have collapsed into the sauce.\nRest for 5 minutes, then scatter over the thyme.",
+        "1. Heat the oven to 220°C and pat the thighs dry.\n2. Rub them with the oil, salt and pepper.\n\nFor the sauce:\n3. Lay the lemon slices and garlic in a roasting tin, pour in the stock and put the thighs on top, skin side up.\n4. Roast for 40 minutes, until the skin is crisp and the lemons have collapsed into the sauce.\n5. Rest for 5 minutes, then scatter over the thyme.",
       description: "Crisp-skinned thighs, roasted over lemon slices that turn into the sauce.",
     },
   ];

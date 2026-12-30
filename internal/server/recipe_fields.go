@@ -55,16 +55,6 @@ func sentRecipeFields(r *http.Request) recipeFields {
 
 func joinLines(lines []string) string { return strings.Join(lines, "\n") }
 
-func splitLines(text string) []string {
-	var lines []string
-	for line := range strings.SplitSeq(text, "\n") {
-		if line = strings.TrimSpace(line); line != "" {
-			lines = append(lines, line)
-		}
-	}
-	return lines
-}
-
 const (
 	maxTitle = 200
 	// Why: 2,000 characters as typed, plus the https:// added to a link without one.
@@ -85,8 +75,8 @@ func checkRecipe(v *validator.Validator, fields recipeFields) recipe.Recipe {
 		Link:        checkLink(v, "link", fields.Link, "That isn't a web address. Paste the link to the recipe."),
 		Image:       checkLink(v, "image", fields.Image, "That isn't a web address. Paste the image's link, or leave this empty."),
 		Description: fields.Description,
-		Ingredients: splitLines(fields.Ingredients),
-		Steps:       splitLines(fields.Steps),
+		Ingredients: recipe.TidyIngredients(fields.Ingredients),
+		Steps:       recipe.TidySteps(fields.Steps),
 	}
 }
 

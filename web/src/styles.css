@@ -1204,6 +1204,11 @@ ol.recipe-lines {
   margin-top: var(--space-s);
 }
 
+.recipe-heading {
+  margin: var(--space-l) 0 var(--space-s);
+  overflow-wrap: anywhere;
+}
+
 /* Why: "cooked twice" jumps here, below the bar that stays at the top. */
 #cooks {
   scroll-margin-top: calc(5rem + env(safe-area-inset-top));

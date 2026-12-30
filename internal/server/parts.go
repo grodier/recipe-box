@@ -52,7 +52,7 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 	fields.TheirVersion = recipe.Recipe{
 		TID: "3jzfcijpj2z2a", ChangedByName: "Alex",
 		Title: "Chicken thighs with olives", Link: fields.Link, Image: fields.Image, Description: fields.Description,
-		Ingredients: []string{"8 chicken thighs, bone in", "100 g green olives", "250 ml chicken stock"}, Steps: splitLines(fields.Steps),
+		Ingredients: []string{"8 chicken thighs, bone in", "100 g green olives", "250 ml chicken stock"}, Steps: recipe.TidySteps(fields.Steps),
 	}
 	s.render(w, r, http.StatusOK, "parts.html", struct {
 		RecipesPage, SettingsPage                    appPage

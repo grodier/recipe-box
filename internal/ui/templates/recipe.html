@@ -19,21 +19,31 @@
       {{if .Cooks}}<a href="#cooks">{{.CookCountText}}</a>{{else}}{{.CookCountText}}{{end}}{{with .LastCookedText}} · {{.}}{{end}}
     </p>
     {{with .Recipe.Description}}<p class="description">{{.}}</p>{{end}}
-    {{with .Recipe.Ingredients}}
+    {{with .Recipe.IngredientSections}}
     <h2 class="section-label">Ingredients</h2>
+    {{range .}}
+    {{with .Heading}}<h3 class="recipe-heading">{{.}}</h3>{{end}}
+    {{with .Lines}}
     <ul class="recipe-lines">
       {{- range .}}
       <li>{{.}}</li>
       {{- end}}
     </ul>
     {{end}}
-    {{with .Recipe.Steps}}
+    {{end}}
+    {{end}}
+    {{with .Recipe.StepSections}}
     <h2 class="section-label">Steps</h2>
+    {{range .}}
+    {{with .Heading}}<h3 class="recipe-heading">{{.}}</h3>{{end}}
+    {{with .Lines}}
     <ol class="recipe-lines">
       {{- range .}}
       <li>{{.}}</li>
       {{- end}}
     </ol>
+    {{end}}
+    {{end}}
     {{end}}
     {{with .Cooks}}
     <h2 class="section-label" id="cooks">Cooks</h2>

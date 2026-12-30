@@ -248,7 +248,7 @@ func listAfter(t *testing.T, p page, heading string) *xhtml.Node {
 func elementAfter(t *testing.T, p page, heading string) *xhtml.Node {
 	t.Helper()
 	h := find(p.doc(t), func(n *xhtml.Node) bool {
-		return n.Data == "h2" && screenReaderText(n) == heading
+		return (n.Data == "h2" || n.Data == "h3") && screenReaderText(n) == heading
 	})
 	if h == nil {
 		return nil

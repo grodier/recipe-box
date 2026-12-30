@@ -311,6 +311,40 @@ func TestARecipeShowsItsIngredientsThenNumberedStepsThenItsCooks(t *testing.T) {
 	}
 }
 
+func TestPastedTextIsTidiedAndItsHeadingsStartTheStepNumbersAgain(t *testing.T) {
+	b := signedUp(t, "George")
+	dal := b.postRecipe(t, "self", "Dal", "")
+	p := b.editRecipe(t, dal, url.Values{
+		"ingredients": {"▢ 200 g red lentils\r\n\r\nFor the <tadka>:\r\n▢ 1 onion"},
+		"steps":       {"Step 1\r\nBoil the lentils.\r\n2. Mash them.\r\n3. For the tadka:\r\n4. Fry the onion."},
+	})
+	for _, want := range []struct {
+		heading, list string
+		lines         []string
+	}{
+		{"Ingredients", "ul", []string{"200 g red lentils"}},
+		{"For the <tadka>", "ul", []string{"1 onion"}},
+		{"Steps", "ol", []string{"Boil the lentils.", "Mash them."}},
+		{"For the tadka", "ol", []string{"Fry the onion."}},
+	} {
+		if got := linesUnder(t, p, want.heading, want.list); !slices.Equal(got, want.lines) {
+			t.Errorf("under %s: %q, want %q", want.heading, got, want.lines)
+		}
+	}
+
+	form := b.get(dal + "/edit").filled(t)
+	if got, want := form.Get("ingredients"), "200 g red lentils\r\nFor the <tadka>:\r\n1 onion"; got != want {
+		t.Errorf("the ingredients box has %q, want %q", got, want)
+	}
+	if got, want := form.Get("steps"), "Boil the lentils.\r\nMash them.\r\nFor the tadka:\r\nFry the onion."; got != want {
+		t.Errorf("the steps box has %q, want %q", got, want)
+	}
+	b.post(dal+"/edit", form).wantAt(t, dal)
+	if n := versionCount(t, dal); n != 2 {
+		t.Errorf("saving the tidied text again left %d versions, want 2: the first and the paste", n)
+	}
+}
+
 func TestARecipeWithoutIngredientsOrStepsHasNoSectionsForThem(t *testing.T) {
 	b := signedUp(t, "George")
 	dal := b.postRecipe(t, "self", "Dal", "")
