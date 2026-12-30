@@ -32,7 +32,7 @@ func TestTidyingPastedText(t *testing.T) {
 		{"12) Stir\n1.) Stir\nSTEP 4. Stir\nStep 5 – Stir\n• 6. Stir", []string{"12) Stir", "1.) Stir", "STEP 4. Stir", "Step 5 – Stir", "6. Stir"}, slices.Repeat([]string{"Stir"}, 5)},
 		{"Step\u00a01: Stir\nStep  2  : Stir\nStep 3.) Stir", []string{"Step 1: Stir", "Step 2 : Stir", "Step 3.) Stir"}, slices.Repeat([]string{"Stir"}, 3)},
 		{"7\n8.\nStep 9:", []string{"7", "8.", "Step 9:"}, nil},
-		{"1.)5 cups go in", []string{"1.)5 cups go in"}, []string{"1.)5 cups go in"}},
+		{"1.)5 cups go in\nStep 2.)3 eggs", []string{"1.)5 cups go in", "Step 2.)3 eggs"}, []string{"1.)5 cups go in", "Step 2.)3 eggs"}},
 		{"Step 2-3 minutes later, stir", []string{"Step 2-3 minutes later, stir"}, []string{"Step 2-3 minutes later, stir"}},
 
 		{"▢ - salt", []string{"salt"}, []string{"salt"}},
