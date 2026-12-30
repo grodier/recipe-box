@@ -82,9 +82,6 @@ func (s *Server) editRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Why: a version saved before a tidying rule existed would make an untouched form look edited.
-	openedVersion.Ingredients = recipe.TidyIngredients(joinLines(openedVersion.Ingredients))
-	openedVersion.Steps = recipe.TidySteps(joinLines(openedVersion.Steps))
 	if !sameDetails(openedVersion, edited) {
 		err = s.recipes.SaveVersion(r.Context(), recipe.Version{
 			SpaceID: page.Space.ID, TID: tid.New(), AuthorID: page.Account.ID,

@@ -13,9 +13,9 @@ type Section struct {
 }
 
 var (
+	bullet = regexp.MustCompile(`^([▢☐□•◦▪●][\x{FE0E}\x{FE0F}]?|\[[ xX]\]|[-–—*+](?:[\s\p{Zs}]|$))`)
 	// Why: only group 1 is removed; the rest of the match checks what follows it.
-	bullet     = regexp.MustCompile(`^([▢☐□•◦▪●][\x{FE0E}\x{FE0F}]?|\[[ xX]\]|[-–—*+](?:[\s\p{Zs}]|$))`)
-	stepNumber = regexp.MustCompile(`^(\d{1,2}[.)]+|(?i:step)[\s\p{Zs}]+\d+[\s\p{Zs}]?[.,:;)–—-]+|(?:(?i:step)[\s\p{Zs}]+)?\d+$)(?:[^\d.)]|$)`)
+	stepNumber = regexp.MustCompile(`^(\d{1,2}[.)]+|(?i:step)[\s\p{Zs}]+\d+(?:[\s\p{Zs}]*[.,:;)–—-]+|$)|\d+$)(?:[^\d.)]|$)`)
 
 	startsWithAmount = regexp.MustCompile(`^\.?\pN`)
 )
