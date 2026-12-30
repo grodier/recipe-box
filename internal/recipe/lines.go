@@ -11,10 +11,10 @@ type Section struct {
 }
 
 var (
-	bullet     = regexp.MustCompile(`^([▢☐□•◦▪●]\x{FE0F}?|\[[ xX]\]|[-–—*+](?: |$))`)
-	number     = regexp.MustCompile(`^(\d{1,2}[.)]+)(?:\D|$)`)
-	stepLabel  = regexp.MustCompile(`(?i)^(step \d+ ?[.,:;)–—-]+)(?:\D|$)`)
-	onlyNumber = regexp.MustCompile(`(?i)^((?:step )?\d+)$`)
+	bullet         = regexp.MustCompile(`^([▢☐□•◦▪●]\p{Mn}?|\[[ xX]\]|[-–—*+](?: |$))`)
+	stepNumber     = regexp.MustCompile(`^(\d{1,2}[.)]+)(?:[^\d.)]|$)`)
+	stepLabel      = regexp.MustCompile(`(?i)^(step \d+ ?[.,:;)–—-]+)(?:[^\d.)]|$)`)
+	loneStepNumber = regexp.MustCompile(`(?i)^((?:step )?\d+)$`)
 
 	startsWithAmount = regexp.MustCompile(`^\.?\pN`)
 )
@@ -22,7 +22,7 @@ var (
 func TidyIngredients(text string) []string { return tidyLines(text, bullet) }
 
 func TidySteps(text string) []string {
-	return tidyLines(text, bullet, number, stepLabel, onlyNumber)
+	return tidyLines(text, bullet, stepNumber, stepLabel, loneStepNumber)
 }
 
 func tidyLines(text string, marks ...*regexp.Regexp) []string {
