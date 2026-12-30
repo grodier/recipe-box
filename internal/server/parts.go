@@ -46,6 +46,7 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 		SpaceMenu                                    []spaceChoice
 		LinkError                                    string
 		CookForm                                     cookForm
+		TheirTitle                                   theirText
 		CookPage, ClubCookPage                       cookPage
 		RecipeCooks                                  []recipeCook
 		MonthPage, WeekPage, YearPage, FutureDayPage calendarPage
@@ -65,6 +66,7 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 			},
 			Date: "2026-12-14", Stars: 4,
 		},
+		TheirTitle: theirText{SavedBy: "Alex", Text: "Smoky weeknight dal"},
 		CookPage: cookPage{
 			appPage:   appPage{Account: sam},
 			Reactions: kitchenReactions,

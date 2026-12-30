@@ -13,6 +13,7 @@
       <p class="alert alert--error" role="alert">{{.}}</p>
       {{end}}
       <input type="hidden" name="opened_version" value="{{.Form.OpenedVersionTID}}" />
+      {{if .Form.Newer.TID}}<input type="hidden" name="comparing" value="yes" />{{end}}
       {{template "recipe-fields" .Form}}
       <p class="actions">
         <button class="btn" type="submit">Save</button>

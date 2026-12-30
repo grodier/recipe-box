@@ -1,13 +1,16 @@
 {{define "recipe-fields"}}
   {{$focus := .FirstError "link" "title" "image" "description"}}
+  {{$theirs := .Theirs}}
   {{/* Why: Enter presses the first submit button, which must save, not fetch over what was typed. */}}
   <button class="visually-hidden" type="submit" tabindex="-1" aria-hidden="true"></button>
   <div class="field">
     <label for="link">Link <span class="hint">(optional)</span></label>
+    {{with $theirs.link}}<p class="theirs" id="link-theirs">{{template "their-text" .}}</p>{{end}}
     <div class="field__row">
       <input type="url" id="link" name="link" value="{{.Link}}" maxlength="2000"
         inputmode="url" autocapitalize="none" spellcheck="false"
-        {{with .FieldErrors.link}}aria-invalid="true" aria-describedby="link-error"{{end}}
+        {{if .FieldErrors.link}}aria-invalid="true"{{end}}
+        {{if or .FieldErrors.link $theirs.link}}aria-describedby="{{if $theirs.link}}link-theirs {{end}}{{if .FieldErrors.link}}link-error{{end}}"{{end}}
         {{if eq $focus "link"}}autofocus{{end}} />
       <button class="btn btn--secondary" type="submit" name="fetch">Fetch details</button>
     </div>
@@ -15,27 +18,38 @@
   </div>
   <div class="field">
     <label for="title">Title</label>
+    {{with $theirs.title}}<p class="theirs" id="title-theirs">{{template "their-text" .}}</p>{{end}}
     <input type="text" id="title" name="title" value="{{.Title}}" required maxlength="200"
-      {{with .FieldErrors.title}}aria-invalid="true" aria-describedby="title-error"{{end}}
+      {{if .FieldErrors.title}}aria-invalid="true"{{end}}
+      {{if or .FieldErrors.title $theirs.title}}aria-describedby="{{if $theirs.title}}title-theirs {{end}}{{if .FieldErrors.title}}title-error{{end}}"{{end}}
       {{if eq $focus "title"}}autofocus{{end}} />
     {{with .FieldErrors.title}}<span class="error" id="title-error">{{.}}</span>{{end}}
   </div>
   <div class="field">
     <label for="image">Image link <span class="hint">(optional)</span></label>
+    {{with $theirs.image}}<p class="theirs" id="image-theirs">{{template "their-text" .}}</p>{{end}}
     <div class="field__row">
       {{with .Image}}<span class="photo-tile"><img class="photo" src="{{.}}" alt="" referrerpolicy="no-referrer" /></span>{{end}}
       <input type="url" id="image" name="image" value="{{.Image}}" maxlength="2000"
         inputmode="url" autocapitalize="none" spellcheck="false"
-        {{with .FieldErrors.image}}aria-invalid="true" aria-describedby="image-error"{{end}}
+        {{if .FieldErrors.image}}aria-invalid="true"{{end}}
+        {{if or .FieldErrors.image $theirs.image}}aria-describedby="{{if $theirs.image}}image-theirs {{end}}{{if .FieldErrors.image}}image-error{{end}}"{{end}}
         {{if eq $focus "image"}}autofocus{{end}} />
     </div>
     {{with .FieldErrors.image}}<span class="error" id="image-error">{{.}}</span>{{end}}
   </div>
   <div class="field">
     <label for="description">Description <span class="hint">(optional)</span></label>
+    {{with $theirs.description}}<p class="theirs" id="description-theirs">{{template "their-text" .}}</p>{{end}}
     <textarea id="description" name="description" rows="4"
-      {{with .FieldErrors.description}}aria-invalid="true" aria-describedby="description-error"{{end}}
+      {{if .FieldErrors.description}}aria-invalid="true"{{end}}
+      {{if or .FieldErrors.description $theirs.description}}aria-describedby="{{if $theirs.description}}description-theirs {{end}}{{if .FieldErrors.description}}description-error{{end}}"{{end}}
       {{if eq $focus "description"}}autofocus{{end}}>{{.Description}}</textarea>
     {{with .FieldErrors.description}}<span class="error" id="description-error">{{.}}</span>{{end}}
   </div>
 {{end}}
+
+{{define "their-text" -}}
+  <span class="theirs__by">{{.SavedBy}}'s version</span>
+  <span class="theirs__text">{{with .Text}}{{.}}{{else}}<span class="hint">Empty</span>{{end}}</span>
+{{- end}}

@@ -13,6 +13,28 @@ import (
 
 type recipeFields struct {
 	Title, Link, Image, Description string
+	Newer                           recipe.Recipe
+}
+
+type theirText struct{ SavedBy, Text string }
+
+func (f recipeFields) Theirs() map[string]theirText {
+	if f.Newer.TID == "" {
+		return nil
+	}
+	yours := checkRecipe(&validator.Validator{}, f)
+	theirs := map[string]theirText{}
+	for field, text := range map[string]struct{ theirs, yours string }{
+		"title":       {f.Newer.Title, yours.Title},
+		"link":        {f.Newer.Link, yours.Link},
+		"image":       {f.Newer.Image, yours.Image},
+		"description": {f.Newer.Description, yours.Description},
+	} {
+		if text.theirs != text.yours {
+			theirs[field] = theirText{SavedBy: f.Newer.ChangedByName, Text: text.theirs}
+		}
+	}
+	return theirs
 }
 
 func sentRecipeFields(r *http.Request) recipeFields {
