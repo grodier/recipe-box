@@ -26,7 +26,7 @@
     {{with .FieldErrors.title}}<span class="error" id="title-error">{{.}}</span>{{end}}
   </div>
   <div class="field">
-    <label for="ingredients">Ingredients <span class="hint">(optional) One per line.</span></label>
+    <label for="ingredients">Ingredients <span class="hint">(optional) One per line. End a line with a colon to make a heading.</span></label>
     {{with $theirs.ingredients}}<p class="theirs" id="ingredients-theirs">{{template "their-text" .}}</p>{{end}}
     <textarea id="ingredients" name="ingredients" class="grows"
       {{if .FieldErrors.ingredients}}aria-invalid="true"{{end}}
@@ -35,7 +35,7 @@
     {{with .FieldErrors.ingredients}}<span class="error" id="ingredients-error">{{.}}</span>{{end}}
   </div>
   <div class="field">
-    <label for="steps">Steps <span class="hint">(optional) One per line.</span></label>
+    <label for="steps">Steps <span class="hint">(optional) One per line. End a line with a colon to make a heading.</span></label>
     {{with $theirs.steps}}<p class="theirs" id="steps-theirs">{{template "their-text" .}}</p>{{end}}
     <textarea id="steps" name="steps" class="grows"
       {{if .FieldErrors.steps}}aria-invalid="true"{{end}}

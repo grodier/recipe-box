@@ -311,6 +311,52 @@ func TestARecipeShowsItsIngredientsThenNumberedStepsThenItsCooks(t *testing.T) {
 	}
 }
 
+func TestPastedTextIsTidiedAndItsHeadingsStartTheStepNumbersAgain(t *testing.T) {
+	b := signedUp(t, "George")
+	dal := b.postRecipe(t, "self", "Dal", "")
+	p := b.editRecipe(t, dal, url.Values{
+		"ingredients": {"▢ 200 g red lentils\r\n\r\nFor the <tadka>:\r\n▢ 1 onion"},
+		"steps":       {"Step 1\r\nBoil the lentils.\r\n2. Mash them.\r\n3. For the tadka:\r\n4. Fry the onion."},
+	})
+	if got, want := recipeLines(t, p), []string{
+		"h2 Ingredients", "ul 200 g red lentils", "h3 For the <tadka>", "ul 1 onion",
+		"h2 Steps", "ol Boil the lentils. | Mash them.", "h3 For the tadka", "ol Fry the onion.",
+	}; !slices.Equal(got, want) {
+		t.Errorf("the recipe's page reads\n%q\nwant\n%q", got, want)
+	}
+
+	form := b.get(dal + "/edit").filled(t)
+	if got, want := form.Get("ingredients"), "200 g red lentils\r\nFor the <tadka>:\r\n1 onion"; got != want {
+		t.Errorf("the ingredients box has %q, want %q", got, want)
+	}
+	if got, want := form.Get("steps"), "Boil the lentils.\r\nMash them.\r\nFor the tadka:\r\nFry the onion."; got != want {
+		t.Errorf("the steps box has %q, want %q", got, want)
+	}
+	b.post(dal+"/edit", form).wantAt(t, dal)
+	if n := versionCount(t, dal); n != 2 {
+		t.Errorf("saving the tidied text again left %d versions, want 2: the first and the paste", n)
+	}
+}
+
+func recipeLines(t *testing.T, p page) []string {
+	t.Helper()
+	var read []string
+	for _, n := range findAll(find(p.doc(t), tag("main")), func(n *xhtml.Node) bool {
+		return slices.Contains([]string{"h2", "h3", "ul", "ol"}, n.Data)
+	}) {
+		text := textOf(n)
+		if n.Data == "ul" || n.Data == "ol" {
+			var items []string
+			for _, item := range findAll(n, tag("li")) {
+				items = append(items, textOf(item))
+			}
+			text = strings.Join(items, " | ")
+		}
+		read = append(read, n.Data+" "+text)
+	}
+	return read
+}
+
 func TestARecipeWithoutIngredientsOrStepsHasNoSectionsForThem(t *testing.T) {
 	b := signedUp(t, "George")
 	dal := b.postRecipe(t, "self", "Dal", "")
