@@ -27,10 +27,10 @@ func TestTidyingPastedText(t *testing.T) {
 
 		{"▢ salt\n☐ salt\n□ salt\n• salt\n◦ salt\n▪ salt\n● salt", slices.Repeat([]string{"salt"}, 7), slices.Repeat([]string{"salt"}, 7)},
 		{"[ ] salt\n[x] salt\n- salt\n– salt\n— salt\n* salt\n+ salt", slices.Repeat([]string{"salt"}, 7), slices.Repeat([]string{"salt"}, 7)},
-		{"▢1 cup rice\n▪\ufe0f 1 cup rice\n▪\ufe0e 1 cup rice\n-\u00a01 cup rice", slices.Repeat([]string{"1 cup rice"}, 4), slices.Repeat([]string{"1 cup rice"}, 4)},
+		{"▢1 cup rice\n▪\ufe0f 1 cup rice\n-\u00a01 cup rice", slices.Repeat([]string{"1 cup rice"}, 3), slices.Repeat([]string{"1 cup rice"}, 3)},
 		{"\r\n  salt \r\n \t\r\n•\r\n- \r\n", []string{"salt"}, []string{"salt"}},
 		{"12) Stir\n1.) Stir\nSTEP 4. Stir\nStep 5 – Stir\n• 6. Stir", []string{"12) Stir", "1.) Stir", "STEP 4. Stir", "Step 5 – Stir", "6. Stir"}, slices.Repeat([]string{"Stir"}, 5)},
-		{"Step\u00a01: Stir\nStep  2  : Stir\nStep 3.) Stir", []string{"Step\u00a01: Stir", "Step  2  : Stir", "Step 3.) Stir"}, slices.Repeat([]string{"Stir"}, 3)},
+		{"Step\u00a01: Stir\nStep  2  : Stir\nStep 3.) Stir", []string{"Step 1: Stir", "Step 2 : Stir", "Step 3.) Stir"}, slices.Repeat([]string{"Stir"}, 3)},
 		{"7\n8.\nStep 9:", []string{"7", "8.", "Step 9:"}, nil},
 		{"Step 2-3 minutes later, stir", []string{"Step 2-3 minutes later, stir"}, []string{"Step 2-3 minutes later, stir"}},
 

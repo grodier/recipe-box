@@ -5,48 +5,46 @@ import (
 	"strings"
 )
 
-// Section is a heading and the lines under it. Heading is "" for lines above
-// the first heading, and Lines may be empty.
 type Section struct {
 	Heading string
 	Lines   []string
 }
 
 var (
-	bullet = regexp.MustCompile(`^([▢☐□•◦▪●][\x{FE0E}\x{FE0F}]?|\[[ xX]\]|[-–—*+](?:[\s\p{Zs}]|$))`)
-	// Why: only group 1 is removed; the rest of the match checks what follows it.
-	stepNumber = regexp.MustCompile(`^(\d{1,2}[.)]+|(?i:step)[\s\p{Zs}]+\d+(?:[\s\p{Zs}]*[.,:;)–—-]+|$)|\d+$)(?:[^\d.)]|$)`)
+	bullet     = regexp.MustCompile(`^([▢☐□•◦▪●]\x{FE0F}?|\[[ xX]\]|[-–—*+](?: |$))`)
+	number     = regexp.MustCompile(`^(\d{1,2}[.)]+)(?:\D|$)`)
+	stepLabel  = regexp.MustCompile(`(?i)^(step \d+ ?[.,:;)–—-]+)(?:\D|$)`)
+	onlyNumber = regexp.MustCompile(`(?i)^((?:step )?\d+)$`)
 
 	startsWithAmount = regexp.MustCompile(`^\.?\pN`)
 )
 
-// TidyIngredients keeps a leading number, because it may be an amount.
 func TidyIngredients(text string) []string { return tidyLines(text, bullet) }
 
-func TidySteps(text string) []string { return tidyLines(text, bullet, stepNumber) }
+func TidySteps(text string) []string {
+	return tidyLines(text, bullet, number, stepLabel, onlyNumber)
+}
 
 func tidyLines(text string, marks ...*regexp.Regexp) []string {
 	var lines []string
 	for line := range strings.SplitSeq(text, "\n") {
-		if line = removeMarks(strings.TrimSpace(line), marks); line != "" {
+		singleSpaced := strings.Join(strings.Fields(line), " ")
+		if line = removeMarks(singleSpaced, marks); line != "" {
 			lines = append(lines, line)
 		}
 	}
 	return lines
 }
 
-// Why: removing one mark from "▢ - salt" leaves "- salt", which the next save would change again.
 func removeMarks(line string, marks []*regexp.Regexp) string {
 	for _, mark := range marks {
-		if m := mark.FindStringSubmatchIndex(line); m != nil {
-			return removeMarks(strings.TrimSpace(line[m[3]:]), marks)
+		if m := mark.FindStringSubmatch(line); m != nil {
+			return removeMarks(strings.TrimSpace(strings.TrimPrefix(line, m[1])), marks)
 		}
 	}
 	return line
 }
 
-// IngredientSections never treats a line that starts with an amount as a
-// heading, so "1 cup flour:" stays an ingredient.
 func (r Recipe) IngredientSections() []Section {
 	return sections(r.Ingredients, func(line string) bool { return !startsWithAmount.MatchString(line) })
 }
