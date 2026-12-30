@@ -644,9 +644,14 @@ func TestLogACookFocusesOnlyTheFirstFieldWithAnError(t *testing.T) {
 		}
 		wrong.Set(fix.field, fix.value)
 	}
+}
 
-	for _, field := range []string{"ingredients", "steps"} {
-		sent := with(wrong, url.Values{field: {long}, "date": {""}, "note": {long}})
+func TestLogACookFocusesARecipeBoxBeforeTheDateAndNote(t *testing.T) {
+	b := signedUp(t, "George")
+	long := strings.Repeat("a", 20_001)
+	valid := with(b.openLogCook(t, "/recipes").filled(t), url.Values{"title": {"Dal"}})
+	for _, field := range []string{"link", "title", "ingredients", "steps", "description", "image"} {
+		sent := with(valid, url.Values{field: {long}, "date": {""}, "note": {long}})
 		focused := findAll(b.post("/cooks/new", sent).doc(t), func(n *xhtml.Node) bool { return has(n, "autofocus") })
 		if len(focused) != 1 || attr(focused[0], "name") != field {
 			t.Errorf("with %s, the date and the note wrong, %d fields are focused, want only %s", field, len(focused), field)

@@ -210,6 +210,15 @@ input[type="checkbox"]:checked {
   overflow-wrap: anywhere;
 }
 
+.notes__text,
+.recipe-lines {
+  font-family: var(--font-read);
+  font-size: var(--text-md);
+  font-weight: 450;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
 .byline time {
   white-space: nowrap;
 }
@@ -248,6 +257,11 @@ input[type="checkbox"]:checked {
 /* Why: down only, because just above it can be the link to the original. */
 .byline a[href="#cooks"] {
   --tap-area: 0 -0.25rem -1.5rem;
+}
+
+/* Why: mostly up, because "cooked twice" is on the line below. */
+.byline a:has(~ a) {
+  --tap-area: -1.375rem -0.25rem -0.125rem;
 }
 
 /* Why: mostly down, because just above it is the field. */
@@ -1441,15 +1455,6 @@ details:not([open]) > summary .when-open {
   margin-top: var(--space-m);
   padding-top: var(--space-m);
   border-top: var(--hairline);
-}
-
-.notes__text,
-.recipe-lines {
-  font-family: var(--font-read);
-  font-size: var(--text-md);
-  font-weight: 450;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
 }
 
 .notes__text {
