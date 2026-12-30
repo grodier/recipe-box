@@ -99,24 +99,19 @@ func TestSomeoneOutsideTheSpaceCantEditItsRecipes(t *testing.T) {
 	}
 }
 
-func theirTexts(t *testing.T, p page) map[string]string {
-	t.Helper()
-	texts := map[string]string{}
-	for _, field := range []string{"link", "title", "image", "description"} {
-		if text := p.description(t, field); text != "" {
-			texts[field] = text
-		}
-	}
-	return texts
-}
-
 func (p page) wantTheirs(t *testing.T, sent url.Values, message string, theirs map[string]string) (again url.Values) {
 	t.Helper()
 	if p.status != http.StatusConflict {
 		t.Fatalf("landed on %s with %d, want the form again with 409", p.path, p.status)
 	}
 	p.wantText(t, message)
-	if got := theirTexts(t, p); !reflect.DeepEqual(got, theirs) {
+	got := map[string]string{}
+	for _, field := range []string{"link", "title", "image", "description"} {
+		if text := p.description(t, field); text != "" {
+			got[field] = text
+		}
+	}
+	if !reflect.DeepEqual(got, theirs) {
 		t.Errorf("the boxes show %q, want %q", got, theirs)
 	}
 	again = p.filled(t)
@@ -183,6 +178,7 @@ func TestTheirTextStaysUntilYouSave(t *testing.T) {
 
 	for name, changes := range map[string]url.Values{
 		"a missing title": {"title": {""}},
+		"a mistyped link": {"link": {"Grandma's dal"}},
 		"a failed fetch":  {"fetch": {""}},
 	} {
 		p := george.post(dal+"/edit", with(again, changes))
@@ -194,6 +190,9 @@ func TestTheirTextStaysUntilYouSave(t *testing.T) {
 		}
 		if p.formValue(t, "comparing") != "yes" {
 			t.Errorf("after %s the next form would lose Alex's text", name)
+		}
+		if changes.Has("link") && !strings.HasPrefix(p.fieldError(t, "link"), "Alex's version Empty") {
+			t.Errorf("after %s the link box says %q, want Alex's empty link and the error", name, p.fieldError(t, "link"))
 		}
 	}
 }

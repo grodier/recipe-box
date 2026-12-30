@@ -116,6 +116,7 @@
 
     <section>
       <h2>Form fields</h2>
+      <p class="hint">If someone saved the recipe while you were editing it, each box that differs shows their text beside yours, or above it on a phone.</p>
       <form class="form" novalidate>
         {{template "recipe-fields" .CookForm}}
         <p class="field"><span class="field__name">Recipe</span> Fixed, as on Log a cook from a recipe's page</p>
@@ -136,12 +137,6 @@
           <select id="p-sort"><option>Last cooked</option><option>Stars</option></select>
         </div>
         {{template "reaction-fields" .CookForm}}
-        <div class="field">
-          <label for="p-title">Title</label>
-          <p class="theirs" id="p-title-theirs">{{template "their-text" .TheirTitle}}</p>
-          <input id="p-title" type="text" value="Weeknight dal with lime" aria-describedby="p-title-theirs p-title-hint" />
-          <span class="hint" id="p-title-hint">When someone saved first, a box that differs shows their text beside yours, or above it on a phone.</span>
-        </div>
         <div class="field checks">
           <label class="check"><input type="checkbox" checked /> Make this my default space</label>
         </div>

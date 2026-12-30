@@ -66,7 +66,7 @@ func (s *Server) editRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.PostForm.Has("comparing") {
-		form.Newer = openedVersion
+		form.TheirVersion = openedVersion
 	}
 	if r.PostForm.Has("fetch") {
 		s.fetchDetails(r.Context(), &form.Validator, &form.recipeFields)
@@ -90,7 +90,7 @@ func (s *Server) editRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
 		page.Recipe, err = s.recipeInAddress(r)
 		// Why: if the newer version matches this one, it's a double tap.
 		if err == nil && !sameDetails(page.Recipe, edited) {
-			form.OpenedVersionTID, form.Newer = page.Recipe.VersionTID, page.Recipe
+			form.OpenedVersionTID, form.TheirVersion = page.Recipe.VersionTID, page.Recipe
 			form.AddNonFieldError(page.Recipe.ChangedByName + " changed this recipe since you opened it. Save again to replace it with yours.")
 			s.render(w, r, http.StatusConflict, "edit_recipe.html", page)
 			return
