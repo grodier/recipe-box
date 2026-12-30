@@ -13,6 +13,31 @@ import (
 
 type recipeFields struct {
 	Title, Link, Image, Description string
+	TheirVersion                    recipe.Recipe
+}
+
+type theirText struct{ SavedBy, Text string }
+
+func (f recipeFields) Theirs() map[string]theirText {
+	if f.TheirVersion.TID == "" {
+		return nil
+	}
+	return differences(f.TheirVersion, checkRecipe(&validator.Validator{}, f))
+}
+
+func differences(theirs, yours recipe.Recipe) map[string]theirText {
+	differ := map[string]theirText{}
+	for field, text := range map[string]struct{ theirs, yours string }{
+		"title":       {theirs.Title, yours.Title},
+		"link":        {theirs.Link, yours.Link},
+		"image":       {theirs.Image, yours.Image},
+		"description": {theirs.Description, yours.Description},
+	} {
+		if text.theirs != text.yours {
+			differ[field] = theirText{SavedBy: theirs.ChangedByName, Text: text.theirs}
+		}
+	}
+	return differ
 }
 
 func sentRecipeFields(r *http.Request) recipeFields {
@@ -48,13 +73,16 @@ func checkLink(v *validator.Validator, field, typed, notALink string) string {
 		return ""
 	}
 	link, ok := recipe.ParseLink(typed)
-	v.CheckField(ok, field, notALink)
+	if !ok {
+		v.AddFieldError(field, notALink)
+		return typed
+	}
 	v.CheckField(validator.MaxChars(link, maxLink), field, "That link is too long. Paste a link of 2,000 characters or fewer.")
 	return link
 }
 
 func sameDetails(a, b recipe.Recipe) bool {
-	return a.Title == b.Title && a.Link == b.Link && a.Image == b.Image && a.Description == b.Description
+	return len(differences(a, b)) == 0
 }
 
 func (s *Server) fetchDetails(ctx context.Context, v *validator.Validator, fields *recipeFields) {

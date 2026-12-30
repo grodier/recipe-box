@@ -7,6 +7,7 @@ import (
 
 	"github.com/grodier/recipe-box/internal/account"
 	"github.com/grodier/recipe-box/internal/cook"
+	"github.com/grodier/recipe-box/internal/recipe"
 	"github.com/grodier/recipe-box/internal/space"
 )
 
@@ -40,6 +41,16 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 		{Key: "3jzfcijpj2z2a", Kind: space.Shared, Name: "Rodier kitchen", Default: true},
 	}
 	menu := newSpaceMenu(r.URL, spaces, space.Space{})
+	fields := recipeFields{
+		Title:       "Chicken thighs with lemon",
+		Link:        "https://www.bonappetit.com/recipe/lemon-chicken",
+		Image:       "https://img.example.com/chicken.svg",
+		Description: "Crisp-skinned thighs, roasted over lemon slices that turn into the sauce.",
+	}
+	fields.TheirVersion = recipe.Recipe{
+		TID: "3jzfcijpj2z2a", ChangedByName: "Alex",
+		Title: "Chicken thighs with olives", Link: fields.Link, Image: fields.Image, Description: fields.Description,
+	}
 	s.render(w, r, http.StatusOK, "parts.html", struct {
 		RecipesPage, SettingsPage                    appPage
 		Spaces                                       []space.Space
@@ -57,13 +68,8 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 		SpaceMenu:    menu,
 		LinkError:    "That isn't a web address. Paste the link to the recipe.",
 		CookForm: cookForm{
-			recipeFields: recipeFields{
-				Title:       "Chicken thighs with lemon",
-				Link:        "https://www.bonappetit.com/recipe/lemon-chicken",
-				Image:       "https://img.example.com/chicken.svg",
-				Description: "Crisp-skinned thighs, roasted over lemon slices that turn into the sauce.",
-			},
-			Date: "2026-12-14", Stars: 4,
+			recipeFields: fields,
+			Date:         "2026-12-14", Stars: 4,
 		},
 		CookPage: cookPage{
 			appPage:   appPage{Account: sam},

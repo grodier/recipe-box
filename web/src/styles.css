@@ -490,6 +490,48 @@ fieldset.field {
   padding: 0;
 }
 
+/* Why: lets its two parts line up with the label and your box on a computer. */
+.theirs {
+  display: contents;
+}
+
+.theirs__by {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.theirs__text {
+  line-height: 1.4;
+  white-space: pre-line;
+}
+
+@media (min-width: 48rem) {
+  .field:has(> .theirs) {
+    grid-template: auto auto 1fr / repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-l);
+    align-items: start;
+  }
+
+  .field:has(> .theirs) > * {
+    grid-column: 1;
+  }
+
+  .theirs__by,
+  .theirs__text {
+    grid-column: 2;
+  }
+
+  .theirs__by {
+    grid-row: 1;
+    align-self: end;
+  }
+
+  .theirs__text {
+    grid-row: 2 / span 2; /* Why: a long text would otherwise push your box's error down. */
+    padding-top: var(--space-s);
+  }
+}
+
 .field__row {
   display: flex;
   flex-wrap: wrap;

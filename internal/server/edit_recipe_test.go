@@ -99,36 +99,101 @@ func TestSomeoneOutsideTheSpaceCantEditItsRecipes(t *testing.T) {
 	}
 }
 
-func TestEditingARecipeChangedSinceYouOpenedItAsksBeforeReplacing(t *testing.T) {
-	george, alex, key := georgeAndAlex(t)
-	dal := george.postRecipe(t, key, "Dal", "")
-	georges := with(george.get(dal+"/edit").filled(t), url.Values{"title": {"Dal with lime"}, "description": {"Sharp."}})
+func (p page) wantTheirs(t *testing.T, sent url.Values, message string, theirs map[string]string) (again url.Values) {
+	t.Helper()
+	if p.status != http.StatusConflict {
+		t.Fatalf("landed on %s with %d, want the form again with 409", p.path, p.status)
+	}
+	p.wantText(t, message)
+	got := map[string]string{}
+	for _, field := range []string{"link", "title", "image", "description"} {
+		if text := p.description(t, field); text != "" {
+			got[field] = text
+		}
+	}
+	if !reflect.DeepEqual(got, theirs) {
+		t.Errorf("the boxes show %q, want %q", got, theirs)
+	}
+	again = p.filled(t)
+	if want := with(sent, url.Values{"opened_version": again["opened_version"], "comparing": {"yes"}}); !reflect.DeepEqual(again, want) {
+		t.Errorf("the form came back with %v, want what was typed: %v", again, want)
+	}
+	return again
+}
 
-	for _, alexsTitle := range []string{"Smoky dal", "Very smoky dal"} {
-		alex.editRecipe(t, dal, url.Values{"title": {alexsTitle}})
-		refused := george.post(dal+"/edit", georges)
-		if refused.status != http.StatusConflict {
-			t.Fatalf("replacing %q unseen landed on %s with %d, want the form again with 409", alexsTitle, refused.path, refused.status)
-		}
-		refused.wantText(t, "This recipe has changed since you opened this page. Save again to replace it with this one.")
-		if h1 := textOf(find(george.get(dal).doc(t), tag("h1"))); h1 != alexsTitle {
-			t.Errorf("the refused save left the title %q, want Alex's %q", h1, alexsTitle)
-		}
-		again := refused.filled(t)
-		if want := with(georges, url.Values{"opened_version": again["opened_version"]}); !reflect.DeepEqual(again, want) {
-			t.Errorf("the form came back with %v, want what George typed: %v", again, want)
-		}
-		georges = again
+func TestARecipeSomeoneElseSavedFirstShowsTheirTextWhereItDiffers(t *testing.T) {
+	george, alex, key := georgeAndAlex(t)
+	dal := george.postRecipe(t, key, "Dal", "example.com/dal")
+	alex.editRecipe(t, dal, url.Values{"image": {"img.example.com/dal.jpg"}})
+	sent := with(george.get(dal+"/edit").filled(t), url.Values{
+		"title": {"Dal with lime"}, "link": {"example.com/dal"}, "description": {"Sharp."},
+	})
+	alex.editRecipe(t, dal, url.Values{"title": {"Smoky <dal>"}, "image": {""}})
+
+	refused := george.post(dal+"/edit", sent)
+	again := refused.wantTheirs(t, sent, "Alex changed this recipe since you opened it. Save again to replace it with yours.", map[string]string{
+		"title": "Alex's version Smoky <dal>", "image": "Alex's version Empty", "description": "Alex's version Empty",
+	})
+	if h1 := textOf(find(george.get(dal).doc(t), tag("h1"))); h1 != "Smoky <dal>" {
+		t.Errorf("the refused save left the title %q, want Alex's", h1)
 	}
 
-	saved := george.post(dal+"/edit", georges)
+	again = with(again, url.Values{"title": {"Smoky dal with lime"}, "image": {""}})
+	saved := george.post(dal+"/edit", again)
 	saved.wantAt(t, dal)
 	saved.wantText(t, "Sharp.")
-	if h1 := textOf(find(saved.doc(t), tag("h1"))); h1 != "Dal with lime" {
+	if h1 := textOf(find(saved.doc(t), tag("h1"))); h1 != "Smoky dal with lime" {
 		t.Errorf("saving again left the title %q, want George's", h1)
 	}
 	if n := versionCount(t, dal); n != 4 {
 		t.Errorf("the recipe has %d versions, want 4: the first, Alex's two and George's", n)
+	}
+}
+
+func TestAThirdSaveMeanwhileStopsYouAgain(t *testing.T) {
+	george, georgeID := signedUpWithID(t, "George")
+	alex, alexID := signedUpWithID(t, "Alex")
+	sam, samID := signedUpWithID(t, "Sam")
+	_, key := psqltest.NewSharedSpace(t, psqltest.NewDB(t), "Rodier kitchen", georgeID, alexID, samID)
+	dal := george.postRecipe(t, key, "Dal", "")
+	sent := with(george.get(dal+"/edit").filled(t), url.Values{"title": {"Dal with lime"}})
+
+	alex.editRecipe(t, dal, url.Values{"title": {"Smoky dal"}})
+	sent = george.post(dal+"/edit", sent).wantTheirs(t, sent, "Alex changed this recipe since you opened it.",
+		map[string]string{"title": "Alex's version Smoky dal"})
+	sam.editRecipe(t, dal, url.Values{"title": {"Dal with lime"}, "description": {"Quick."}})
+	george.post(dal+"/edit", sent).wantTheirs(t, sent, "Sam changed this recipe since you opened it.",
+		map[string]string{"description": "Sam's version Quick."})
+	if got := byline(t, george.get(dal)); !strings.Contains(got, "changed by Sam") {
+		t.Errorf("after two refused saves the recipe says %q, want Sam's version", got)
+	}
+}
+
+func TestTheirTextStaysUntilYouSave(t *testing.T) {
+	george, alex, key := georgeAndAlex(t)
+	dal := george.postRecipe(t, key, "Dal", "")
+	sent := with(george.get(dal+"/edit").filled(t), url.Values{"description": {"Sharp."}})
+	alex.editRecipe(t, dal, url.Values{"description": {"Smoky."}})
+	again := george.post(dal+"/edit", sent).filled(t)
+
+	for name, changes := range map[string]url.Values{
+		"a missing title": {"title": {""}},
+		"a mistyped link": {"link": {"Grandma's dal"}},
+		"a failed fetch":  {"fetch": {""}},
+	} {
+		p := george.post(dal+"/edit", with(again, changes))
+		if p.status != http.StatusUnprocessableEntity {
+			t.Fatalf("after %s: landed on %s with %d, want the form again with 422", name, p.path, p.status)
+		}
+		if got, want := p.description(t, "description"), "Alex's version Smoky."; got != want {
+			t.Errorf("after %s the description box shows %q, want %q", name, got, want)
+		}
+		if p.formValue(t, "comparing") != "yes" {
+			t.Errorf("after %s the next form would lose Alex's text", name)
+		}
+		if changes.Has("link") && !strings.HasPrefix(p.fieldError(t, "link"), "Alex's version Empty") {
+			t.Errorf("after %s the link box says %q, want Alex's empty link and the error", name, p.fieldError(t, "link"))
+		}
 	}
 }
 
