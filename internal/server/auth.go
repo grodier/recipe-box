@@ -12,7 +12,9 @@ import (
 
 const sessionAccountID = "accountID"
 
-const maxFormBytes = 64 << 10
+// Why: the longest recipe and note are about 37,000 characters, and a browser
+// sends one character as up to 12 bytes.
+const maxFormBytes = 512 << 10
 
 type contextKey string
 

@@ -24,9 +24,10 @@ func insertRecipe(ctx context.Context, db execer, r recipe.Recipe) error {
 		`WITH the_recipe AS (
 			INSERT INTO recipes (space_id, tid, author_id) VALUES ($1, $2, $3)
 		)
-		INSERT INTO recipe_versions (space_id, tid, author_id, recipe_tid, title, link, image, description)
-		VALUES ($1, $2, $3, $2, $4, NULLIF($5, ''), NULLIF($6, ''), NULLIF($7, ''))`,
-		r.SpaceID, r.TID, r.AuthorID, r.Title, r.Link, r.Image, r.Description)
+		INSERT INTO recipe_versions (space_id, tid, author_id, recipe_tid, title, link, image, description, ingredients, steps)
+		VALUES ($1, $2, $3, $2, $4, NULLIF($5, ''), NULLIF($6, ''), NULLIF($7, ''), $8, $9)`,
+		r.SpaceID, r.TID, r.AuthorID, r.Title, r.Link, r.Image, r.Description,
+		pq.Array(r.Ingredients), pq.Array(r.Steps))
 	if e := pq.As(err, pqerror.UniqueViolation); e != nil &&
 		(e.Constraint == "one_recipe_per_tid_in_a_space" || e.Constraint == "one_version_per_tid_in_a_space") {
 		return recipe.ErrDuplicateTID
@@ -39,9 +40,10 @@ func insertRecipe(ctx context.Context, db execer, r recipe.Recipe) error {
 
 func (s *RecipeStore) SaveVersion(ctx context.Context, v recipe.Version) error {
 	_, err := s.DB.ExecContext(ctx,
-		`INSERT INTO recipe_versions (space_id, tid, author_id, recipe_tid, replaces_tid, title, link, image, description)
-		VALUES ($1, $2, $3, $4, $5, $6, NULLIF($7, ''), NULLIF($8, ''), NULLIF($9, ''))`,
-		v.SpaceID, v.TID, v.AuthorID, v.RecipeTID, v.ReplacesTID, v.Title, v.Link, v.Image, v.Description)
+		`INSERT INTO recipe_versions (space_id, tid, author_id, recipe_tid, replaces_tid, title, link, image, description, ingredients, steps)
+		VALUES ($1, $2, $3, $4, $5, $6, NULLIF($7, ''), NULLIF($8, ''), NULLIF($9, ''), $10, $11)`,
+		v.SpaceID, v.TID, v.AuthorID, v.RecipeTID, v.ReplacesTID, v.Title, v.Link, v.Image, v.Description,
+		pq.Array(v.Ingredients), pq.Array(v.Steps))
 	if e := pq.As(err, pqerror.UniqueViolation); e != nil && e.Constraint == "one_version_replaces_each" {
 		return recipe.ErrVersionReplaced
 	}
@@ -91,7 +93,7 @@ func (s *RecipeStore) list(ctx context.Context, versionWhere, where string, args
 	// its recipe to the top; the server sets created_at. The TID only breaks a
 	// tie.
 	rows, err := s.DB.QueryContext(ctx, `
-		SELECT r.space_id, r.tid, r.author_id, a.name, v.title, v.link, v.image, v.description,
+		SELECT r.space_id, r.tid, r.author_id, a.name, v.title, v.link, v.image, v.description, v.ingredients, v.steps,
 			count(DISTINCT c.tid), max(c.cooked_on), COALESCE(sum(re.stars), 0), count(re.stars),
 			v.tid, v.created_at, changer.name
 		FROM recipes r
@@ -113,7 +115,8 @@ func (s *RecipeStore) list(ctx context.Context, versionWhere, where string, args
 		var r recipe.Recipe
 		var link, image, description, changedByName sql.NullString
 		var lastCooked sql.NullTime
-		if err := rows.Scan(&r.SpaceID, &r.TID, &r.AuthorID, &r.AuthorName, &r.Title, &link, &image, &description, &r.CookCount, &lastCooked, &r.StarTotal, &r.RatingCount,
+		if err := rows.Scan(&r.SpaceID, &r.TID, &r.AuthorID, &r.AuthorName, &r.Title, &link, &image, &description,
+			pq.Array(&r.Ingredients), pq.Array(&r.Steps), &r.CookCount, &lastCooked, &r.StarTotal, &r.RatingCount,
 			&r.VersionTID, &r.SavedAt, &changedByName); err != nil {
 			return nil, fmt.Errorf("list recipes: %w", err)
 		}

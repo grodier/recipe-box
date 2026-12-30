@@ -49,7 +49,7 @@ func TestAnyoneInASpaceCanEditARecipe(t *testing.T) {
 	}
 	opened := form.filled(t)
 	if want := (url.Values{
-		"title": {"Dal"}, "link": {"https://example.com/dal"}, "image": {""}, "description": {""},
+		"title": {"Dal"}, "link": {"https://example.com/dal"}, "image": {""}, "description": {""}, "ingredients": {""}, "steps": {""},
 		"opened_version": opened["opened_version"],
 	}); !reflect.DeepEqual(opened, want) {
 		t.Errorf("the form opens on %v, want the recipe's details: %v", opened, want)
@@ -106,7 +106,7 @@ func (p page) wantTheirs(t *testing.T, sent url.Values, message string, theirs m
 	}
 	p.wantText(t, message)
 	got := map[string]string{}
-	for _, field := range []string{"link", "title", "image", "description"} {
+	for _, field := range []string{"link", "title", "ingredients", "steps", "description", "image"} {
 		if text := p.description(t, field); text != "" {
 			got[field] = text
 		}
@@ -126,13 +126,14 @@ func TestARecipeSomeoneElseSavedFirstShowsTheirTextWhereItDiffers(t *testing.T) 
 	dal := george.postRecipe(t, key, "Dal", "example.com/dal")
 	alex.editRecipe(t, dal, url.Values{"image": {"img.example.com/dal.jpg"}})
 	sent := with(george.get(dal+"/edit").filled(t), url.Values{
-		"title": {"Dal with lime"}, "link": {"example.com/dal"}, "description": {"Sharp."},
+		"title": {"Dal with lime"}, "link": {"example.com/dal"}, "description": {"Sharp."}, "steps": {"Boil.\r\nFry."},
 	})
-	alex.editRecipe(t, dal, url.Values{"title": {"Smoky <dal>"}, "image": {""}})
+	alex.editRecipe(t, dal, url.Values{"title": {"Smoky <dal>"}, "image": {""}, "ingredients": {"Lentils\r\nLime"}, "steps": {"Boil.\r\nFry."}})
 
 	refused := george.post(dal+"/edit", sent)
 	again := refused.wantTheirs(t, sent, "Alex changed this recipe since you opened it. Save again to replace it with yours.", map[string]string{
 		"title": "Alex's version Smoky <dal>", "image": "Alex's version Empty", "description": "Alex's version Empty",
+		"ingredients": "Alex's version Lentils Lime",
 	})
 	if h1 := textOf(find(george.get(dal).doc(t), tag("h1"))); h1 != "Smoky <dal>" {
 		t.Errorf("the refused save left the title %q, want Alex's", h1)
@@ -217,6 +218,7 @@ func TestSavingARecipeUnchangedOrTwiceMakesNoExtraVersion(t *testing.T) {
 	b := signedUp(t, "George")
 	form := with(b.get("/recipes/new").filled(t), url.Values{
 		"title": {"Dal"}, "link": {"example.com/dal"}, "description": {"Quick.\r\nSmoky."},
+		"ingredients": {"Lentils\r\nLime"}, "steps": {"Boil.\r\nFry."},
 	})
 	dal := "/spaces/self/recipes/" + form.Get("tid")
 	b.post("/recipes/new", form).wantAt(t, dal)

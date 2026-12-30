@@ -21,6 +21,8 @@ type Recipe struct {
 	Link        string
 	Image       string
 	Description string
+	Ingredients []string
+	Steps       []string
 	CookCount   int
 	LastCooked  time.Time
 	// StarTotal is a sum, not an average, so ratings of one dish in several
@@ -43,6 +45,8 @@ type Version struct {
 	Link        string
 	Image       string
 	Description string
+	Ingredients []string
+	Steps       []string
 }
 
 var hasScheme = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9+.-]*://`)

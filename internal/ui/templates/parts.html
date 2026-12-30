@@ -11,7 +11,7 @@
     <section>
       <h2>Fonts</h2>
       <h3>Chicken thighs with lemon</h3>
-      <p>Titles, dish names, dates and notes are in Andada Pro. Buttons, fields and small print are in Hanken Grotesk.</p>
+      <p>Titles, dish names, ingredients, steps, dates and notes are in Andada Pro. Buttons, fields and small print are in Hanken Grotesk.</p>
     </section>
 
     <section>
@@ -159,6 +159,21 @@
       {{template "cook-notes" .CookPage}}
       <p class="hint">Without one of yours, an offer to add it. From five notes, the first three show and the rest open.</p>
       {{template "cook-notes" .ClubCookPage}}
+    </section>
+
+    <section>
+      <h2>Ingredients and steps</h2>
+      <p class="hint">On a recipe's page, above its cooks. A recipe without them has no such sections.</p>
+      <h3 class="section-label">Ingredients</h3>
+      <ul class="recipe-lines">
+        <li>8 chicken thighs, bone in</li>
+        <li>2 lemons, sliced</li>
+      </ul>
+      <h3 class="section-label">Steps</h3>
+      <ol class="recipe-lines">
+        <li>Heat the oven to 220°C.</li>
+        <li>Lay the thighs over the lemons, skin side up, and roast for 40 minutes, until the skin is crisp.</li>
+      </ol>
     </section>
 
     <section>

@@ -134,6 +134,11 @@ textarea {
   resize: vertical;
 }
 
+.grows {
+  field-sizing: content;
+  min-height: calc(8lh + 2 * var(--space-s));
+}
+
 select {
   padding-right: 2.5rem;
   background-image: var(--chevron);
@@ -1164,6 +1169,35 @@ a.add-link {
 
 .section-label:not(:first-child) {
   margin-top: var(--space-xl);
+}
+
+.recipe-lines {
+  margin: 0;
+  padding-left: 1.5rem;
+  list-style: disc;
+  font-family: var(--font-read);
+  font-size: var(--text-md);
+  font-weight: 450;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+ol.recipe-lines {
+  padding-left: 2.625rem; /* Why: room for two-digit numbers. */
+  list-style: decimal;
+}
+
+.recipe-lines > li + li {
+  margin-top: var(--space-s);
+}
+
+.recipe-lines > li::marker {
+  color: var(--muted);
+}
+
+/* Why: "cooked twice" jumps here, below the bar that stays at the top. */
+#cooks {
+  scroll-margin-top: calc(5rem + env(safe-area-inset-top));
 }
 
 .specimens {

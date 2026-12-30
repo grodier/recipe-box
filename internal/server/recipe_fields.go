@@ -12,8 +12,8 @@ import (
 )
 
 type recipeFields struct {
-	Title, Link, Image, Description string
-	TheirVersion                    recipe.Recipe
+	Title, Link, Ingredients, Steps, Description, Image string
+	TheirVersion                                        recipe.Recipe
 }
 
 type theirText struct{ SavedBy, Text string }
@@ -30,8 +30,10 @@ func differences(theirs, yours recipe.Recipe) map[string]theirText {
 	for field, text := range map[string]struct{ theirs, yours string }{
 		"title":       {theirs.Title, yours.Title},
 		"link":        {theirs.Link, yours.Link},
-		"image":       {theirs.Image, yours.Image},
+		"ingredients": {joinLines(theirs.Ingredients), joinLines(yours.Ingredients)},
+		"steps":       {joinLines(theirs.Steps), joinLines(yours.Steps)},
 		"description": {theirs.Description, yours.Description},
+		"image":       {theirs.Image, yours.Image},
 	} {
 		if text.theirs != text.yours {
 			differ[field] = theirText{SavedBy: theirs.ChangedByName, Text: text.theirs}
@@ -44,27 +46,47 @@ func sentRecipeFields(r *http.Request) recipeFields {
 	return recipeFields{
 		Title:       strings.TrimSpace(r.PostForm.Get("title")),
 		Link:        strings.TrimSpace(r.PostForm.Get("link")),
-		Image:       strings.TrimSpace(r.PostForm.Get("image")),
+		Ingredients: strings.TrimSpace(r.PostForm.Get("ingredients")),
+		Steps:       strings.TrimSpace(r.PostForm.Get("steps")),
 		Description: strings.TrimSpace(r.PostForm.Get("description")),
+		Image:       strings.TrimSpace(r.PostForm.Get("image")),
 	}
+}
+
+func joinLines(lines []string) string { return strings.Join(lines, "\n") }
+
+func splitLines(text string) []string {
+	var lines []string
+	for line := range strings.SplitSeq(text, "\n") {
+		if line = strings.TrimSpace(line); line != "" {
+			lines = append(lines, line)
+		}
+	}
+	return lines
 }
 
 const (
 	maxTitle = 200
 	// Why: 2,000 characters as typed, plus the https:// added to a link without one.
 	maxLink        = 2008
+	maxIngredients = 10_000
+	maxSteps       = 20_000
 	maxDescription = 1000
 )
 
 func checkRecipe(v *validator.Validator, fields recipeFields) recipe.Recipe {
 	v.CheckField(validator.NotBlank(fields.Title), "title", "Give the recipe a title.")
 	v.CheckField(validator.MaxChars(fields.Title, maxTitle), "title", "Make the title 200 characters or fewer.")
+	v.CheckLongText("ingredients", fields.Ingredients, maxIngredients)
+	v.CheckLongText("steps", fields.Steps, maxSteps)
 	v.CheckLongText("description", fields.Description, maxDescription)
 	return recipe.Recipe{
 		Title:       fields.Title,
 		Link:        checkLink(v, "link", fields.Link, "That isn't a web address. Paste the link to the recipe."),
 		Image:       checkLink(v, "image", fields.Image, "That isn't a web address. Paste the image's link, or leave this empty."),
 		Description: fields.Description,
+		Ingredients: splitLines(fields.Ingredients),
+		Steps:       splitLines(fields.Steps),
 	}
 }
 

@@ -32,7 +32,10 @@ func (s *Server) editRecipeHandler(w http.ResponseWriter, r *http.Request) {
 		Recipe:  rec,
 		Form: editRecipeForm{
 			OpenedVersionTID: rec.VersionTID,
-			recipeFields:     recipeFields{Title: rec.Title, Link: rec.Link, Image: rec.Image, Description: rec.Description},
+			recipeFields: recipeFields{
+				Title: rec.Title, Link: rec.Link, Ingredients: joinLines(rec.Ingredients), Steps: joinLines(rec.Steps),
+				Description: rec.Description, Image: rec.Image,
+			},
 		},
 	})
 }
@@ -84,6 +87,7 @@ func (s *Server) editRecipeFormHandler(w http.ResponseWriter, r *http.Request) {
 			SpaceID: page.Space.ID, TID: tid.New(), AuthorID: page.Account.ID,
 			RecipeTID: page.Recipe.TID, ReplacesTID: form.OpenedVersionTID,
 			Title: edited.Title, Link: edited.Link, Image: edited.Image, Description: edited.Description,
+			Ingredients: edited.Ingredients, Steps: edited.Steps,
 		})
 	}
 	if errors.Is(err, recipe.ErrVersionReplaced) {

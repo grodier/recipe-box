@@ -46,10 +46,13 @@ func (s *Server) partsHandler(w http.ResponseWriter, r *http.Request) {
 		Link:        "https://www.bonappetit.com/recipe/lemon-chicken",
 		Image:       "https://img.example.com/chicken.svg",
 		Description: "Crisp-skinned thighs, roasted over lemon slices that turn into the sauce.",
+		Ingredients: "8 chicken thighs, bone in\n2 lemons, sliced\n250 ml chicken stock",
+		Steps:       "Heat the oven to 220°C.\nRoast the thighs over the lemons for 40 minutes.",
 	}
 	fields.TheirVersion = recipe.Recipe{
 		TID: "3jzfcijpj2z2a", ChangedByName: "Alex",
 		Title: "Chicken thighs with olives", Link: fields.Link, Image: fields.Image, Description: fields.Description,
+		Ingredients: []string{"8 chicken thighs, bone in", "100 g green olives", "250 ml chicken stock"}, Steps: splitLines(fields.Steps),
 	}
 	s.render(w, r, http.StatusOK, "parts.html", struct {
 		RecipesPage, SettingsPage                    appPage
